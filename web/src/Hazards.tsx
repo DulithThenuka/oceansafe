@@ -3,7 +3,7 @@ import {WarningThread} from './WarningThread';
 import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
-type Hazard = {actions:WarningAction[]; id:string; source:string; details:string; latitude:number; longitude:number;
+export type Hazard = {actions:WarningAction[]; id:string; source:string; details:string; latitude:number; longitude:number;
   observed_at:string; decision:'Issued'|'Dismissed'|null; review_note:string|null;
   recipient:string|null; acknowledged_at:string|null; candidate:string|null; miles:number|null;
   fix_at:string|null; distance_nm:number|null};
@@ -19,7 +19,7 @@ function restoreDraft(){
   return blank;
 }
 const time=(s:string)=>new Date(s).toLocaleString();
-export function Hazards({session}:{session:Session}){
+export function Hazards({session,reportId}:{session:Session;reportId?:string}){
   const [rows,setRows]=useState<Hazard[]>([]);
   const [loaded,setLoaded]=useState(false);
   const [error,setError]=useState('');
@@ -58,6 +58,7 @@ export function Hazards({session}:{session:Session}){
   const input=(key:'observedAt'|'latitude'|'longitude'|'details')=>({
     value:draft[key],onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>setDraft({...draft,[key]:e.target.value})
   });
+  const visibleRows=reportId ? rows.filter(r=>r.id===reportId) : rows;
   return <><section className="hero"><p className="region">SHIP &amp; SHORE · TRAINING</p><h1>Hazard reports</h1>
     <p>{session.username==='crew'?'Southern Star · Report a crew observation to shore.':session.username==='captain'?'Reef Surveyor · Review and acknowledge warnings addressed to your vessel.':'Review crew observations and track vessel acknowledgments.'}</p></section>
     {session.username==='crew' && <section className="panel"><h2>Report an observation</h2>
@@ -74,8 +75,9 @@ export function Hazards({session}:{session:Session}){
       </form></section>}
     <p role="status">{notice}</p><section className="panel"><div className="heading"><h2>{session.username==='captain'?'Vessel inbox':'Report history'}</h2>
     <button className="secondary" onClick={load}>Refresh</button></div>
-    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !rows.length && <p>No reports yet.</p>}
-    {rows.map(r=><article className="logRecord" key={r.id}><strong>{r.acknowledged_at?'Acknowledged':r.decision==='Issued'?'Awaiting captain acknowledgment':r.decision || 'Awaiting shore review'}</strong>
+    {reportId && <p><a href="#map">Back to marine map</a> · <a href="#hazards">Show all reports</a></p>}
+    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':'No reports yet.'}</p>}
+    {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.acknowledged_at?'Acknowledged':r.decision==='Issued'?'Awaiting captain acknowledgment':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
       {r.review_note && <p>Shore review · {r.review_note}</p>}
       {r.recipient && <p>Sent to {r.recipient} · {r.distance_nm?.toFixed(1)} NM from report at review</p>}

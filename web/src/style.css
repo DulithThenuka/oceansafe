@@ -23,3 +23,8 @@ input,select{width:100%;font:inherit;font-weight:400;border:1px solid #95aba8;bo
 .warningChecklist h4{margin:0}.warningChecklist ul{padding-left:1.25rem}
 .warningChecklist li{margin:.75rem 0;overflow-wrap:anywhere}.warningChecklist li button{margin-left:.5rem}
 .warningChecklist form{max-width:42rem}.warningChecklist form button{justify-self:start}
+
+.hazardPin{display:grid;place-items:center;border-radius:4px;border:2px solid white;background:#945208;color:white;font:bold 15px/1 system-ui;box-shadow:0 0 0 1px #492f23}
+.hazardPin.Issued{background:#a3312b}.hazardPin.Dismissed{background:#53636a}
+.mapReports{margin:1.5rem 0}.mapReports label{max-width:22rem;margin:1rem 0}
+.mapReports td:nth-child(2){white-space:normal;min-width:12rem;overflow-wrap:anywhere}

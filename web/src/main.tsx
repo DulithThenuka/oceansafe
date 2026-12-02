@@ -74,6 +74,7 @@ function Fleet() {
       setBusy(false);
     }
   }
+  const hazardPage = page === '#hazards' || page.startsWith('#hazards/');
   const ship = session && ['crew','captain'].includes(session.username);
   const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
     (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
@@ -86,13 +87,13 @@ function Fleet() {
     <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
     <main>
       {!ship && <nav className="viewNav" aria-label="Workspace">
-        <a href="#fleet" aria-current={page !== '#crew' && page !== '#map' && page !== '#hazards' && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
+        <a href="#fleet" aria-current={page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a>
         <a href="#voyage" aria-current={page.startsWith('#voyage') ? 'page' : undefined}>Voyage log</a>
         <a href="#crew" aria-current={page === '#crew' ? 'page' : undefined}>Crew roster</a>
-        <a href="#hazards" aria-current={page === '#hazards' ? 'page' : undefined}>Hazard reports</a>
+        <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </nav>}
-      {session && (ship || page === '#hazards') ? <Hazards session={session}/> : page === '#crew' ? (ready && session ?
+      {session && (ship || hazardPage) ? <Hazards session={session} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
         <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
         page.startsWith('#voyage') ? (ready && session ?
         <VoyageLog key={page} vessels={vessels} session={session} initialId={page.split('/')[1]}/> :
