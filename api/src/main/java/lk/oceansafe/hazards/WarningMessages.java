@@ -21,7 +21,7 @@ class WarningMessages {
 
     private void requireThread(UUID reportId, Authentication actor) {
         boolean shore = actor.getAuthorities().stream().anyMatch(a ->
-            a.getAuthority().equals("ROLE_MARITIME_AUTHORITY") || a.getAuthority().equals("ROLE_FLEET_VIEWER"));
+            a.getAuthority().equals("ROLE_MARITIME_AUTHORITY"));
         Boolean visible = db.queryForObject("""
             SELECT EXISTS(SELECT 1 FROM hazard_reports h
                 WHERE h.id=? AND h.decision='Issued' AND (? OR EXISTS(

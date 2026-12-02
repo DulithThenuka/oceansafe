@@ -14,7 +14,7 @@ class VesselAccess {
 
     static boolean isShore(Authentication actor) {
         return actor.getAuthorities().stream().anyMatch(a ->
-            a.getAuthority().equals("ROLE_MARITIME_AUTHORITY") || a.getAuthority().equals("ROLE_FLEET_VIEWER"));
+            a.getAuthority().equals("ROLE_MARITIME_AUTHORITY"));
     }
 
     void lockVessel(UUID vesselId) {

@@ -4,11 +4,12 @@ import {Harbor, Vessel, kinds, request} from './api';
 import './style.css';
 import {MarineMap} from './MarineMap';
 
+import {ManagerOverview} from './ManagerOverview';
 import {CrewRoster} from './CrewRoster';
 import {Hazards} from './Hazards';
 import {VoyageLog} from './VoyageLog';
 
-export type Session = {username: string; canRegister: boolean; shipboard: boolean; canManageVoyage: boolean; csrfToken: string; csrfHeader: string};
+export type Session = {username: string; canRegister: boolean; shipboard: boolean; canManageVoyage: boolean; fleetManager: boolean; csrfToken: string; csrfHeader: string};
 
 function Fleet() {
   const [page, setPage] = useState(() => window.location.hash);
@@ -37,6 +38,7 @@ function Fleet() {
       if (!identity.ok) throw new Error('Session unavailable');
       const account:Session = await identity.json();
       setSession(account);
+      if (account.fleetManager) return;
       const [fleet, ports] = await Promise.all([request<Vessel[]>('vessels'), account.shipboard ? Promise.resolve([]) : request<Harbor[]>('harbors')]);
       setVessels(fleet);
       setHarbors(ports);
@@ -85,7 +87,7 @@ function Fleet() {
   ] as const;
   return <>
     <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
-    <main>
+    <main>{session?.fleetManager ? <ManagerOverview/> : <>
       {session && <nav className="viewNav" aria-label="Workspace">
         {!ship && <><a href="#fleet" aria-current={page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
@@ -112,7 +114,7 @@ function Fleet() {
           {filtered.length===0 && <p>No vessels match this search.</p>}<footer>{filtered.length} of {vessels.length} vessels</footer></>}
       </section>
       </>}
-    </main>
+    </>}</main>
     <dialog ref={dialog} aria-labelledby="formTitle" onCancel={e=>{if(busy)e.preventDefault();}}>
       <form onSubmit={register}><h2 id="formTitle">Register a vessel</h2><label>Vessel name<input name="vesselName" required maxLength={200} autoFocus/></label>
       <label>Registration number<input name="registrationNumber" required pattern="[A-Za-z0-9][A-Za-z0-9\x2D]{1,99}" title="2–100 letters, numbers or hyphens" placeholder="SL-FISH-001"/></label>

@@ -27,7 +27,7 @@ def call(browser, path, body=None, identity=None):
     data = json.dumps(body).encode() if body is not None else None
     try:
         with browser.open(Request(BASE + path, data=data, headers=headers), timeout=15) as response:
-            return response.status, json.load(response)
+            return response.status, None if response.status == 204 else json.load(response)
     except HTTPError as error:
         return error.code, None
 
@@ -55,16 +55,22 @@ def check_map(browser):
 assert call(client(), "/api/v1/gis/zones")[0] == 401
 assert call(client(), FLEET + "vessels")[0] == 401
 viewer, viewer_id = login("viewer")
-assert not viewer_id["canRegister"]
-status, harbors = call(viewer, FLEET + "harbors")
+assert viewer_id["fleetManager"] and not viewer_id["canRegister"]
+manager_path = "/api/v1/manager/overview"
+assert call(client(), manager_path)[0] == 401
+status, summary = call(viewer, manager_path)
+assert status == 200 and set(summary) == {"vessels", "incidents"}
+assert call(viewer, manager_path, {}, viewer_id)[0] == 403
+officer, officer_id = login("officer")
+assert call(officer, manager_path)[0] == 403
+status, harbors = call(officer, FLEET + "harbors")
 assert status == 200
 sample = dict(vesselName="Portfolio test vessel", registrationNumber="TEST-" + uuid4().hex[:12],
               vesselType="RESEARCH", homeHarborId=harbors["data"][0]["id"])
-assert call(viewer, FLEET + "vessels")[0] == 200
+assert call(viewer, FLEET + "vessels")[0] == 403
 assert call(viewer, FLEET + "vessels", sample, viewer_id)[0] == 403
-officer, officer_id = login("officer")
 assert officer_id["canRegister"]
-check_map(viewer)
+assert call(viewer, "/api/v1/gis/zones")[0] == 403
 check_map(officer)
 assert call(officer, FLEET + "vessels", sample)[0] == 403
 status, saved = call(officer, FLEET + "vessels", sample, officer_id)
@@ -107,9 +113,11 @@ signoff="/crew/" + member["id"] + "/sign-off"
 assert call(officer, own + signoff, {}, officer_id)[0] == 403
 assert call(captain, other + signoff, {}, captain_id)[0] == 403
 assert call(captain, own + signoff, {}, captain_id)[0] == 204
-assert next(r for r in call(viewer,own+"/crew")[1]["data"] if r["id"]==member["id"])["signed_off_at"]
-history=call(viewer,own+"/checkins")[1]["data"]
+assert next(r for r in call(officer,own+"/crew")[1]["data"] if r["id"]==member["id"])["signed_off_at"]
+history=call(officer,own+"/checkins")[1]["data"]
 assert next(r for r in history if r["entry"]["id"]==entry["id"])["recordedBy"]=="captain"
 assert call(client(),FLEET+"positions")[0]==401
-assert call(viewer,FLEET+"positions")[0]==200
+for path in [own+"/crew", own+"/checkins", own+"/voyages", FLEET+"positions", "/api/v1/hazards",
+             "/api/v1/hazards/"+str(uuid4())+"/messages", own+"/voyages/"+str(uuid4())+"/assistance"]:
+    assert call(viewer, path)[0] == 403
 print("Passed captain writes, vessel isolation, read-only access and shore visibility.")

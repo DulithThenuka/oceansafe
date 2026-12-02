@@ -26,7 +26,7 @@ class FleetSecurity {
         var officer = User.withUsername("officer").password(encoder.encode(officerPassword))
             .roles("MARITIME_AUTHORITY").build();
         var viewer = User.withUsername("viewer").password(encoder.encode(viewerPassword))
-            .roles("FLEET_VIEWER").build();
+            .roles("FLEET_MANAGER").build();
         var accounts = new InMemoryUserDetailsManager(officer, viewer);
         if (!crewPassword.isBlank()) accounts.createUser(User.withUsername("crew")
             .password(encoder.encode(crewPassword)).roles("SHIP_CREW").build());
@@ -42,10 +42,12 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.GET, assistance).hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance, assistance+"/*/confirm").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance+"/*/accept",assistance+"/*/deliver").hasRole("MARITIME_AUTHORITY")
-            .requestMatchers(HttpMethod.GET, "/api/v1/session", "/api/v1/hazards").authenticated()
+            .requestMatchers(HttpMethod.GET, "/api/v1/session").authenticated()
+            .requestMatchers(HttpMethod.GET, "/api/v1/manager/overview").hasRole("FLEET_MANAGER")
+            .requestMatchers(HttpMethod.GET, "/api/v1/hazards").hasAnyRole("MARITIME_AUTHORITY","SHIP_CREW","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, "/api/v1/hazards").hasRole("SHIP_CREW")
             .requestMatchers(HttpMethod.GET, "/api/v1/hazards/*/messages")
-                .hasAnyRole("MARITIME_AUTHORITY","FLEET_VIEWER","SHIP_CAPTAIN")
+                .hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, "/api/v1/hazards/*/messages")
                 .hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, "/api/v1/hazards/*/actions").hasRole("MARITIME_AUTHORITY")
@@ -53,13 +55,13 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.POST, "/api/v1/hazards/*/review").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.POST, "/api/v1/hazards/*/acknowledge").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/vessels/*/voyages", "/api/v1/maritime/vessels", "/api/v1/maritime/vessels/*/checkins",
-                "/api/v1/maritime/vessels/*/crew").hasAnyRole("MARITIME_AUTHORITY", "FLEET_VIEWER", "SHIP_CAPTAIN", "SHIP_CREW")
+                "/api/v1/maritime/vessels/*/crew").hasAnyRole("MARITIME_AUTHORITY", "SHIP_CAPTAIN", "SHIP_CREW")
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels/*/voyages", "/api/v1/maritime/vessels/*/voyages/*/arrive",
                 "/api/v1/maritime/vessels/*/checkins",
                 "/api/v1/maritime/vessels/*/crew", "/api/v1/maritime/vessels/*/crew/*/sign-off").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/positions",
-                "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasAnyRole("MARITIME_AUTHORITY", "FLEET_VIEWER")
+                "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasRole("MARITIME_AUTHORITY")
             .requestMatchers("/api/**").denyAll()
             .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(

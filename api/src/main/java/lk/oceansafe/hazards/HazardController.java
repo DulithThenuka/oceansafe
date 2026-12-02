@@ -33,7 +33,7 @@ class HazardController {
     @GetMapping
     List<Map<String,Object>> list(Authentication actor) throws JsonProcessingException {
         boolean shore = actor.getAuthorities().stream().anyMatch(a ->
-            Set.of("ROLE_MARITIME_AUTHORITY","ROLE_FLEET_VIEWER").contains(a.getAuthority()));
+            a.getAuthority().equals("ROLE_MARITIME_AUTHORITY"));
         var reports = db.queryForList("""
             SELECT h.id, s.vessel_name AS source, h.details, h.latitude,h.longitude,h.observed_at,
                    h.received_at,h.decision,h.review_note,h.reviewed_by,h.reviewed_at,h.acknowledged_at,

@@ -1,0 +1,45 @@
+package lk.oceansafe.maritime;
+
+import java.util.List;
+import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class ManagerOverview {
+    private final JdbcTemplate db;
+    ManagerOverview(JdbcTemplate db) { this.db = db; }
+
+    record Overview(List<Map<String,Object>> vessels, List<Map<String,Object>> incidents) {}
+
+    @GetMapping("/api/v1/manager/overview")
+    Overview overview() {
+        var vessels = db.queryForList("""
+            SELECT v.vessel_name,v.registration_number,v.status,h.name AS harbor,
+                   c.latitude,c.longitude,c.observed_at,c.people_on_board,
+                   (SELECT count(*) FROM crew_assignments a WHERE a.vessel_id=v.id AND a.signed_off_at IS NULL) AS roster_count,
+                   t.origin,t.destination,t.departed_at,t.expected_at,t.arrived_at,
+                   CASE WHEN t.departed_at IS NOT NULL AND (c.observed_at IS NULL OR t.departed_at>c.observed_at)
+                        THEN t.opening_food ELSE c.food_portions END AS food_portions,
+                   greatest(c.observed_at,t.departed_at) AS supply_at,
+                   (SELECT count(*) FROM voyage_assistance a JOIN voyages trip ON trip.id=a.voyage_id
+                    WHERE trip.vessel_id=v.id AND a.category='Medical supplies' AND a.confirmed_at IS NULL) AS medical_requests
+            FROM vessels v JOIN harbors h ON h.id=v.home_harbor_id
+            LEFT JOIN LATERAL (SELECT latitude,longitude,observed_at,people_on_board,food_portions FROM vessel_checkins
+                WHERE vessel_id=v.id ORDER BY observed_at DESC,received_at DESC,id LIMIT 1) c ON true
+            LEFT JOIN LATERAL (SELECT origin,destination,departed_at,expected_at,arrived_at,opening_food FROM voyages
+                WHERE vessel_id=v.id ORDER BY departed_at DESC,id LIMIT 1) t ON true
+            ORDER BY lower(v.vessel_name),v.registration_number
+            """);
+        var incidents = db.queryForList("""
+            SELECT h.id,source.vessel_name AS source,target.vessel_name AS recipient,
+                   h.latitude,h.longitude,h.observed_at,h.decision,h.acknowledged_at,
+                   (SELECT count(*) FROM warning_actions a WHERE a.hazard_id=h.id AND a.completed_at IS NULL) AS open_actions
+            FROM hazard_reports h JOIN vessels source ON source.id=h.source_id
+            LEFT JOIN vessels target ON target.id=h.recipient_id
+            WHERE h.decision IS NOT NULL ORDER BY h.reviewed_at DESC,h.id
+            """);
+        return new Overview(vessels,incidents);
+    }
+}
