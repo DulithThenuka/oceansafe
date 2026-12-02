@@ -96,7 +96,7 @@ function Fleet() {
       {session && (ship || hazardPage) ? <Hazards session={session} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
         <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
         page.startsWith('#voyage') ? (ready && session ?
-        <VoyageLog key={page} vessels={vessels} session={session} initialId={page.split('/')[1]}/> :
+        <VoyageLog key={page} vessels={vessels} session={session} initialId={page.split('/')[1]} returnReport={page.split('/')[2]}/> :
         <p>{loadError || 'Loading fleet…'}</p>) : page === '#map' ? <MarineMap/> : <>
       <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
         {session?.canRegister && <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>}

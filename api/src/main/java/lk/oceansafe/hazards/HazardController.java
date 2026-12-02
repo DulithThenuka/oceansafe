@@ -37,6 +37,8 @@ class HazardController {
         var reports = db.queryForList("""
             SELECT h.id, s.vessel_name AS source, h.details, h.latitude,h.longitude,h.observed_at,
                    h.received_at,h.decision,h.review_note,h.reviewed_by,h.reviewed_at,h.acknowledged_at,
+                   recipient.id AS review_vessel_id,recipient.vessel_name AS review_vessel,
+                   latest.observed_at AS latest_fix_at,
                    r.vessel_name AS recipient,h.distance_nm,c.vessel_name AS candidate,c.miles,c.fix_at,
                    COALESCE((SELECT json_agg(json_build_object(
                        'id',w.id,'description',w.description,'assignedBy',w.assigned_by,
@@ -48,9 +50,13 @@ class HazardController {
             LEFT JOIN vessels r ON r.id=h.recipient_id
             LEFT JOIN hazard_candidates c ON c.report_id=h.id
             LEFT JOIN hazard_ship_accounts a ON a.username=?
+            LEFT JOIN hazard_ship_accounts target ON target.username='captain' AND h.decision IS NULL AND ?
+            LEFT JOIN vessels recipient ON recipient.id=target.vessel_id AND recipient.id<>h.source_id
+            LEFT JOIN LATERAL (SELECT observed_at FROM vessel_checkins WHERE vessel_id=recipient.id
+                               ORDER BY observed_at DESC,received_at DESC,id LIMIT 1) latest ON true
             WHERE ? OR h.source_id=a.vessel_id OR h.recipient_id=a.vessel_id
             ORDER BY h.received_at DESC,h.id
-            """,shore,actor.getName(),shore);
+            """,shore,actor.getName(),shore,shore);
         for (var report : reports) {
             report.put("actions", json.readTree((String) report.get("actions")));
         }

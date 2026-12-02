@@ -1,9 +1,10 @@
+import {ReviewWarning} from './ReviewWarning';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {WarningThread} from './WarningThread';
 import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
-export type Hazard = {actions:WarningAction[]; id:string; source:string; details:string; latitude:number; longitude:number;
+export type Hazard = {review_vessel_id:string|null; review_vessel:string|null; latest_fix_at:string|null; actions:WarningAction[]; id:string; source:string; details:string; latitude:number; longitude:number;
   observed_at:string; decision:'Issued'|'Dismissed'|null; review_note:string|null;
   recipient:string|null; acknowledged_at:string|null; candidate:string|null; miles:number|null;
   fix_at:string|null; distance_nm:number|null};
@@ -25,7 +26,6 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const [draft,setDraft]=useState(restoreDraft);
-  const [notes,setNotes]=useState<Record<string,string>>({});
   const [busy,setBusy]=useState(false);
   const generation=useRef(0);
   const load=useCallback(async()=>{
@@ -46,6 +46,7 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
       const res=await fetch(endpoint+path,{method:'POST',
         headers:{'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken},body:JSON.stringify(body)});
       if(res.status===401){location.assign('/login');return false;}
+      if(res.status===409)await load();
       if(!res.ok)throw new Error(res.status===409?'The report or vessel position has changed. Refresh and review it again.':'Could not save. Check the fields and your session.');
       setNotice(message);await load();return true;
     }catch(e){setNotice(e instanceof TypeError?'Connection unavailable. Try again when connected.':String(e instanceof Error?e.message:e));return false;}
@@ -76,19 +77,14 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
     <p role="status">{notice}</p><section className="panel"><div className="heading"><h2>{session.username==='captain'?'Vessel inbox':'Report history'}</h2>
     <button className="secondary" onClick={load}>Refresh</button></div>
     {reportId && <p><a href="#map">Back to marine map</a> · <a href="#hazards">Show all reports</a></p>}
-    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':'No reports yet.'}</p>}
+    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':(session.username==='captain'?'No warnings issued to Reef Surveyor yet. Shore reviews crew reports before sending a vessel warning.':'No reports yet.')}</p>}
     {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.acknowledged_at?'Acknowledged':r.decision==='Issued'?'Awaiting captain acknowledgment':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
       {r.review_note && <p>Shore review · {r.review_note}</p>}
       {r.recipient && <p>Sent to {r.recipient} · {r.distance_nm?.toFixed(1)} NM from report at review</p>}
       {r.acknowledged_at && <p>Acknowledged {time(r.acknowledged_at)}</p>}
-      {session.canRegister && !r.decision && <form onSubmit={e=>{e.preventDefault();
-        const btn=(e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
-        void post('/'+r.id+'/review',{decision:btn.value,note:notes[r.id]},'Review recorded.');
-      }}><p>{r.candidate && r.fix_at ? r.candidate+' · '+r.miles?.toFixed(1)+' NM · position reported '+time(r.fix_at) : 'Awaiting a recent Reef Surveyor position.'} Pilot range: 25 NM. Maximum position age: 6 hours.</p>
-        <label>Shore review note<input required maxLength={500} value={notes[r.id] || ''} onChange={e=>setNotes({...notes,[r.id]:e.target.value})}/></label>
-        <div className="actions"><button className="secondary" value="Dismissed" disabled={busy}>Dismiss report</button>
-        <button value="Issued" disabled={busy || r.miles===null || r.miles>25}>Issue vessel warning</button></div></form>}
+      {session.canRegister && !r.decision && <ReviewWarning report={r} busy={busy}
+        review={(decision,note)=>post('/'+r.id+'/review',{decision,note},'Review recorded.')}/>}
       {session.username==='captain' && !r.acknowledged_at && <button disabled={busy} onClick={()=>void post('/'+r.id+'/acknowledge',{},'Warning acknowledged.')}>Acknowledge warning</button>}
       {r.decision==='Issued' && session.username!=='crew' && <WarningChecklist reportId={r.id} actions={r.actions}
         acknowledged={Boolean(r.acknowledged_at)} officer={session.canRegister} captain={session.username==='captain'}

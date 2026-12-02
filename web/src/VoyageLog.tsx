@@ -98,11 +98,12 @@ function VesselLog({vessel,session}:{vessel:Vessel;session:Session}) {
   </>;
 }
 
-export function VoyageLog({vessels,session,initialId}:{vessels:Vessel[];session:Session;initialId?:string}) {
+export function VoyageLog({vessels,session,initialId,returnReport}:{vessels:Vessel[];session:Session;initialId?:string;returnReport?:string}) {
   const [id,select] = useState(initialId || vessels[0]?.id);
   const vessel = vessels.find(v=>v.id===id);
   return <><section className="hero"><p className="region">SHIP &amp; SHORE</p><h1>Voyage log</h1>
     <p>Review a crew’s last reported position, supplies and daily notes.</p></section>
+    {returnReport && <p><a href={'#hazards/'+encodeURIComponent(returnReport)}>Return to warning review</a></p>}
     <label className="vesselPicker">Vessel<select value={vessel?.id || ''} onChange={e=>select(e.target.value)}>
       {!vessel && <option value="">Select a registered vessel</option>}
       {vessels.map(v=><option key={v.id} value={v.id}>{v.vesselName} · {v.registrationNumber}</option>)}</select></label>
