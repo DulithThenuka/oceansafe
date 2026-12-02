@@ -3,7 +3,10 @@ import {createRoot} from 'react-dom/client';
 import {Harbor, Vessel, kinds, request} from './api';
 import './style.css';
 
+type Session = {username: string; canRegister: boolean; csrfToken: string; csrfHeader: string};
+
 function Fleet() {
+  const [session, setSession] = useState<Session | null>(null);
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [harbors, setHarbors] = useState<Harbor[]>([]);
   const [ready, setReady] = useState(false);
@@ -18,6 +21,10 @@ function Fleet() {
   async function load() {
     setLoadError('');
     try {
+      const identity = await fetch('/api/v1/session');
+      if (identity.status === 401) { window.location.assign('/login'); return; }
+      if (!identity.ok) throw new Error('Session unavailable');
+      setSession(await identity.json());
       const [fleet, ports] = await Promise.all([request<Vessel[]>('vessels'), request<Harbor[]>('harbors')]);
       setVessels(fleet);
       setHarbors(ports);
@@ -29,6 +36,7 @@ function Fleet() {
   useEffect(() => { void load(); }, []);
   async function register(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!session?.canRegister) return;
     const form = event.currentTarget;
     setFormError('');
     const details = Object.fromEntries(new FormData(form));
@@ -39,7 +47,7 @@ function Fleet() {
     setBusy(true);
     try {
       const vessel = await request<Vessel>('vessels', {
-        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(details)
+        method: 'POST', headers: {'Content-Type':'application/json', [session.csrfHeader]: session.csrfToken}, body: JSON.stringify(details)
       });
       setVessels(fleet => [vessel, ...fleet]);
       setQuery('');
@@ -61,10 +69,10 @@ function Fleet() {
     ['Represented harbors', new Set(vessels.map(v => v.homeHarbor)).size]
   ] as const;
   return <>
-    <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong><span>Maritime Authority</span></div></header>
+    <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
     <main>
       <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
-        <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>
+        {session?.canRegister && <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>}
       </section>
       <section className="metrics" aria-label="Fleet totals">{metrics.map(([label,value]) =>
         <div key={label}><span>{label}</span><strong>{ready ? value : '—'}</strong></div>)}</section>

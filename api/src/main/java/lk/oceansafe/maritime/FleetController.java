@@ -41,17 +41,20 @@ class FleetController {
 
     @PostMapping("/vessels")
     @ResponseStatus(HttpStatus.CREATED)
-    Result<Vessel> register(@Valid @RequestBody Registration input) {
+    Result<Vessel> register(@Valid @RequestBody Registration input, java.security.Principal actor) {
         try {
             var vessel = db.sql("""
                 WITH added AS (
                     INSERT INTO vessels(vessel_name, registration_number, vessel_type, home_harbor_id)
                     SELECT :name, :number, :kind, id FROM harbors WHERE id = :harbor
                     RETURNING *
+                ), audit AS (
+                    INSERT INTO vessel_registration_audit(vessel_id, actor_username)
+                    SELECT id, :actor FROM added
                 )
                 SELECT a.id, a.vessel_name, a.registration_number, a.vessel_type, h.name AS home_harbor, a.status
                 FROM added a JOIN harbors h ON h.id = a.home_harbor_id
-                """).param("name", input.vesselName().strip())
+                """).param("actor", actor.getName()).param("name", input.vesselName().strip())
                     .param("number", input.registrationNumber().toUpperCase(Locale.ROOT))
                     .param("kind", input.vesselType().name()).param("harbor", input.homeHarborId())
                     .query(Vessel.class).optional();

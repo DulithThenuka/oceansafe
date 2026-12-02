@@ -1,27 +1,66 @@
-"""Run against the local demo. Creates one sample vessel per successful run."""
+"""Local acceptance check. A successful run creates one fictional vessel."""
+from getpass import getpass
+from html.parser import HTMLParser
+from http.cookiejar import CookieJar
 import json
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+from urllib.request import build_opener, HTTPCookieProcessor, Request
 from uuid import uuid4
 
-BASE = "http://localhost:8080/api/v1/maritime/"
-def call(path, payload=None):
-    request = Request(BASE + path, data=json.dumps(payload).encode() if payload else None,
-                      headers={"Content-Type": "application/json"})
+BASE = "http://localhost:8080"
+FLEET = "/api/v1/maritime/"
+class LoginPage(HTMLParser):
+    token = ""
+    def handle_starttag(self, tag, attrs):
+        fields = dict(attrs)
+        if tag == "input" and fields.get("name") == "_csrf":
+            self.token = fields["value"]
+
+def client():
+    return build_opener(HTTPCookieProcessor(CookieJar()))
+
+def call(browser, path, body=None, identity=None):
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    if identity:
+        headers[identity["csrfHeader"]] = identity["csrfToken"]
+    data = json.dumps(body).encode() if body is not None else None
     try:
-        with urlopen(request, timeout=10) as response:
-            return response.status, json.load(response)["data"]
+        with browser.open(Request(BASE + path, data=data, headers=headers), timeout=15) as response:
+            return response.status, json.load(response)
     except HTTPError as error:
         return error.code, None
 
-status, harbors = call("harbors")
-assert status == 200 and harbors
-vessel = dict(vesselName="Portfolio test vessel", registrationNumber="TEST-" + uuid4().hex[:12],
-              vesselType="RESEARCH", homeHarborId=harbors[0]["id"])
-status, saved = call("vessels", vessel)
-assert status == 201 and saved["vesselName"] == vessel["vesselName"]
-assert call("vessels", dict(vessel, registrationNumber=vessel["registrationNumber"].lower()))[0] == 409
-assert call("vessels", dict(vessel, vesselName=" "))[0] == 400
-status, fleet = call("vessels")
-assert status == 200 and sum(row["id"] == saved["id"] for row in fleet) == 1
-print("Passed: create, case-insensitive duplicate, validation, persisted list.")
+def login(username):
+    browser = client()
+    page = LoginPage()
+    with browser.open(BASE + "/login", timeout=15) as response:
+        page.feed(response.read().decode())
+    assert page.token, "Missing sign-in token"
+    fields = {"username": username, "password": getpass(username + " password: "), "_csrf": page.token}
+    with browser.open(BASE + "/login", urlencode(fields).encode(), timeout=15) as response:
+        assert "/login?error" not in response.url, "Sign-in failed"
+    status, identity = call(browser, "/api/v1/session")
+    assert status == 200 and identity["username"] == username
+    return browser, identity
+
+assert call(client(), FLEET + "vessels")[0] == 401
+viewer, viewer_id = login("viewer")
+assert not viewer_id["canRegister"]
+status, harbors = call(viewer, FLEET + "harbors")
+assert status == 200
+sample = dict(vesselName="Portfolio test vessel", registrationNumber="TEST-" + uuid4().hex[:12],
+              vesselType="RESEARCH", homeHarborId=harbors["data"][0]["id"])
+assert call(viewer, FLEET + "vessels")[0] == 200
+assert call(viewer, FLEET + "vessels", sample, viewer_id)[0] == 403
+officer, officer_id = login("officer")
+assert officer_id["canRegister"]
+assert call(officer, FLEET + "vessels", sample)[0] == 403
+status, saved = call(officer, FLEET + "vessels", sample, officer_id)
+assert status == 201
+duplicate = dict(sample, registrationNumber=sample["registrationNumber"].lower())
+assert call(officer, FLEET + "vessels", duplicate, officer_id)[0] == 409
+assert call(officer, FLEET + "vessels", dict(sample, vesselName=" "), officer_id)[0] == 400
+status, fleet = call(officer, FLEET + "vessels")
+assert status == 200 and sum(v["id"] == saved["data"]["id"] for v in fleet["data"]) == 1
+print("Passed: session, permissions, CSRF, create, duplicate, validation and persisted list.")
