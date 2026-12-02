@@ -4,7 +4,10 @@ import {Harbor, Vessel, kinds, request} from './api';
 import './style.css';
 import {MarineMap} from './MarineMap';
 
-type Session = {username: string; canRegister: boolean; csrfToken: string; csrfHeader: string};
+import {Hazards} from './Hazards';
+import {VoyageLog} from './VoyageLog';
+
+export type Session = {username: string; canRegister: boolean; csrfToken: string; csrfHeader: string};
 
 function Fleet() {
   const [page, setPage] = useState(() => window.location.hash);
@@ -31,7 +34,9 @@ function Fleet() {
       const identity = await fetch('/api/v1/session');
       if (identity.status === 401) { window.location.assign('/login'); return; }
       if (!identity.ok) throw new Error('Session unavailable');
-      setSession(await identity.json());
+      const account:Session = await identity.json();
+      setSession(account);
+      if (['crew','captain'].includes(account.username)) return;
       const [fleet, ports] = await Promise.all([request<Vessel[]>('vessels'), request<Harbor[]>('harbors')]);
       setVessels(fleet);
       setHarbors(ports);
@@ -68,6 +73,7 @@ function Fleet() {
       setBusy(false);
     }
   }
+  const ship = session && ['crew','captain'].includes(session.username);
   const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
     (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
   const metrics = [
@@ -78,11 +84,15 @@ function Fleet() {
   return <>
     <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
     <main>
-      <nav className="viewNav" aria-label="Workspace">
-        <a href="#fleet" aria-current={page !== '#map' ? 'page' : undefined}>Fleet registry</a>
+      {!ship && <nav className="viewNav" aria-label="Workspace">
+        <a href="#fleet" aria-current={page !== '#map' && page !== '#hazards' && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a>
-      </nav>
-      {page === '#map' ? <MarineMap/> : <>
+        <a href="#voyage" aria-current={page.startsWith('#voyage') ? 'page' : undefined}>Voyage log</a>
+        <a href="#hazards" aria-current={page === '#hazards' ? 'page' : undefined}>Hazard reports</a>
+      </nav>}
+      {session && (ship || page === '#hazards') ? <Hazards session={session}/> : page.startsWith('#voyage') ? (ready && session ?
+        <VoyageLog key={page} vessels={vessels} session={session} initialId={page.split('/')[1]}/> :
+        <p>{loadError || 'Loading fleet…'}</p>) : page === '#map' ? <MarineMap/> : <>
       <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
         {session?.canRegister && <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>}
       </section>
@@ -93,7 +103,7 @@ function Fleet() {
         <label>Home harbor<select value={harbor} onChange={e=>setHarbor(e.target.value)}><option value="">All harbors</option>{harbors.map(h=><option key={h.id}>{h.name}</option>)}</select></label></div>
         <div role="status">{notice}</div>
         {loadError ? <p role="alert">{loadError} <button onClick={load}>Retry</button></p> : !ready ? <p>Loading fleet…</p> :
-          <><div className="scroll" tabIndex={0} aria-label="Vessel directory table"><table><thead><tr>{['Vessel name','Registration','Type','Home harbor','Status'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{filtered.map(v=><tr key={v.id}><th scope="row">{v.vesselName}</th><td className="number">{v.registrationNumber}</td><td>{kinds[v.vesselType]}</td><td>{v.homeHarbor}</td><td><span className={'status '+v.status}>{v.status==='ACTIVE'?'Active':'Maintenance'}</span></td></tr>)}</tbody></table></div>
+          <><div className="scroll" tabIndex={0} aria-label="Vessel directory table"><table><thead><tr>{['Vessel name','Registration','Type','Home harbor','Status'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{filtered.map(v=><tr key={v.id}><th scope="row"><a href={'#voyage/'+v.id}>{v.vesselName}</a></th><td className="number">{v.registrationNumber}</td><td>{kinds[v.vesselType]}</td><td>{v.homeHarbor}</td><td><span className={'status '+v.status}>{v.status==='ACTIVE'?'Active':'Maintenance'}</span></td></tr>)}</tbody></table></div>
           {filtered.length===0 && <p>No vessels match this search.</p>}<footer>{filtered.length} of {vessels.length} vessels</footer></>}
       </section>
       </>}

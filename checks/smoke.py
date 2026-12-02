@@ -75,3 +75,20 @@ assert call(officer, FLEET + "vessels", dict(sample, vesselName=" "), officer_id
 status, fleet = call(officer, FLEET + "vessels")
 assert status == 200 and sum(v["id"] == saved["data"]["id"] for v in fleet["data"]) == 1
 print("Passed: session, permissions, CSRF, create, duplicate, validation persisted list and marine map access.")
+
+path = FLEET + "vessels/" + saved["data"]["id"] + "/checkins"
+entry = dict(id=str(uuid4()), observedAt="2025-06-01T10:00:00Z", latitude=5.9,
+             longitude=80.2, peopleOnBoard=7, foodPortions=36,
+             medicalStores="Bandage rolls: 6", logEntry="Training position report.")
+assert call(viewer, path)[1]["data"] == []
+assert call(viewer, path, entry, viewer_id)[0] == 403
+assert call(officer, path, dict(entry, latitude=95), officer_id)[0] == 400
+assert call(officer, path, entry, officer_id)[0] == 204
+assert call(officer, path, entry, officer_id)[0] == 409
+older = dict(entry, id=str(uuid4()), observedAt="2025-06-01T08:00:00Z", longitude=80.1)
+assert call(officer, path, older, officer_id)[0] == 204
+status, history = call(viewer, path)
+assert status == 200
+assert [r["entry"]["id"] for r in history["data"]] == [entry["id"], older["id"]]
+assert history["data"][0]["recordedBy"] == "officer"
+print("Passed vessel history, permissions, validation and observation ordering.")

@@ -19,20 +19,33 @@ import org.springframework.http.HttpStatus;
 class FleetSecurity {
     @Bean
     UserDetailsService localAccounts(@Value("${fleet.officer.password}") String officerPassword,
-                                    @Value("${fleet.viewer.password}") String viewerPassword) {
+                                    @Value("${fleet.viewer.password}") String viewerPassword,
+                                    @Value("${ship.crew.password:}") String crewPassword,
+                                    @Value("${ship.captain.password:}") String captainPassword) {
         var encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
         var officer = User.withUsername("officer").password(encoder.encode(officerPassword))
             .roles("MARITIME_AUTHORITY").build();
         var viewer = User.withUsername("viewer").password(encoder.encode(viewerPassword))
             .roles("FLEET_VIEWER").build();
-        return new InMemoryUserDetailsManager(officer, viewer);
+        var accounts = new InMemoryUserDetailsManager(officer, viewer);
+        if (!crewPassword.isBlank()) accounts.createUser(User.withUsername("crew")
+            .password(encoder.encode(crewPassword)).roles("SHIP_CREW").build());
+        if (!captainPassword.isBlank()) accounts.createUser(User.withUsername("captain")
+            .password(encoder.encode(captainPassword)).roles("SHIP_CAPTAIN").build());
+        return accounts;
     }
 
     @Bean
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
+            .requestMatchers(HttpMethod.GET, "/api/v1/session", "/api/v1/hazards").authenticated()
+            .requestMatchers(HttpMethod.POST, "/api/v1/hazards").hasRole("SHIP_CREW")
+            .requestMatchers(HttpMethod.POST, "/api/v1/hazards/*/review").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.POST, "/api/v1/hazards/*/acknowledge").hasRole("SHIP_CAPTAIN")
+            .requestMatchers(HttpMethod.GET, "/api/v1/maritime/vessels/*/checkins").hasAnyRole("MARITIME_AUTHORITY", "FLEET_VIEWER")
+            .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels/*/checkins").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
-            .requestMatchers(HttpMethod.GET, "/api/v1/session", "/api/v1/maritime/vessels",
+            .requestMatchers(HttpMethod.GET, "/api/v1/maritime/vessels",
                 "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasAnyRole("MARITIME_AUTHORITY", "FLEET_VIEWER")
             .requestMatchers("/api/**").denyAll()
             .anyRequest().authenticated())

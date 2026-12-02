@@ -15,3 +15,6 @@ input,select{width:100%;font:inherit;font-weight:400;border:1px solid #95aba8;bo
 .account{display:flex;align-items:center;gap:12px}.account button{padding:7px 12px}
 
 .viewNav{display:flex;gap:8px;margin-bottom:18px}.viewNav a{color:#24534f;text-decoration:none;padding:8px 14px;border-radius:8px}.viewNav [aria-current=page]{background:#164e4f;color:white}.mapCanvas{height:clamp(300px,50vh,520px);background:#dce9ea;border-radius:10px;isolation:isolate;margin:18px 0}.mapPanel h1{font-size:2.4rem;margin:0;letter-spacing:-.045em}.zoneList{margin:12px 0}.zoneInfo{border-left:4px solid #d48927;padding:0 16px}.zoneInfo h3{margin:0}.zoneInfo summary{cursor:pointer}
+
+.vesselPicker{max-width:32rem;margin:1.5rem 0}.logRecord{border-top:1px solid #ccdeda;padding:1rem 0;overflow-wrap:anywhere}.logRecord h3{margin:0}.checkin{display:grid;gap:1rem}.checkin textarea{font:inherit;padding:.7rem;border:1px solid #849b9d;border-radius:5px}.checkin button{justify-self:start}
+.viewNav{flex-wrap:wrap}.checkin .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.checkin .filters label:last-child{min-width:0}.panel+.panel{margin-top:1rem}
