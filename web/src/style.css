@@ -13,3 +13,5 @@ input,select{width:100%;font:inherit;font-weight:400;border:1px solid #95aba8;bo
 @media(max-width:650px){.bar,main{padding-left:14px;padding-right:14px}.hero,.panel{padding:22px 17px}.metrics{gap:6px}.metrics div{padding:10px}.metrics span{font-size:.86rem}.filters{display:grid}.bar{height:60px}.bar>span{font-size:.9rem}}
 
 .account{display:flex;align-items:center;gap:12px}.account button{padding:7px 12px}
+
+.viewNav{display:flex;gap:8px;margin-bottom:18px}.viewNav a{color:#24534f;text-decoration:none;padding:8px 14px;border-radius:8px}.viewNav [aria-current=page]{background:#164e4f;color:white}.mapCanvas{height:clamp(300px,50vh,520px);background:#dce9ea;border-radius:10px;isolation:isolate;margin:18px 0}.mapPanel h1{font-size:2.4rem;margin:0;letter-spacing:-.045em}.zoneList{margin:12px 0}.zoneInfo{border-left:4px solid #d48927;padding:0 16px}.zoneInfo h3{margin:0}.zoneInfo summary{cursor:pointer}

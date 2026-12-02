@@ -33,7 +33,7 @@ class FleetSecurity {
         return http.authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/session", "/api/v1/maritime/vessels",
-                "/api/v1/maritime/harbors").hasAnyRole("MARITIME_AUTHORITY", "FLEET_VIEWER")
+                "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasAnyRole("MARITIME_AUTHORITY", "FLEET_VIEWER")
             .requestMatchers("/api/**").denyAll()
             .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(

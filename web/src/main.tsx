@@ -2,10 +2,17 @@ import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Harbor, Vessel, kinds, request} from './api';
 import './style.css';
+import {MarineMap} from './MarineMap';
 
 type Session = {username: string; canRegister: boolean; csrfToken: string; csrfHeader: string};
 
 function Fleet() {
+  const [page, setPage] = useState(() => window.location.hash);
+  useEffect(() => {
+    const change = () => setPage(window.location.hash);
+    window.addEventListener('hashchange', change);
+    return () => window.removeEventListener('hashchange', change);
+  }, []);
   const [session, setSession] = useState<Session | null>(null);
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [harbors, setHarbors] = useState<Harbor[]>([]);
@@ -71,6 +78,11 @@ function Fleet() {
   return <>
     <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
     <main>
+      <nav className="viewNav" aria-label="Workspace">
+        <a href="#fleet" aria-current={page !== '#map' ? 'page' : undefined}>Fleet registry</a>
+        <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a>
+      </nav>
+      {page === '#map' ? <MarineMap/> : <>
       <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
         {session?.canRegister && <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>}
       </section>
@@ -84,6 +96,7 @@ function Fleet() {
           <><div className="scroll" tabIndex={0} aria-label="Vessel directory table"><table><thead><tr>{['Vessel name','Registration','Type','Home harbor','Status'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{filtered.map(v=><tr key={v.id}><th scope="row">{v.vesselName}</th><td className="number">{v.registrationNumber}</td><td>{kinds[v.vesselType]}</td><td>{v.homeHarbor}</td><td><span className={'status '+v.status}>{v.status==='ACTIVE'?'Active':'Maintenance'}</span></td></tr>)}</tbody></table></div>
           {filtered.length===0 && <p>No vessels match this search.</p>}<footer>{filtered.length} of {vessels.length} vessels</footer></>}
       </section>
+      </>}
     </main>
     <dialog ref={dialog} aria-labelledby="formTitle" onCancel={e=>{if(busy)e.preventDefault();}}>
       <form onSubmit={register}><h2 id="formTitle">Register a vessel</h2><label>Vessel name<input name="vesselName" required maxLength={200} autoFocus/></label>

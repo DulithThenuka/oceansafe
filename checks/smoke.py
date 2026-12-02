@@ -21,7 +21,7 @@ def client():
     return build_opener(HTTPCookieProcessor(CookieJar()))
 
 def call(browser, path, body=None, identity=None):
-    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    headers = {"Accept": "application/geo+json" if path == "/api/v1/gis/zones" else "application/json", "Content-Type": "application/json"}
     if identity:
         headers[identity["csrfHeader"]] = identity["csrfToken"]
     data = json.dumps(body).encode() if body is not None else None
@@ -44,6 +44,15 @@ def login(username):
     assert status == 200 and identity["username"] == username
     return browser, identity
 
+def check_map(browser):
+    status, collection = call(browser, "/api/v1/gis/zones")
+    assert status == 200 and collection["type"] == "FeatureCollection"
+    zone = next(z for z in collection["features"] if z["properties"]["name"] == "Galle offshore training zone")
+    ring = zone["geometry"]["coordinates"][0]
+    assert zone["geometry"]["type"] == "Polygon" and len(ring) >= 4 and ring[0] == ring[-1]
+    assert all(79 < lon < 82 and 5 < lat < 7 for lon, lat in ring)
+
+assert call(client(), "/api/v1/gis/zones")[0] == 401
 assert call(client(), FLEET + "vessels")[0] == 401
 viewer, viewer_id = login("viewer")
 assert not viewer_id["canRegister"]
@@ -55,6 +64,8 @@ assert call(viewer, FLEET + "vessels")[0] == 200
 assert call(viewer, FLEET + "vessels", sample, viewer_id)[0] == 403
 officer, officer_id = login("officer")
 assert officer_id["canRegister"]
+check_map(viewer)
+check_map(officer)
 assert call(officer, FLEET + "vessels", sample)[0] == 403
 status, saved = call(officer, FLEET + "vessels", sample, officer_id)
 assert status == 201
@@ -63,4 +74,4 @@ assert call(officer, FLEET + "vessels", duplicate, officer_id)[0] == 409
 assert call(officer, FLEET + "vessels", dict(sample, vesselName=" "), officer_id)[0] == 400
 status, fleet = call(officer, FLEET + "vessels")
 assert status == 200 and sum(v["id"] == saved["data"]["id"] for v in fleet["data"]) == 1
-print("Passed: session, permissions, CSRF, create, duplicate, validation and persisted list.")
+print("Passed: session, permissions, CSRF, create, duplicate, validation persisted list and marine map access.")
