@@ -92,3 +92,14 @@ assert status == 200
 assert [r["entry"]["id"] for r in history["data"]] == [entry["id"], older["id"]]
 assert history["data"][0]["recordedBy"] == "officer"
 print("Passed vessel history, permissions, validation and observation ordering.")
+
+crew_path = FLEET + "vessels/" + saved["data"]["id"] + "/crew"
+member = dict(id=str(uuid4()), fullName="Pilot Crew Member", department="Engineering", duty="Engineer")
+assert call(viewer, crew_path, member, viewer_id)[0] == 403
+assert call(officer, crew_path, member, officer_id)[0] == 204
+assert call(officer, crew_path, member, officer_id)[0] == 204
+status, roster = call(viewer, crew_path)
+assert status == 200 and len(roster["data"]) == 1 and roster["data"][0]["signed_off_at"] is None
+assert call(officer, crew_path + "/" + member["id"] + "/sign-off", {}, officer_id)[0] == 204
+assert call(viewer, crew_path)[1]["data"][0]["signed_off_at"]
+print("Passed crew assignment, read access, duplicate retry and sign-off.")

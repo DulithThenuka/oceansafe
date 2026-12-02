@@ -4,6 +4,7 @@ import {Harbor, Vessel, kinds, request} from './api';
 import './style.css';
 import {MarineMap} from './MarineMap';
 
+import {CrewRoster} from './CrewRoster';
 import {Hazards} from './Hazards';
 import {VoyageLog} from './VoyageLog';
 
@@ -85,12 +86,15 @@ function Fleet() {
     <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
     <main>
       {!ship && <nav className="viewNav" aria-label="Workspace">
-        <a href="#fleet" aria-current={page !== '#map' && page !== '#hazards' && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
+        <a href="#fleet" aria-current={page !== '#crew' && page !== '#map' && page !== '#hazards' && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a>
         <a href="#voyage" aria-current={page.startsWith('#voyage') ? 'page' : undefined}>Voyage log</a>
+        <a href="#crew" aria-current={page === '#crew' ? 'page' : undefined}>Crew roster</a>
         <a href="#hazards" aria-current={page === '#hazards' ? 'page' : undefined}>Hazard reports</a>
       </nav>}
-      {session && (ship || page === '#hazards') ? <Hazards session={session}/> : page.startsWith('#voyage') ? (ready && session ?
+      {session && (ship || page === '#hazards') ? <Hazards session={session}/> : page === '#crew' ? (ready && session ?
+        <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
+        page.startsWith('#voyage') ? (ready && session ?
         <VoyageLog key={page} vessels={vessels} session={session} initialId={page.split('/')[1]}/> :
         <p>{loadError || 'Loading fleet…'}</p>) : page === '#map' ? <MarineMap/> : <>
       <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
