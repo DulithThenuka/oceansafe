@@ -1,11 +1,12 @@
 import {useEffect, useRef, useState} from 'react';
+import {TripHistory} from './TripHistory';
 import * as L from 'leaflet';
 import {request, type Vessel} from './api';
 import type {Session} from './main';
 
 type Entry = {id:string; observedAt:string; latitude:number; longitude:number; peopleOnBoard:number;
   foodPortions:number; medicalStores:string; logEntry:string};
-type Logged = {entry:Entry; receivedAt:string; recordedBy:string};
+type Logged = {entry:Entry; receivedAt:string; recordedBy:string; voyageId:string|null};
 const stamp = (value:string) => new Date(value).toISOString().replace('T',' ').slice(0,16) + ' UTC';
 
 function Track({rows}:{rows:Logged[]}) {
@@ -35,7 +36,7 @@ function Track({rows}:{rows:Logged[]}) {
   return <div ref={element} className="mapCanvas" aria-label="Reported vessel positions"/>;
 }
 
-function VesselLog({vessel,session}:{vessel:Vessel;session:Session}) {
+export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;session:Session;voyageId?:string;writable:boolean}) {
   const path = 'vessels/'+vessel.id+'/checkins';
   const [rows,setRows] = useState<Logged[]|null>(null);
   const [version,refresh] = useState(0);
@@ -46,11 +47,11 @@ function VesselLog({vessel,session}:{vessel:Vessel;session:Session}) {
   useEffect(()=>{
     let active = true;
     setError('');
-    request<Logged[]>(path).then(data=>{if(active)setRows(data)}).catch(()=>{
+    request<Logged[]>(path).then(data=>{if(active)setRows(data.filter(row=>row.voyageId===(voyageId || null)))}).catch(()=>{
       if(active)setError('Could not refresh the log. Check the connection and try again.');
     });
     return ()=>{active=false};
-  },[path,version]);
+  },[path,version,voyageId]);
   async function submit(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -60,10 +61,10 @@ function VesselLog({vessel,session}:{vessel:Vessel;session:Session}) {
       foodPortions:Number(data.foodPortions)};
     setBusy(true);setStatus('');
     try {
-      const res = await fetch('/api/v1/maritime/'+path,{method:'POST',
+      const res = await fetch('/api/v1/maritime/'+path+(voyageId?'?voyageId='+voyageId:''),{method:'POST',
         headers:{'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken},body:JSON.stringify(payload)});
       if(res.status===401){location.assign('/login');return}
-      if(res.status===409) throw new Error('A matching report ID already exists. Refresh and check the log.');
+      if(res.status===409) throw new Error('Check the voyage is still active, the observation follows departure, and this report has not already been saved.');
       if(!res.ok) throw new Error('Check the fields, observation time and account permissions.');
       form.reset(); submission.current=crypto.randomUUID();
       refresh(v=>v+1);setStatus('Check-in recorded.');
@@ -84,7 +85,7 @@ function VesselLog({vessel,session}:{vessel:Vessel;session:Session}) {
           <small>{entry.latitude}°, {entry.longitude}° · Recorded by {recordedBy} · Received {stamp(receivedAt)}</small>
         </article>)}</>}
     </section>
-    {session.canRegister && <section className="panel"><h2>Record a vessel check-in</h2>
+    {session.canManageVoyage && writable && <section className="panel"><h2>Record a vessel check-in</h2>
       <form onSubmit={submit} className="checkin"><div className="filters">
         <label>Observed at (your local time)<input name="observedAt" type="datetime-local" required/></label>
         <label>Latitude (°)<input name="latitude" type="number" min="-90" max="90" step="any" required/></label>
@@ -107,5 +108,5 @@ export function VoyageLog({vessels,session,initialId,returnReport}:{vessels:Vess
     <label className="vesselPicker">Vessel<select value={vessel?.id || ''} onChange={e=>select(e.target.value)}>
       {!vessel && <option value="">Select a registered vessel</option>}
       {vessels.map(v=><option key={v.id} value={v.id}>{v.vesselName} · {v.registrationNumber}</option>)}</select></label>
-    {vessel && <VesselLog key={vessel.id} vessel={vessel} session={session}/>}</>;
+    {vessel && <TripHistory key={vessel.id} vessel={vessel} session={session}/>}</>;
 }

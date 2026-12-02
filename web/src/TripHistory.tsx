@@ -1,0 +1,84 @@
+import {useEffect,useRef,useState} from 'react';
+import {request,type Vessel} from './api';
+import type {Session} from './main';
+import {VesselLog} from './VoyageLog';
+
+type Trip={id:string;origin:string;destination:string;departed_at:string;expected_at:string;
+  arrived_at:string|null;opening_food:number;opening_medicine:string};
+type Crew={id:string;full_name:string;department:string;duty:string;signed_on_at:string;signed_off_at:string|null};
+const local=(value:string)=>new Date(value).toLocaleString();
+
+export function TripHistory({vessel,session}:{vessel:Vessel;session:Session}){
+  const path='vessels/'+vessel.id+'/voyages';
+  const [trips,setTrips]=useState<Trip[]|null>(null);
+  const [choice,select]=useState('');
+  const [crew,setCrew]=useState<Crew[]>([]);
+  const [version,refresh]=useState(0);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+  const id=useRef(crypto.randomUUID());
+  useEffect(()=>{
+    const controller=new AbortController();
+    const options={signal:controller.signal};
+    Promise.all([request<Trip[]>(path,options),request<Crew[]>('vessels/'+vessel.id+'/crew',options)])
+      .then(([history,roster])=>{if(!controller.signal.aborted){setTrips(history);setCrew(roster);setError('');}})
+      .catch(()=>{if(!controller.signal.aborted)setError('Voyage history could not be refreshed.');});
+    return ()=>controller.abort();
+  },[path,vessel.id,version]);
+  const active=trips?.find(t=>!t.arrived_at);
+  const selectedId=choice || trips?.[0]?.id || 'legacy';
+  const trip=trips?.find(t=>t.id===selectedId);
+  async function save(suffix:string,payload:unknown){
+    setBusy(true);setMessage('');
+    try{
+      const res=await fetch('/api/v1/maritime/'+path+suffix,{method:'POST',
+        headers:{'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken},body:JSON.stringify(payload)});
+      if(res.status===401){location.assign('/login');return false;}
+      if(!res.ok)throw new Error(res.status===409?'A voyage is already active or the departure overlaps a previous trip.':'Check the dates, quantities and account permissions.');
+      return true;
+    }catch(e){setMessage(e instanceof Error?e.message:'Save failed.');return false;}
+    finally{setBusy(false);refresh(v=>v+1);}
+  }
+  const aboard=trip?crew.filter(m=>new Date(m.signed_on_at).getTime()<=(trip.arrived_at?Date.parse(trip.arrived_at):Date.now()) &&
+    (!m.signed_off_at || Date.parse(m.signed_off_at)>Date.parse(trip.departed_at))):[];
+  return <>
+    <section className="panel"><div className="heading"><h2>Voyages</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh voyages</button></div>
+    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    {trips===null ? <p>Loading voyages…</p> : <>
+      <label>Voyage history<select value={selectedId} onChange={e=>select(e.target.value)}>
+        {trips.map(t=><option key={t.id} value={t.id}>{t.origin} → {t.destination} · {local(t.departed_at)} · {t.arrived_at?'Arrived':'At sea'}</option>)}
+        <option value="legacy">Check-ins outside recorded voyages</option></select></label>
+      {trip && <article><h3>{trip.origin} → {trip.destination}</h3><p>Departed {local(trip.departed_at)} · ETA {local(trip.expected_at)}</p>
+        <p>{trip.arrived_at?'Arrived '+local(trip.arrived_at):'At sea'}</p>
+        <p>Departure supplies · {trip.opening_food} food portions · {trip.opening_medicine}</p>
+        <details><summary>Crew who served on this voyage ({aboard.length})</summary>
+          {(session.canRegister || session.shipboard) && <ul>{aboard.map(m=><li key={m.id}>{m.full_name} · {m.department} · {m.duty}</li>)}</ul>}
+        </details>
+        {!trip.arrived_at && session.canManageVoyage && <button disabled={busy} onClick={async()=>{
+          if(window.confirm('Record arrival now and close this voyage?') && await save('/'+trip.id+'/arrive',{}))
+            setMessage('Arrival recorded.');
+        }}>Record arrival now</button>}
+      </article>}
+      {!active && session.canManageVoyage && <details><summary>Start a voyage</summary>
+        <form className="checkin" onSubmit={async e=>{
+          e.preventDefault();const form=e.currentTarget;
+          const fields=Object.fromEntries(new FormData(form));
+          const payload={...fields,id:id.current,departedAt:new Date(String(fields.departedAt)).toISOString(),
+            expectedAt:new Date(String(fields.expectedAt)).toISOString(),openingFood:Number(fields.openingFood)};
+          if(payload.expectedAt<=payload.departedAt){setMessage('Expected arrival must follow departure.');return;}
+          if(await save('',payload)){select(id.current);id.current=crypto.randomUUID();form.reset();setMessage('Voyage started.');}
+        }}>
+          <label>Departure port<input name="origin" defaultValue={vessel.homeHarbor} required maxLength={120}/></label>
+          <label>Destination<input name="destination" required maxLength={120}/></label>
+          <label>Actual departure (local time)<input type="datetime-local" name="departedAt" required/></label>
+          <label>Expected arrival (local time)<input type="datetime-local" name="expectedAt" required/></label>
+          <label>Starting food portions<input name="openingFood" type="number" min="0" required/></label>
+          <label>Starting medical supplies and quantities<textarea name="openingMedicine" required maxLength={500}/></label>
+          <button disabled={busy}>Start voyage</button>
+        </form></details>}
+    </>}</section>
+    {trips && <VesselLog key={selectedId} vessel={vessel} session={session} voyageId={trip?.id}
+      writable={trip ? !trip.arrived_at : !active} />}
+  </>;
+}

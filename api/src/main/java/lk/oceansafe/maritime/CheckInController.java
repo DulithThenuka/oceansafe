@@ -3,7 +3,7 @@ package lk.oceansafe.maritime;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
-import java.security.Principal;
+import org.springframework.security.core.Authentication;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -17,17 +17,19 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/maritime/vessels/{vesselId}/checkins")
 class CheckInController {
     private final JdbcTemplate db;
-    CheckInController(JdbcTemplate db) { this.db = db; }
+    private final VesselAccess access;
+    CheckInController(JdbcTemplate db, VesselAccess access) { this.db = db; this.access = access; }
 
     record Entry(@NotNull UUID id, @NotNull @PastOrPresent Instant observedAt,
         @NotNull @DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
         @NotNull @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
         @NotNull @PositiveOrZero Integer peopleOnBoard, @NotNull @PositiveOrZero Integer foodPortions,
         @NotBlank @Size(max=500) String medicalStores, @NotBlank @Size(max=1500) String logEntry) {}
-    record Logged(Entry entry, Instant receivedAt, String recordedBy) {}
+    record Logged(Entry entry, Instant receivedAt, String recordedBy, UUID voyageId) {}
 
     @GetMapping
-    FleetController.Result<List<Logged>> history(@PathVariable UUID vesselId) {
+    FleetController.Result<List<Logged>> history(@PathVariable UUID vesselId, Authentication actor) {
+        access.requireAccess(vesselId, actor);
         var rows = db.query("""
             SELECT * FROM vessel_checkins WHERE vessel_id=?
             ORDER BY observed_at DESC, received_at DESC, id
@@ -35,20 +37,28 @@ class CheckInController {
                 r.getTimestamp("observed_at").toInstant(), r.getBigDecimal("latitude"),
                 r.getBigDecimal("longitude"), r.getInt("people_on_board"), r.getInt("food_portions"),
                 r.getString("medical_stores"), r.getString("log_entry")),
-                r.getTimestamp("received_at").toInstant(), r.getString("recorded_by")), vesselId);
+                r.getTimestamp("received_at").toInstant(), r.getString("recorded_by"),r.getObject("voyage_id",UUID.class)), vesselId);
         return new FleetController.Result<>(true, rows);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void submit(@PathVariable UUID vesselId, @Valid @RequestBody Entry entry, Principal actor) {
+    @org.springframework.transaction.annotation.Transactional
+    public void submit(@PathVariable UUID vesselId, @RequestParam(required=false) UUID voyageId, @Valid @RequestBody Entry entry, Authentication actor) {
+        access.requireAccess(vesselId, actor);
+        access.lockVessel(vesselId);
+        var active=db.queryForList("SELECT id FROM voyages WHERE vessel_id=? AND arrived_at IS NULL",
+            UUID.class,vesselId);
+        UUID current=active.isEmpty()?null:active.get(0);
+        if(voyageId!=null && !voyageId.equals(current))throw new ResponseStatusException(HttpStatus.CONFLICT);
         int inserted = db.update("""
             INSERT INTO vessel_checkins(id,vessel_id,observed_at,latitude,longitude,people_on_board,
-                food_portions,medical_stores,log_entry,recorded_by)
-            SELECT ?,id,?,?,?,?,?,?,?,? FROM vessels WHERE id=? ON CONFLICT(id) DO NOTHING
+                food_portions,medical_stores,log_entry,recorded_by,voyage_id)
+            SELECT ?,v.id,?,?,?,?,?,?,?,?,t.id FROM vessels v LEFT JOIN voyages t ON t.vessel_id=v.id AND t.arrived_at IS NULL
+            WHERE v.id=? AND (t.id IS NULL OR t.departed_at<=?) ON CONFLICT(id) DO NOTHING
             """, entry.id(), Timestamp.from(entry.observedAt()), entry.latitude(), entry.longitude(),
             entry.peopleOnBoard(), entry.foodPortions(), entry.medicalStores().strip(),
-            entry.logEntry().strip(), actor.getName(), vesselId);
+            entry.logEntry().strip(), actor.getName(), vesselId,Timestamp.from(entry.observedAt()));
         if (inserted == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
     }
 }
