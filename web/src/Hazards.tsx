@@ -1,7 +1,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
-type Hazard = {id:string; source:string; details:string; latitude:number; longitude:number;
+type Hazard = {actions:WarningAction[]; id:string; source:string; details:string; latitude:number; longitude:number;
   observed_at:string; decision:'Issued'|'Dismissed'|null; review_note:string|null;
   recipient:string|null; acknowledged_at:string|null; candidate:string|null; miles:number|null;
   fix_at:string|null; distance_nm:number|null};
@@ -86,5 +87,8 @@ export function Hazards({session}:{session:Session}){
         <div className="actions"><button className="secondary" value="Dismissed" disabled={busy}>Dismiss report</button>
         <button value="Issued" disabled={busy || r.miles===null || r.miles>25}>Issue vessel warning</button></div></form>}
       {session.username==='captain' && !r.acknowledged_at && <button disabled={busy} onClick={()=>void post('/'+r.id+'/acknowledge',{},'Warning acknowledged.')}>Acknowledge warning</button>}
+      {r.decision==='Issued' && session.username!=='crew' && <WarningChecklist reportId={r.id} actions={r.actions}
+        acknowledged={Boolean(r.acknowledged_at)} officer={session.canRegister} captain={session.username==='captain'}
+        busy={busy} post={post}/>}
     </article>)}</section></>;
 }

@@ -18,3 +18,8 @@ input,select{width:100%;font:inherit;font-weight:400;border:1px solid #95aba8;bo
 
 .vesselPicker{max-width:32rem;margin:1.5rem 0}.logRecord{border-top:1px solid #ccdeda;padding:1rem 0;overflow-wrap:anywhere}.logRecord h3{margin:0}.checkin{display:grid;gap:1rem}.checkin textarea{font:inherit;padding:.7rem;border:1px solid #849b9d;border-radius:5px}.checkin button{justify-self:start}
 .viewNav{flex-wrap:wrap}.checkin .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.checkin .filters label:last-child{min-width:0}.panel+.panel{margin-top:1rem}
+
+.warningChecklist{margin-top:1rem;padding:1rem;border:1px solid #c9dcd8;border-radius:8px}
+.warningChecklist h4{margin:0}.warningChecklist ul{padding-left:1.25rem}
+.warningChecklist li{margin:.75rem 0;overflow-wrap:anywhere}.warningChecklist li button{margin-left:.5rem}
+.warningChecklist form{max-width:42rem}.warningChecklist form button{justify-self:start}
