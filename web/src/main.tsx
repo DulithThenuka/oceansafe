@@ -1,0 +1,89 @@
+import React, {useEffect, useRef, useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {Harbor, Vessel, kinds, request} from './api';
+import './style.css';
+
+function Fleet() {
+  const [vessels, setVessels] = useState<Vessel[]>([]);
+  const [harbors, setHarbors] = useState<Harbor[]>([]);
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [query, setQuery] = useState('');
+  const [harbor, setHarbor] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [notice, setNotice] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  async function load() {
+    setLoadError('');
+    try {
+      const [fleet, ports] = await Promise.all([request<Vessel[]>('vessels'), request<Harbor[]>('harbors')]);
+      setVessels(fleet);
+      setHarbors(ports);
+      setReady(true);
+    } catch {
+      setLoadError('The fleet could not be loaded. Check the connection and try again.');
+    }
+  }
+  useEffect(() => { void load(); }, []);
+  async function register(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setFormError('');
+    const details = Object.fromEntries(new FormData(form));
+    if (!String(details.vesselName).trim()) {
+      setFormError('Enter a vessel name.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const vessel = await request<Vessel>('vessels', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(details)
+      });
+      setVessels(fleet => [vessel, ...fleet]);
+      setQuery('');
+      setHarbor('');
+      setNotice(vessel.vesselName + ' was registered.');
+      dialog.current?.close();
+      form.reset();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Registration failed. Please retry.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
+    (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
+  const metrics = [
+    ['Registered vessels', vessels.length],
+    ['Active vessels', vessels.filter(v => v.status === 'ACTIVE').length],
+    ['Represented harbors', new Set(vessels.map(v => v.homeHarbor)).size]
+  ] as const;
+  return <>
+    <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong><span>Maritime Authority</span></div></header>
+    <main>
+      <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
+        <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>
+      </section>
+      <section className="metrics" aria-label="Fleet totals">{metrics.map(([label,value]) =>
+        <div key={label}><span>{label}</span><strong>{ready ? value : '—'}</strong></div>)}</section>
+      <section className="panel"><div className="heading"><h2>Vessel directory</h2><span className="edition">Portfolio demo</span></div>
+        <div className="filters"><label>Search vessels<input type="search" placeholder="Vessel name or registration" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+        <label>Home harbor<select value={harbor} onChange={e=>setHarbor(e.target.value)}><option value="">All harbors</option>{harbors.map(h=><option key={h.id}>{h.name}</option>)}</select></label></div>
+        <div role="status">{notice}</div>
+        {loadError ? <p role="alert">{loadError} <button onClick={load}>Retry</button></p> : !ready ? <p>Loading fleet…</p> :
+          <><div className="scroll" tabIndex={0} aria-label="Vessel directory table"><table><thead><tr>{['Vessel name','Registration','Type','Home harbor','Status'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{filtered.map(v=><tr key={v.id}><th scope="row">{v.vesselName}</th><td className="number">{v.registrationNumber}</td><td>{kinds[v.vesselType]}</td><td>{v.homeHarbor}</td><td><span className={'status '+v.status}>{v.status==='ACTIVE'?'Active':'Maintenance'}</span></td></tr>)}</tbody></table></div>
+          {filtered.length===0 && <p>No vessels match this search.</p>}<footer>{filtered.length} of {vessels.length} vessels</footer></>}
+      </section>
+    </main>
+    <dialog ref={dialog} aria-labelledby="formTitle" onCancel={e=>{if(busy)e.preventDefault();}}>
+      <form onSubmit={register}><h2 id="formTitle">Register a vessel</h2><label>Vessel name<input name="vesselName" required maxLength={200} autoFocus/></label>
+      <label>Registration number<input name="registrationNumber" required pattern="[A-Za-z0-9][A-Za-z0-9\x2D]{1,99}" title="2–100 letters, numbers or hyphens" placeholder="SL-FISH-001"/></label>
+      <label>Vessel type<select name="vesselType">{Object.entries(kinds).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+      <label>Home harbor<select name="homeHarborId" required defaultValue=""><option disabled value="">Select harbor</option>{harbors.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label>
+      {formError && <p role="alert">{formError}</p>}<div className="actions"><button type="button" disabled={busy} className="secondary" onClick={()=>dialog.current?.close()}>Cancel</button><button disabled={busy}>{busy?'Saving…':'Save vessel'}</button></div></form>
+    </dialog>
+  </>;
+}
+createRoot(document.getElementById('root')!).render(<Fleet/>);
