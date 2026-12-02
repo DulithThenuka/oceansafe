@@ -46,7 +46,7 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels/*/checkins",
                 "/api/v1/maritime/vessels/*/crew", "/api/v1/maritime/vessels/*/crew/*/sign-off").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
-            .requestMatchers(HttpMethod.GET, "/api/v1/maritime/vessels",
+            .requestMatchers(HttpMethod.GET, "/api/v1/maritime/vessels", "/api/v1/maritime/positions",
                 "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasAnyRole("MARITIME_AUTHORITY", "FLEET_VIEWER")
             .requestMatchers("/api/**").denyAll()
             .anyRequest().authenticated())

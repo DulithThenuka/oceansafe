@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
+import {FleetPositions} from './FleetPositions';
 import * as L from 'leaflet';
 import type {Feature, FeatureCollection, Polygon} from 'geojson';
 import 'leaflet/dist/leaflet.css';
@@ -63,10 +64,11 @@ export function MarineMap() {
     map.current?.fitBounds(L.geoJSON(zone).getBounds(), {padding:[30,30], maxZoom:11});
   }
 
-  return <section className="panel mapPanel"><p className="edition">Sri Lanka · Southern coast</p>
-    <h1>Marine map</h1><p>Explore the fictional hazard boundary near Galle. All zone data on this map is for demonstration.</p>
-    <div ref={canvas} className="mapCanvas" aria-label="Interactive marine map near Galle"/>
+  return <section className="panel mapPanel">
+    <h1>Marine map</h1><p>View the fleet’s last reported positions and the demonstration hazard zone near Galle.</p>
+    <div ref={canvas} className="mapCanvas" aria-label="Fleet positions and demonstration zones"/>
     {tilesMissing && <p role="status">Some background tiles are unavailable. The zone boundary and coordinates come from OceanSafe.</p>}
+    <FleetPositions map={map}/>
     <h2>Demonstration hazard zones</h2>
     {error ? <p role="alert">{error} <button onClick={()=>setAttempt(n=>n+1)}>Retry</button></p> :
       !zones ? <p>Loading zones…</p> : zones.features.length === 0 ? <p>No zones recorded.</p> :

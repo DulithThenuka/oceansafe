@@ -25,6 +25,20 @@ class FleetController {
     private final JdbcClient db;
     FleetController(JdbcClient db) { this.db = db; }
 
+    record Position(UUID id, String vesselName, String registrationNumber, Double latitude,
+                    Double longitude, java.time.OffsetDateTime observedAt) {}
+
+    @GetMapping("/positions")
+    Result<List<Position>> positions() {
+        return new Result<>(true, db.sql("""
+            SELECT v.id, v.vessel_name, v.registration_number, c.latitude, c.longitude, c.observed_at
+            FROM vessels v LEFT JOIN LATERAL (
+                SELECT latitude, longitude, observed_at FROM vessel_checkins
+                WHERE vessel_id=v.id ORDER BY observed_at DESC, received_at DESC, id LIMIT 1
+            ) c ON true ORDER BY lower(v.vessel_name), v.registration_number
+            """).query(Position.class).list());
+    }
+
     @GetMapping("/harbors")
     Result<List<Harbor>> harbors() {
         return new Result<>(true, db.sql("SELECT id, name FROM harbors ORDER BY name").query(Harbor.class).list());

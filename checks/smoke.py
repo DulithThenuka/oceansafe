@@ -103,3 +103,10 @@ assert status == 200 and len(roster["data"]) == 1 and roster["data"][0]["signed_
 assert call(officer, crew_path + "/" + member["id"] + "/sign-off", {}, officer_id)[0] == 204
 assert call(viewer, crew_path)[1]["data"][0]["signed_off_at"]
 print("Passed crew assignment, read access, duplicate retry and sign-off.")
+
+status, positions = call(viewer, FLEET + "positions")
+assert status == 200
+last_fix = next(p for p in positions["data"] if p["id"] == saved["data"]["id"])
+assert last_fix["latitude"] == entry["latitude"] and last_fix["longitude"] == entry["longitude"]
+assert call(client(), FLEET + "positions")[0] == 401
+print("Passed latest observed fleet position and anonymous access checks.")
