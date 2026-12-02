@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {WarningThread} from './WarningThread';
 import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
@@ -90,5 +91,6 @@ export function Hazards({session}:{session:Session}){
       {r.decision==='Issued' && session.username!=='crew' && <WarningChecklist reportId={r.id} actions={r.actions}
         acknowledged={Boolean(r.acknowledged_at)} officer={session.canRegister} captain={session.username==='captain'}
         busy={busy} post={post}/>}
+      {r.decision==='Issued' && session.username!=='crew' && <WarningThread reportId={r.id} session={session}/>}
     </article>)}</section></>;
 }
