@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {request,type Vessel} from './api';
 import type {Session} from './main';
+import {VoyageAssistance} from './VoyageAssistance';
 import {VesselLog} from './VoyageLog';
 
 type Trip={id:string;origin:string;destination:string;departed_at:string;expected_at:string;
@@ -78,6 +79,8 @@ export function TripHistory({vessel,session}:{vessel:Vessel;session:Session}){
           <button disabled={busy}>Start voyage</button>
         </form></details>}
     </>}</section>
+    {trip && (session.canManageVoyage || session.canRegister) && <VoyageAssistance key={trip.id}
+      path={path+'/'+trip.id+'/assistance'} active={!trip.arrived_at} session={session}/>}
     {trips && <VesselLog key={selectedId} vessel={vessel} session={session} voyageId={trip?.id}
       writable={trip ? !trip.arrived_at : !active} />}
   </>;
