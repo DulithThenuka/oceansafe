@@ -3,6 +3,7 @@ package lk.oceansafe.maritime;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
+import org.springframework.security.core.Authentication;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
@@ -45,12 +46,14 @@ class FleetController {
     }
 
     @GetMapping("/vessels")
-    Result<List<Vessel>> vessels() {
+    Result<List<Vessel>> vessels(Authentication actor) {
         return new Result<>(true, db.sql("""
             SELECT v.id, v.vessel_name, v.registration_number, v.vessel_type, h.name AS home_harbor, v.status
             FROM vessels v JOIN harbors h ON h.id = v.home_harbor_id
+            WHERE :shore OR EXISTS(SELECT 1 FROM hazard_ship_accounts a
+                WHERE a.username=:username AND a.vessel_id=v.id)
             ORDER BY v.created_at DESC, v.registration_number
-            """).query(Vessel.class).list());
+            """).param("shore", VesselAccess.isShore(actor)).param("username",actor.getName()).query(Vessel.class).list());
     }
 
     @PostMapping("/vessels")

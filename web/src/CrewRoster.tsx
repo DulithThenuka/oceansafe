@@ -47,7 +47,7 @@ function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
       if(!group.length)return null;
       return <section key={department}><h3>{department} ({group.length})</h3>
         <ul>{group.map(m=><li key={m.id}><strong>{m.full_name}</strong> · {m.duty} · Joined {new Date(m.signed_on_at).toLocaleString()}{' '}
-          {session.canRegister && <button className="secondary" disabled={busy} onClick={async()=>{
+          {session.canManageVoyage && <button className="secondary" disabled={busy} onClick={async()=>{
             if(window.confirm('Sign '+m.full_name+' off '+vessel.vesselName+'?') && await save('/'+m.id+'/sign-off'))
               setNotice(m.full_name+' signed off.');
           }}>Sign off</button>}</li>)}</ul></section>;
@@ -55,7 +55,7 @@ function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
     {departed.length>0 && <details><summary>Signed-off crew ({departed.length})</summary><ul>
       {departed.map(m=><li key={m.id}>{m.full_name} · {m.department} · {m.duty} · Signed off {new Date(m.signed_off_at!).toLocaleString()}</li>)}
     </ul></details>}</section>
-    {session.canRegister && <section className="panel"><h2>Sign a crew member aboard</h2>
+    {session.canManageVoyage && <section className="panel"><h2>Sign a crew member aboard</h2>
       <form className="checkin" onSubmit={async e=>{
         e.preventDefault();const form=e.currentTarget;
         const record=Object.fromEntries(new FormData(form));

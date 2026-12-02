@@ -8,7 +8,7 @@ import {CrewRoster} from './CrewRoster';
 import {Hazards} from './Hazards';
 import {VoyageLog} from './VoyageLog';
 
-export type Session = {username: string; canRegister: boolean; csrfToken: string; csrfHeader: string};
+export type Session = {username: string; canRegister: boolean; shipboard: boolean; canManageVoyage: boolean; csrfToken: string; csrfHeader: string};
 
 function Fleet() {
   const [page, setPage] = useState(() => window.location.hash);
@@ -37,8 +37,7 @@ function Fleet() {
       if (!identity.ok) throw new Error('Session unavailable');
       const account:Session = await identity.json();
       setSession(account);
-      if (['crew','captain'].includes(account.username)) return;
-      const [fleet, ports] = await Promise.all([request<Vessel[]>('vessels'), request<Harbor[]>('harbors')]);
+      const [fleet, ports] = await Promise.all([request<Vessel[]>('vessels'), account.shipboard ? Promise.resolve([]) : request<Harbor[]>('harbors')]);
       setVessels(fleet);
       setHarbors(ports);
       setReady(true);
@@ -75,7 +74,8 @@ function Fleet() {
     }
   }
   const hazardPage = page === '#hazards' || page.startsWith('#hazards/');
-  const ship = session && ['crew','captain'].includes(session.username);
+  const ship = session?.shipboard;
+  const voyagePage = page.startsWith('#voyage') || (ship && !hazardPage && page !== '#crew');
   const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
     (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
   const metrics = [
@@ -86,17 +86,17 @@ function Fleet() {
   return <>
     <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
     <main>
-      {!ship && <nav className="viewNav" aria-label="Workspace">
-        <a href="#fleet" aria-current={page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
-        <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a>
-        <a href="#voyage" aria-current={page.startsWith('#voyage') ? 'page' : undefined}>Voyage log</a>
+      {session && <nav className="viewNav" aria-label="Workspace">
+        {!ship && <><a href="#fleet" aria-current={page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
+        <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
+        <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
         <a href="#crew" aria-current={page === '#crew' ? 'page' : undefined}>Crew roster</a>
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </nav>}
-      {session && (ship || hazardPage) ? <Hazards session={session} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
+      {session && hazardPage ? <Hazards session={session} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
         <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
-        page.startsWith('#voyage') ? (ready && session ?
-        <VoyageLog key={page} vessels={vessels} session={session} initialId={page.split('/')[1]} returnReport={page.split('/')[2]}/> :
+        voyagePage ? (ready && session ?
+        <VoyageLog key={page} vessels={vessels} session={session} initialId={ship ? vessels[0]?.id : page.split('/')[1]} returnReport={page.split('/')[2]}/> :
         <p>{loadError || 'Loading fleet…'}</p>) : page === '#map' ? <MarineMap/> : <>
       <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
         {session?.canRegister && <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>}

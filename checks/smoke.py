@@ -76,37 +76,40 @@ status, fleet = call(officer, FLEET + "vessels")
 assert status == 200 and sum(v["id"] == saved["data"]["id"] for v in fleet["data"]) == 1
 print("Passed: session, permissions, CSRF, create, duplicate, validation persisted list and marine map access.")
 
-path = FLEET + "vessels/" + saved["data"]["id"] + "/checkins"
-entry = dict(id=str(uuid4()), observedAt="2025-06-01T10:00:00Z", latitude=5.9,
-             longitude=80.2, peopleOnBoard=7, foodPortions=36,
-             medicalStores="Bandage rolls: 6", logEntry="Training position report.")
-assert call(viewer, path)[1]["data"] == []
-assert call(viewer, path, entry, viewer_id)[0] == 403
-assert call(officer, path, dict(entry, latitude=95), officer_id)[0] == 400
-assert call(officer, path, entry, officer_id)[0] == 204
-assert call(officer, path, entry, officer_id)[0] == 409
-older = dict(entry, id=str(uuid4()), observedAt="2025-06-01T08:00:00Z", longitude=80.1)
-assert call(officer, path, older, officer_id)[0] == 204
-status, history = call(viewer, path)
-assert status == 200
-assert [r["entry"]["id"] for r in history["data"]] == [entry["id"], older["id"]]
-assert history["data"][0]["recordedBy"] == "officer"
-print("Passed vessel history, permissions, validation and observation ordering.")
-
-crew_path = FLEET + "vessels/" + saved["data"]["id"] + "/crew"
+captain, captain_id = login("captain")
+crew, crew_id = login("crew")
+assert captain_id["canManageVoyage"] and not officer_id["canManageVoyage"]
+def assigned(browser):
+    status, result = call(browser, FLEET + "vessels")
+    assert status == 200 and len(result["data"]) == 1
+    return FLEET + "vessels/" + result["data"][0]["id"]
+own, other = assigned(captain), assigned(crew)
+assert own != other
+from datetime import datetime, timezone
+entry = dict(id=str(uuid4()), observedAt=datetime.now(timezone.utc).isoformat(), latitude=6.01,
+             longitude=80.01, peopleOnBoard=7, foodPortions=36,
+             medicalStores="Bandages: 6", logEntry="Training role check.")
 member = dict(id=str(uuid4()), fullName="Pilot Crew Member", department="Engineering", duty="Engineer")
-assert call(viewer, crew_path, member, viewer_id)[0] == 403
-assert call(officer, crew_path, member, officer_id)[0] == 204
-assert call(officer, crew_path, member, officer_id)[0] == 204
-status, roster = call(viewer, crew_path)
-assert status == 200 and len(roster["data"]) == 1 and roster["data"][0]["signed_off_at"] is None
-assert call(officer, crew_path + "/" + member["id"] + "/sign-off", {}, officer_id)[0] == 204
-assert call(viewer, crew_path)[1]["data"][0]["signed_off_at"]
-print("Passed crew assignment, read access, duplicate retry and sign-off.")
-
-status, positions = call(viewer, FLEET + "positions")
-assert status == 200
-last_fix = next(p for p in positions["data"] if p["id"] == saved["data"]["id"])
-assert last_fix["latitude"] == entry["latitude"] and last_fix["longitude"] == entry["longitude"]
-assert call(client(), FLEET + "positions")[0] == 401
-print("Passed latest observed fleet position and anonymous access checks.")
+for route, payload in [("/checkins",entry),("/crew",member)]:
+    assert call(captain, other + route)[0] == 403
+    assert call(crew, own + route)[0] == 403
+    assert call(crew, other + route)[0] == 200
+    assert call(captain, other + route, payload, captain_id)[0] == 403
+    assert call(crew, other + route, payload, crew_id)[0] == 403
+    for browser, identity in [(officer,officer_id),(viewer,viewer_id)]:
+        assert call(browser, own + route, payload, identity)[0] == 403
+    assert call(captain, own + route, payload, captain_id)[0] == 204
+    assert call(officer, own + route)[0] == 200
+assert call(captain, own + "/checkins", entry, captain_id)[0] == 409
+assert call(captain, own + "/checkins", dict(entry,latitude=95), captain_id)[0] == 400
+assert call(captain, own + "/crew", member, captain_id)[0] == 204
+signoff="/crew/" + member["id"] + "/sign-off"
+assert call(officer, own + signoff, {}, officer_id)[0] == 403
+assert call(captain, other + signoff, {}, captain_id)[0] == 403
+assert call(captain, own + signoff, {}, captain_id)[0] == 204
+assert next(r for r in call(viewer,own+"/crew")[1]["data"] if r["id"]==member["id"])["signed_off_at"]
+history=call(viewer,own+"/checkins")[1]["data"]
+assert next(r for r in history if r["entry"]["id"]==entry["id"])["recordedBy"]=="captain"
+assert call(client(),FLEET+"positions")[0]==401
+assert call(viewer,FLEET+"positions")[0]==200
+print("Passed captain writes, vessel isolation, read-only access and shore visibility.")

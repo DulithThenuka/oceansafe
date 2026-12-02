@@ -8,7 +8,7 @@ export function ReviewWarning({report,busy,review}:{report:Hazard;busy:boolean;
   const eligible=Boolean(vessel && report.fix_at && report.miles!==null && report.miles<=25);
   let position='';
   if(!vessel)position='No receiving vessel is assigned for this report.';
-  else if(!report.latest_fix_at)position=vessel+' has no recorded check-in. Record its observed position to check warning range.';
+  else if(!report.latest_fix_at)position=vessel+' has no recorded check-in. Ask its captain to submit a voyage check-in so shore can check warning range.';
   else if(!report.fix_at || report.miles===null)position=vessel+' last reported at '+new Date(report.latest_fix_at).toLocaleString()+'. A position observed within the past 6 hours is required.';
   else {
     const distance=new Intl.NumberFormat(undefined,{maximumFractionDigits:3}).format(report.miles);
