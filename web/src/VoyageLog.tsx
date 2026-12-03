@@ -1,3 +1,4 @@
+import {trackPoints} from './trackPoints';
 import {downloadVoyageLog, type Logged} from './voyageCsv';
 import {sessionPost} from './sessionPost';
 import {useEffect, useRef, useState} from 'react';
@@ -16,13 +17,7 @@ function Track({rows}:{rows:Logged[]}) {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
     }).addTo(map);
-    const points:L.LatLngTuple[] = [];
-    for (const {entry} of [...rows].reverse()) {
-      let lon = entry.longitude;
-      const last = points.at(-1);
-      if (last) lon += 360 * Math.round((last[1]-lon)/360);
-      points.push([entry.latitude,lon]);
-    }
+    const points=trackPoints(rows);
     const line = L.polyline(points,{color:'#087773',dashArray:'5 6'}).addTo(map);
     points.forEach((point,i) => {
       const latest = i === points.length-1;

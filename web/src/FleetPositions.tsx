@@ -1,3 +1,4 @@
+import {VoyageTrackLayer} from './VoyageTrackLayer';
 import {useEffect, useRef, useState, type RefObject} from 'react';
 import * as L from 'leaflet';
 import {request} from './api';
@@ -9,6 +10,7 @@ export function FleetPositions({map}:{map:RefObject<L.Map | null>}) {
   const [fleet,setFleet]=useState<Position[]|null>(null);
   const [error,setError]=useState('');
   const [version,refresh]=useState(0);
+  const [selected,setSelected]=useState<Position|null>(null);
   const firstView=useRef(true);
 
   useEffect(()=>{
@@ -40,7 +42,11 @@ export function FleetPositions({map}:{map:RefObject<L.Map | null>}) {
       const link=document.createElement('a');
       link.href='#voyage/'+v.id;
       link.textContent='Open voyage log';
-      popup.append(title,stamp,link);
+      const track=document.createElement('button');
+      track.type='button';
+      track.textContent='Show voyage track';
+      track.onclick=()=>setSelected(v);
+      popup.append(title,stamp,link,track);
       L.circleMarker(point,{radius:7,color:'#053e48',fillColor:'#16a49d',fillOpacity:1,
         weight:2,pane:'markerPane'}).bindPopup(popup).addTo(layer);
     }
@@ -64,7 +70,10 @@ export function FleetPositions({map}:{map:RefObject<L.Map | null>}) {
               {v.latitude.toFixed(4)}°, {v.longitude.toFixed(4)}°
             </button> : 'Awaiting first check-in'}</td>
           <td>{v.observedAt ? new Date(v.observedAt).toLocaleString() : '—'}</td>
-          <td><a href={'#voyage/'+v.id}>Voyage log</a></td>
+          <td><button className="secondary" onClick={()=>setSelected(v)}>Show voyage track</button>{' '}
+            <a href={'#voyage/'+v.id}>Voyage log</a></td>
         </tr>)}</tbody></table></div>)}
+    {selected && <VoyageTrackLayer key={selected.id} id={selected.id} name={selected.vesselName}
+      map={map} version={version} close={()=>setSelected(null)}/>}
   </section>;
 }
