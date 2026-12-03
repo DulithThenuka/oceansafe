@@ -48,7 +48,7 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.GET, "/api/v1/session").authenticated()
             .requestMatchers(HttpMethod.GET, "/api/v1/manager/overview").hasRole("FLEET_MANAGER")
             .requestMatchers(HttpMethod.GET, "/api/v1/hazards").hasAnyRole("MARITIME_AUTHORITY","SHIP_CREW","SHIP_CAPTAIN")
-            .requestMatchers(HttpMethod.POST, "/api/v1/hazards").hasRole("SHIP_CREW")
+            .requestMatchers(HttpMethod.POST, "/api/v1/hazards").hasAnyRole("SHIP_CREW","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/hazards/*/messages")
                 .hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, "/api/v1/hazards/*/messages")

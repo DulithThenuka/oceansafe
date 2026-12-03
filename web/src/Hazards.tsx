@@ -9,9 +9,8 @@ export type Hazard = {closed_at:string|null;closed_by:string|null;outcome:string
   candidates:{id:string;name:string;fix:string|null;miles:number|null;recent:boolean|null}[];
   deliveries:{id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
 const endpoint='/api/v1/hazards';
-const draftKey='oceansafe:crew:hazard-draft';
 function newDraft(){return {id:crypto.randomUUID(), observedAt:'', latitude:'', longitude:'', details:''};}
-function restoreDraft(){
+function restoreDraft(draftKey:string){
   const blank=newDraft();
   try {
     const stored=JSON.parse(localStorage.getItem(draftKey) || 'null');
@@ -25,7 +24,8 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
   const [loaded,setLoaded]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
-  const [draft,setDraft]=useState(restoreDraft);
+  const draftKey=`oceansafe:${session.username}:hazard-draft`;
+  const [draft,setDraft]=useState(()=>restoreDraft(draftKey));
   const [busy,setBusy]=useState(false);
   const generation=useRef(0);
   const load=useCallback(async()=>{
@@ -61,8 +61,8 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
   });
   const visibleRows=reportId ? rows.filter(r=>r.id===reportId) : rows;
   return <><section className="hero"><p className="region">SHIP &amp; SHORE · TRAINING</p><h1>Hazard reports</h1>
-    <p>{session.username==='crew'?'Southern Star · Report a crew observation to shore.':session.canManageVoyage?'Review and acknowledge warnings addressed to your vessel.':'Review crew observations and track vessel acknowledgments.'}</p></section>
-    {session.username==='crew' && <section className="panel"><h2>Report an observation</h2>
+    <p>{session.canManageVoyage?'Report observations to shore and acknowledge warnings for your vessel.':session.shipboard?'Report a vessel observation to shore.':'Review vessel observations and track warning acknowledgments.'}</p></section>
+    {session.shipboard && <section className="panel"><h2>Report an observation</h2>
       <form className="checkin" onSubmit={async e=>{e.preventDefault();saveDraft();
         if(await post('',{...draft,observedAt:new Date(draft.observedAt).toISOString(),
           latitude:Number(draft.latitude),longitude:Number(draft.longitude)},'Report received by shore.')){
@@ -71,13 +71,13 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
         <fieldset disabled={busy}><div className="filters"><label>Observed at (local time)<input type="datetime-local" required {...input('observedAt')}/></label>
         <label>Latitude (°)<input type="number" step="any" min="-90" max="90" required {...input('latitude')}/></label>
         <label>Longitude (°)<input type="number" step="any" min="-180" max="180" required {...input('longitude')}/></label></div>
-        <label>What did the crew observe?<textarea required maxLength={1000} {...input('details')}/></label>
+        <label>What did you observe?<textarea required maxLength={1000} {...input('details')}/></label>
         <div className="actions"><button className="secondary" type="button" onClick={saveDraft}>Save draft on device</button><button>Submit to shore</button></div></fieldset>
       </form></section>}
-    <p role="status">{notice}</p><section className="panel"><div className="heading"><h2>{session.canManageVoyage?'Vessel inbox':'Report history'}</h2>
+    <p role="status">{notice}</p><section className="panel"><div className="heading"><h2>{session.canManageVoyage?'Vessel reports and warnings':'Report history'}</h2>
     <button className="secondary" onClick={load}>Refresh</button></div>
     {reportId && <p><a href="#map">Back to marine map</a> · <a href="#hazards">Show all reports</a></p>}
-    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':(session.canManageVoyage?'No warnings issued to your vessel yet. Shore reviews crew reports before sending a vessel warning.':'No reports yet.')}</p>}
+    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':(session.canManageVoyage?'No reports from your vessel or incoming warnings yet.':'No reports yet.')}</p>}
     {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
       {r.review_note && <p>Shore review · {r.review_note}</p>}

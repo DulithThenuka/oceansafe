@@ -121,3 +121,18 @@ for path in [own+"/crew", own+"/checkins", own+"/voyages", FLEET+"positions", "/
              "/api/v1/hazards/"+str(uuid4())+"/messages", own+"/voyages/"+str(uuid4())+"/assistance"]:
     assert call(viewer, path)[0] == 403
 print("Passed captain writes, vessel isolation, read-only access and shore visibility.")
+
+hazards = "/api/v1/hazards"
+report = dict(id=str(uuid4()), observedAt=datetime.now(timezone.utc).isoformat(),
+              latitude=6.01, longitude=80.01, details="Captain training observation.")
+for browser, identity in [(viewer, viewer_id), (officer, officer_id)]:
+    assert call(browser, hazards, report, identity)[0] == 403
+assert call(captain, hazards, report, captain_id)[0] == 204
+assert call(captain, hazards, report, captain_id)[0] == 204
+vessel_name = call(captain, FLEET + "vessels")[1]["data"][0]["vesselName"]
+for browser in (captain, officer):
+    matches = [row for row in call(browser, hazards)[1] if row["id"] == report["id"]]
+    assert len(matches) == 1 and matches[0]["source"] == vessel_name
+    assert matches[0]["decision"] is None
+assert all(row["id"] != report["id"] for row in call(crew, hazards)[1])
+print("Passed captain hazard submission, retry, shore visibility and vessel isolation.")
