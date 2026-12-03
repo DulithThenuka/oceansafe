@@ -21,6 +21,7 @@ class FleetSecurity {
     UserDetailsService localAccounts(@Value("${fleet.officer.password}") String officerPassword,
                                     @Value("${fleet.viewer.password}") String viewerPassword,
                                     @Value("${ship.crew.password:}") String crewPassword,
+                                    @Value("${ship.reef.crew.password:}") String reefCrewPassword,
                                     @Value("${ship.captain.password:}") String captainPassword,
                                     @Value("${ship.second.captain.password:}") String secondPassword) {
         var encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
@@ -31,6 +32,8 @@ class FleetSecurity {
         var accounts = new InMemoryUserDetailsManager(officer, viewer);
         if (!crewPassword.isBlank()) accounts.createUser(User.withUsername("crew")
             .password(encoder.encode(crewPassword)).roles("SHIP_CREW").build());
+        if (!reefCrewPassword.isBlank()) accounts.createUser(User.withUsername("reefcrew")
+            .password(encoder.encode(reefCrewPassword)).roles("SHIP_CREW").build());
         if (!captainPassword.isBlank()) accounts.createUser(User.withUsername("captain")
             .password(encoder.encode(captainPassword)).roles("SHIP_CAPTAIN").build());
         if (!secondPassword.isBlank()) accounts.createUser(User.withUsername("captain2")
@@ -40,9 +43,12 @@ class FleetSecurity {
 
     @Bean
     SecurityFilterChain security(HttpSecurity http) throws Exception {
+        String notices = "/api/v1/maritime/vessels/*/voyages/*/notices";
         String assistance = "/api/v1/maritime/vessels/*/voyages/*/assistance";
         return http.authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/overdue-arrivals", "/api/v1/maritime/supplies", "/api/v1/maritime/assistance").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.GET, notices).hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN","SHIP_CREW")
+            .requestMatchers(HttpMethod.POST, notices).hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, assistance).hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance, assistance+"/*/confirm").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance+"/*/accept",assistance+"/*/deliver").hasRole("MARITIME_AUTHORITY")

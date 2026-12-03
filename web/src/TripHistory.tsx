@@ -1,3 +1,4 @@
+import {CrewNotices} from './CrewNotices';
 import {sessionPost} from './sessionPost';
 import {useEffect,useRef,useState} from 'react';
 import {request,type Vessel} from './api';
@@ -107,6 +108,7 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
           {message && <p role="status">{message}</p>}
         </form></details>}
     </>}</section>
+    {trip && <CrewNotices key={trip.id} path={path+'/'+trip.id+'/notices'} active={!trip.arrived_at} session={session}/>}
     {trip && (session.canManageVoyage || session.canRegister) && <VoyageAssistance key={trip.id}
       path={path+'/'+trip.id+'/assistance'} active={!trip.arrived_at} session={session}/>}
     {trips && <VesselLog key={selectedId} vessel={vessel} session={session} voyageId={trip?.id}
