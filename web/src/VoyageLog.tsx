@@ -1,3 +1,4 @@
+import {downloadVoyageLog, type Logged} from './voyageCsv';
 import {sessionPost} from './sessionPost';
 import {useEffect, useRef, useState} from 'react';
 import {TripHistory} from './TripHistory';
@@ -5,9 +6,6 @@ import * as L from 'leaflet';
 import {request, type Vessel} from './api';
 import type {Session} from './main';
 
-type Entry = {id:string; observedAt:string; latitude:number; longitude:number; peopleOnBoard:number;
-  foodPortions:number; medicalStores:string; logEntry:string};
-type Logged = {entry:Entry; receivedAt:string; recordedBy:string; voyageId:string|null};
 const stamp = (value:string) => new Date(value).toISOString().replace('T',' ').slice(0,16) + ' UTC';
 
 function Track({rows}:{rows:Logged[]}) {
@@ -78,7 +76,10 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
       {rows === null ? (!error && <p>Loading check-ins…</p>) : rows.length === 0 ? <p>Awaiting first position report.</p> :
       <><p>Last reported position · {stamp(rows[0].entry.observedAt)} · {rows[0].entry.latitude}°, {rows[0].entry.longitude}°</p>
         <Track rows={rows}/><p>Dashed lines connect reported positions in observation order. Movement between reports is unknown.</p>
-        <h2>Captain’s log</h2>{rows.map(({entry,receivedAt,recordedBy})=><article className="logRecord" key={entry.id}>
+        <div className="heading"><h2>Captain’s log</h2>
+          {(session.canManageVoyage || session.canRegister) && <button type="button" className="secondary"
+            onClick={()=>downloadVoyageLog(vessel,voyageId,rows)}>Download check-ins (CSV)</button>}
+        </div>{rows.map(({entry,receivedAt,recordedBy})=><article className="logRecord" key={entry.id}>
           <h3>{stamp(entry.observedAt)}</h3><p>{entry.logEntry}</p>
           <p>{entry.peopleOnBoard} people aboard · {entry.foodPortions} food portions remaining</p>
           <p>Medical supplies · {entry.medicalStores}</p>
