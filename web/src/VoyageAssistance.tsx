@@ -1,3 +1,4 @@
+import {sessionPost} from './sessionPost';
 import {useEffect,useRef,useState} from 'react';
 import {request} from './api';
 import type {Session} from './main';
@@ -25,8 +26,7 @@ export function VoyageAssistance({path,active,session}:{path:string;active:boole
   async function post(suffix:string,payload:unknown,message:string){
     setBusy(true);setNotice('');
     try{
-      const res=await fetch('/api/v1/maritime/'+path+suffix,{method:'POST',
-        headers:{'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken},body:JSON.stringify(payload)});
+      const res=await sessionPost('/api/v1/maritime/'+path+suffix,session,payload);
       if(res.status===401){location.assign('/login');return false;}
       if(!res.ok)throw new Error(res.status===409?'This action is no longer available. Check the voyage and request status.':'Could not save. Check the fields and connection.');
       setNotice(message);return true;

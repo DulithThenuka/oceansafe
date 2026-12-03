@@ -1,3 +1,4 @@
+import {sessionPost} from './sessionPost';
 import {useEffect,useRef,useState} from 'react';
 import {request,type Vessel} from './api';
 import type {Session} from './main';
@@ -33,10 +34,10 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
   async function save(suffix:string,payload:unknown){
     setBusy(true);setMessage('');
     try{
-      const res=await fetch('/api/v1/maritime/'+path+suffix,{method:'POST',
-        headers:{'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken},body:JSON.stringify(payload)});
+      const res=await sessionPost('/api/v1/maritime/'+path+suffix,session,payload);
       if(res.status===401){location.assign('/login');return false;}
-      if(!res.ok)throw new Error(res.status===409?'A voyage is already active or the departure overlaps a previous trip.':'Check the dates, quantities and account permissions.');
+      if(res.status===409) throw new Error('Check voyage history. Departure must follow the last arrival and the vessel can have only one active voyage.');
+      if(!res.ok) throw new Error('Voyage could not be saved (HTTP '+res.status+'). Check the voyage details and retry.');
       return true;
     }catch(e){setMessage(e instanceof Error?e.message:'Save failed.');return false;}
     finally{setBusy(false);refresh(v=>v+1);}
@@ -45,7 +46,7 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
     (!m.signed_off_at || Date.parse(m.signed_off_at)>Date.parse(trip.departed_at))):[];
   return <>
     <section className="panel"><div className="heading"><h2>Voyages</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh voyages</button></div>
-    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    {error && <p role="alert">{error}</p>}{(active || message==='Arrival recorded.' || !session.canManageVoyage) && message && <p role="status">{message}</p>}
     {trips===null ? <p>Loading voyages…</p> : <>
       <label>Voyage history<select value={selectedId} onChange={e=>select(e.target.value)}>
         {trips.map(t=><option key={t.id} value={t.id}>{t.origin} → {t.destination} · {local(t.departed_at)} · {t.arrived_at?'Arrived':'At sea'}</option>)}
@@ -67,6 +68,10 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
           const fields=Object.fromEntries(new FormData(form));
           const payload={...fields,id:id.current,departedAt:new Date(String(fields.departedAt)).toISOString(),
             expectedAt:new Date(String(fields.expectedAt)).toISOString(),openingFood:Number(fields.openingFood)};
+          if(!String(fields.origin).trim() || !String(fields.destination).trim() || !String(fields.openingMedicine).trim()){
+            setMessage('Enter both ports and the starting medical supplies.');return;
+          }
+          if(Date.parse(payload.departedAt)>Date.now()){setMessage('Actual departure must be now or in the past.');return;}
           if(payload.expectedAt<=payload.departedAt){setMessage('Expected arrival must follow departure.');return;}
           if(await save('',payload)){select(id.current);id.current=crypto.randomUUID();form.reset();setMessage('Voyage started.');}
         }}>
@@ -76,7 +81,8 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
           <label>Expected arrival (local time)<input type="datetime-local" name="expectedAt" required/></label>
           <label>Starting food portions<input name="openingFood" type="number" min="0" required/></label>
           <label>Starting medical supplies and quantities<textarea name="openingMedicine" required maxLength={500}/></label>
-          <button disabled={busy}>Start voyage</button>
+          <button disabled={busy}>{busy?'Saving…':'Start voyage'}</button>
+          {message && <p role="status">{message}</p>}
         </form></details>}
     </>}</section>
     {trip && (session.canManageVoyage || session.canRegister) && <VoyageAssistance key={trip.id}

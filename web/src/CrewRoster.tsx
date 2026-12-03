@@ -1,3 +1,4 @@
+import {sessionPost} from './sessionPost';
 import {useEffect, useRef, useState} from 'react';
 import {request, type Vessel} from './api';
 import type {Session} from './main';
@@ -25,14 +26,12 @@ function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
   async function save(suffix:string,body?:unknown) {
     setBusy(true);setError('');setNotice('');
     try {
-      const response=await fetch('/api/v1/maritime/'+path+suffix,{method:'POST',
-        headers:{'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken},
-        body:JSON.stringify(body)});
+      const response=await sessionPost('/api/v1/maritime/'+path+suffix,session,body);
       if(response.status===401){location.assign('/login');return false;}
-      if(!response.ok)throw new Error();
+      if(!response.ok)throw new Error('Could not save this roster change (HTTP '+response.status+').');
       reload(v=>v+1);
       return true;
-    } catch {setError('Could not save this change. Refresh the roster and check the details before retrying.');return false;}
+    } catch(e){setError(e instanceof Error?e.message:'Could not save this roster change.');return false;}
     finally{setBusy(false);}
   }
   const aboard=members?.filter(m=>!m.signed_off_at) || [];

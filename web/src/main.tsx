@@ -1,3 +1,4 @@
+import {sessionPost} from './sessionPost';
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Harbor, Vessel, kinds, request} from './api';
@@ -61,9 +62,11 @@ function Fleet() {
     }
     setBusy(true);
     try {
-      const vessel = await request<Vessel>('vessels', {
-        method: 'POST', headers: {'Content-Type':'application/json', [session.csrfHeader]: session.csrfToken}, body: JSON.stringify(details)
-      });
+      const response = await sessionPost('/api/v1/maritime/vessels',session,details);
+      if(response.status===401){location.assign('/login');return;}
+      if(response.status===409)throw new Error('That registration number is already in the fleet.');
+      if(!response.ok)throw new Error('Check the vessel details and selected harbor (HTTP '+response.status+').');
+      const {data:vessel} = await response.json() as {data:Vessel};
       setVessels(fleet => [vessel, ...fleet]);
       setQuery('');
       setHarbor('');

@@ -1,3 +1,4 @@
+import {sessionPost} from './sessionPost';
 import {useEffect, useRef, useState} from 'react';
 import {TripHistory} from './TripHistory';
 import * as L from 'leaflet';
@@ -61,8 +62,7 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
       foodPortions:Number(data.foodPortions)};
     setBusy(true);setStatus('');
     try {
-      const res = await fetch('/api/v1/maritime/'+path+(voyageId?'?voyageId='+voyageId:''),{method:'POST',
-        headers:{'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken},body:JSON.stringify(payload)});
+      const res = await sessionPost('/api/v1/maritime/'+path+(voyageId?'?voyageId='+voyageId:''),session,payload);
       if(res.status===401){location.assign('/login');return}
       if(res.status===409) throw new Error('Check the voyage is still active, the observation follows departure, and this report has not already been saved.');
       if(!res.ok) throw new Error('Check the fields, observation time and account permissions.');

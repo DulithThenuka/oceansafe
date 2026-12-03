@@ -1,3 +1,4 @@
+import {sessionPost} from './sessionPost';
 import {useEffect,useRef,useState} from 'react';
 import type {Session} from './main';
 
@@ -38,13 +39,11 @@ export function WarningThread({reportId,session,closed}:{reportId:string;session
     if(pending.current?.body!==text)pending.current={id:crypto.randomUUID(),body:text};
     setSending(true);setNotice('');
     try{
-      const response=await fetch(path,{method:'POST',headers:{
-        'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken
-      },body:JSON.stringify(pending.current)});
+      const response=await sessionPost(path,session,pending.current);
       if(response.status===401){location.assign('/login');return;}
-      if(!response.ok)throw new Error();
+      if(!response.ok)throw new Error('Message could not be sent (HTTP '+response.status+').');
       pending.current=null;setBody('');setNotice('Message sent.');refresh(v=>v+1);
-    } catch {setNotice('Send could not be confirmed. Retry to confirm the same message.');}
+    } catch(e){setNotice(e instanceof Error && e.message?e.message:'Send could not be confirmed. Retry to confirm the same message.');}
     finally {setSending(false);}
   }
 

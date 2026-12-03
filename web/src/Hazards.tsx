@@ -1,3 +1,4 @@
+import {sessionPost} from './sessionPost';
 import {ReviewWarning} from './ReviewWarning';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {WarningThread} from './WarningThread';
@@ -43,8 +44,7 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
   async function post(path:string,body:unknown,message:string){
     setBusy(true);setNotice('');
     try{
-      const res=await fetch(endpoint+path,{method:'POST',
-        headers:{'Content-Type':'application/json',[session.csrfHeader]:session.csrfToken},body:JSON.stringify(body)});
+      const res=await sessionPost(endpoint+path,session,body);
       if(res.status===401){location.assign('/login');return false;}
       if(res.status===409)await load();
       if(!res.ok)throw new Error(res.status===409?'The report or vessel position has changed. Refresh and review it again.':'Could not save. Check the fields and your session.');
