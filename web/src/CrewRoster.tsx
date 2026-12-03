@@ -10,6 +10,8 @@ type Member = {id:string; full_name:string; department:string; duty:string;
 function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
   const path = 'vessels/'+vessel.id+'/crew';
   const [members,setMembers] = useState<Member[]|null>(null);
+  const [snapshot,setSnapshot] = useState<number|null>(null);
+  const [timeError,setTimeError] = useState('');
   const [version,reload] = useState(0);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -34,27 +36,44 @@ function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
     } catch(e){setError(e instanceof Error?e.message:'Could not save this roster change.');return false;}
     finally{setBusy(false);}
   }
-  const aboard=members?.filter(m=>!m.signed_off_at) || [];
+  const historical=snapshot!==null;
+  const canEdit=session.canManageVoyage && !historical;
+  const aboard=members?.filter(m=>snapshot===null ? !m.signed_off_at :
+    Date.parse(m.signed_on_at)<=snapshot && (m.signed_off_at===null || snapshot<Date.parse(m.signed_off_at))) || [];
   const departed=members?.filter(m=>m.signed_off_at) || [];
   return <><section className="panel"><div className="heading"><h2>{vessel.vesselName}</h2>
     <button className="secondary" onClick={()=>reload(v=>v+1)}>Refresh roster</button></div>
+    {(session.canManageVoyage || session.canRegister) && <form className="filters" onSubmit={e=>{
+      e.preventDefault();
+      const time=new Date(String(new FormData(e.currentTarget).get('asOf'))).getTime();
+      if(!Number.isFinite(time) || time>Date.now()){setTimeError('Choose a date and time in the past.');return;}
+      setTimeError('');setNotice('');setSnapshot(time);
+    }}>
+      <label>Roster at local date and time<input name="asOf" type="datetime-local" step="1" required/></label>
+      <button disabled={busy}>View historical roster</button>
+      {historical && <button className="secondary" type="button" onClick={e=>{
+        e.currentTarget.form?.reset();setSnapshot(null);setTimeError('');
+      }}>Return to current roster</button>}
+    </form>}
+    {timeError && <p role="alert">{timeError}</p>}
+    {snapshot!==null && <h3>Roster at {new Date(snapshot).toLocaleString()}</h3>}
     <p>{vessel.registrationNumber} · {members ? aboard.length+' signed aboard' : 'Loading roster…'}</p>
     {error && <p role="alert">{error}</p>}<p role="status">{notice}</p>
-    {members && !aboard.length && <p>No crew currently signed aboard.</p>}
+    {members && !aboard.length && <p>{historical?'No crew were signed aboard at this time.':'No crew currently signed aboard.'}</p>}
     {departments.map(department=>{
       const group=aboard.filter(m=>m.department===department);
       if(!group.length)return null;
       return <section key={department}><h3>{department} ({group.length})</h3>
         <ul>{group.map(m=><li key={m.id}><strong>{m.full_name}</strong> · {m.duty} · Joined {new Date(m.signed_on_at).toLocaleString()}{' '}
-          {session.canManageVoyage && <button className="secondary" disabled={busy} onClick={async()=>{
+          {canEdit && <button className="secondary" disabled={busy} onClick={async()=>{
             if(window.confirm('Sign '+m.full_name+' off '+vessel.vesselName+'?') && await save('/'+m.id+'/sign-off'))
               setNotice(m.full_name+' signed off.');
           }}>Sign off</button>}</li>)}</ul></section>;
     })}
-    {departed.length>0 && <details><summary>Signed-off crew ({departed.length})</summary><ul>
+    {!historical && departed.length>0 && <details><summary>Signed-off crew ({departed.length})</summary><ul>
       {departed.map(m=><li key={m.id}>{m.full_name} · {m.department} · {m.duty} · Signed off {new Date(m.signed_off_at!).toLocaleString()}</li>)}
     </ul></details>}</section>
-    {session.canManageVoyage && <section className="panel"><h2>Sign a crew member aboard</h2>
+    {canEdit && <section className="panel"><h2>Sign a crew member aboard</h2>
       <form className="checkin" onSubmit={async e=>{
         e.preventDefault();const form=e.currentTarget;
         const record=Object.fromEntries(new FormData(form));
