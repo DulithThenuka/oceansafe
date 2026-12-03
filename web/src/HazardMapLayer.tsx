@@ -2,13 +2,13 @@ import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import * as L from 'leaflet';
 import type {Hazard} from './Hazards';
 
-type Filter='Current'|'Pending'|'Issued'|'Dismissed'|'Closed'|'All';
+import {matchesStatus,type HazardFilter} from './hazardFilters';
 const status=(r:Hazard)=>r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting review';
 const reportLink=(id:string)=>'#hazards/'+encodeURIComponent(id);
 
 export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
   const [reports,setReports]=useState<Hazard[]|null>(null);
-  const [filter,setFilter]=useState<Filter>('Current');
+  const [filter,setFilter]=useState<HazardFilter>('Current');
   const [error,setError]=useState('');
   const [version,refresh]=useState(0);
   const markers=useRef(new Map<string,L.Marker>());
@@ -28,13 +28,7 @@ export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
     return ()=>{abort.abort();clearTimeout(timer);};
   },[version]);
 
-  const visible=useMemo(()=>(reports || []).filter(r=>{
-    if(filter==='All')return true;
-    if(r.closed_at || filter==='Closed')return Boolean(r.closed_at) && filter==='Closed';
-    if(filter==='Current')return r.decision!=='Dismissed';
-    if(filter==='Pending')return r.decision===null;
-    return r.decision===filter;
-  }),[reports,filter]);
+  const visible=useMemo(()=>(reports || []).filter(r=>matchesStatus(r,filter)),[reports,filter]);
 
   useEffect(()=>{
     const view=map.current;
@@ -68,7 +62,7 @@ export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
   }
   return <section className="mapReports" aria-label="Crew-reported hazards">
     <div className="heading"><h2>Crew-reported hazards</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh reports</button></div>
-    <label>Review status<select value={filter} onChange={e=>setFilter(e.target.value as Filter)}>
+    <label>Review status<select value={filter} onChange={e=>setFilter(e.target.value as HazardFilter)}>
       <option value="Current">Awaiting review and issued</option><option value="Pending">Awaiting review</option>
       <option value="Issued">Warning issued</option><option value="Dismissed">Dismissed</option><option value="Closed">Closed</option><option value="All">All reports</option>
     </select></label>

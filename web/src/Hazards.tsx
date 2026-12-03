@@ -1,3 +1,4 @@
+import {matchesStatus,matchesSearch,type HazardFilter} from './hazardFilters';
 import {sessionPost} from './sessionPost';
 import {ReviewWarning} from './ReviewWarning';
 import {useCallback, useEffect, useRef, useState} from 'react';
@@ -22,6 +23,8 @@ function restoreDraft(draftKey:string){
 const time=(s:string)=>new Date(s).toLocaleString();
 export function Hazards({session,reportId}:{session:Session;reportId?:string}){
   const [rows,setRows]=useState<Hazard[]>([]);
+  const [filter,setFilter]=useState<HazardFilter>('All');
+  const [search,setSearch]=useState('');
   const [loaded,setLoaded]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
@@ -59,7 +62,9 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
   const input=(key:'observedAt'|'latitude'|'longitude'|'details')=>({
     value:draft[key],onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>setDraft({...draft,[key]:e.target.value})
   });
-  const visibleRows=reportId ? rows.filter(r=>r.id===reportId) : rows;
+  const term=search.trim().toLowerCase();
+  const visibleRows=reportId ? rows.filter(r=>r.id===reportId)
+    : rows.filter(r=>matchesStatus(r,filter) && matchesSearch(r,term));
   return <><section className="hero"><p className="region">SHIP &amp; SHORE · TRAINING</p><h1>Hazard reports</h1>
     <p>{session.canManageVoyage?'Report observations to shore and acknowledge warnings for your vessel.':session.shipboard?'Report a vessel observation to shore.':'Review vessel observations and track warning acknowledgments.'}</p></section>
     {session.shipboard && <section className="panel"><h2>Report an observation</h2>
@@ -76,8 +81,19 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
       </form></section>}
     <p role="status">{notice}</p><section className="panel"><div className="heading"><h2>{session.canManageVoyage?'Vessel reports and warnings':'Report history'}</h2>
     <button className="secondary" onClick={load}>Refresh</button></div>
+    {!reportId && <div className="filters">
+      <label>Search reports<input type="search" placeholder="Vessel, observation, review note or outcome"
+        value={search} onChange={e=>setSearch(e.target.value)}/></label>
+      <label>Report status<select value={filter} onChange={e=>setFilter(e.target.value as HazardFilter)}>
+        <option value="All">All reports</option><option value="Pending">Awaiting shore review</option>
+        <option value="Issued">Warning issued</option>
+        {(session.canRegister || session.canManageVoyage) && <option value="Unacknowledged">Awaiting acknowledgment</option>}
+        <option value="Dismissed">Dismissed</option><option value="Closed">Closed</option>
+      </select></label>
+      {(filter!=='All' || search) && <button type="button" className="secondary" onClick={()=>{setSearch('');setFilter('All');}}>Clear filters</button>}
+    </div>}
     {reportId && <p><a href="#map">Back to marine map</a> · <a href="#hazards">Show all reports</a></p>}
-    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':(session.canManageVoyage?'No reports from your vessel or incoming warnings yet.':'No reports yet.')}</p>}
+    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':rows.length?'No reports match these filters.':(session.canManageVoyage?'No reports from your vessel or incoming warnings yet.':'No reports yet.')}</p>}
     {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
       {r.review_note && <p>Shore review · {r.review_note}</p>}
