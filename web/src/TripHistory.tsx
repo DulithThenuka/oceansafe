@@ -5,8 +5,9 @@ import type {Session} from './main';
 import {VoyageAssistance} from './VoyageAssistance';
 import {VesselLog} from './VoyageLog';
 
+type Revision={version:number;previous_eta:string;revised_eta:string;reason:string;revised_by:string;revised_at:string};
 type Trip={id:string;origin:string;destination:string;departed_at:string;expected_at:string;
-  arrived_at:string|null;opening_food:number;opening_medicine:string};
+  arrived_at:string|null;opening_food:number;opening_medicine:string;eta_version:number;eta_revisions:Revision[]};
 type Crew={id:string;full_name:string;department:string;duty:string;signed_on_at:string;signed_off_at:string|null};
 const local=(value:string)=>new Date(value).toLocaleString();
 
@@ -36,6 +37,7 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
     try{
       const res=await sessionPost('/api/v1/maritime/'+path+suffix,session,payload);
       if(res.status===401){location.assign('/login');return false;}
+      if(res.status===409 && suffix.endsWith('/eta')) throw new Error('Review the refreshed voyage. It must still be active and the revised ETA must be different and in the future.');
       if(res.status===409) throw new Error('Check voyage history. Departure must follow the last arrival and the vessel can have only one active voyage.');
       if(!res.ok) throw new Error('Voyage could not be saved (HTTP '+res.status+'). Check the voyage details and retry.');
       return true;
@@ -54,6 +56,26 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
       {trip && <article><h3>{trip.origin} → {trip.destination}</h3><p>Departed {local(trip.departed_at)} · ETA {local(trip.expected_at)}</p>
         <p>{trip.arrived_at?'Arrived '+local(trip.arrived_at):'At sea'}</p>
         <p>Departure supplies · {trip.opening_food} food portions · {trip.opening_medicine}</p>
+        {trip.eta_revisions.length>0 && <details><summary>ETA revisions ({trip.eta_revisions.length})</summary>
+          <ul>{trip.eta_revisions.map(r=><li key={r.version}>{local(r.previous_eta)} → {local(r.revised_eta)}
+            <br/>{r.reason} · {r.revised_by} · {local(r.revised_at)}</li>)}</ul></details>}
+        {!trip.arrived_at && session.canManageVoyage && <details key={trip.id+'-'+trip.eta_version}><summary>Revise ETA</summary>
+          <form className="checkin" onSubmit={async e=>{
+            e.preventDefault();
+            const data=new FormData(e.currentTarget);
+            const expectedAt=new Date(String(data.get('expectedAt')));
+            const reason=String(data.get('reason')).trim();
+            if(!reason){setMessage('Enter a reason for the ETA revision.');return;}
+            if(expectedAt.getTime()<=Date.now() || expectedAt.getTime()===Date.parse(trip.expected_at)){
+              setMessage('Choose a different ETA in the future.');return;
+            }
+            if(await save('/'+trip.id+'/eta',{version:trip.eta_version,expectedAt:expectedAt.toISOString(),reason}))
+              setMessage('ETA updated.');
+          }}>
+            <label>Revised arrival (local time)<input type="datetime-local" name="expectedAt" required/></label>
+            <label>Reason for revision<input name="reason" required maxLength={500}/></label>
+            <button disabled={busy}>Save revised ETA</button>
+          </form></details>}
         <details><summary>Crew who served on this voyage ({aboard.length})</summary>
           {(session.canRegister || session.shipboard) && <ul>{aboard.map(m=><li key={m.id}>{m.full_name} · {m.department} · {m.duty}</li>)}</ul>}
         </details>

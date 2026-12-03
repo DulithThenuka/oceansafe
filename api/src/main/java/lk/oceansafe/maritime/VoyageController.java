@@ -24,12 +24,22 @@ class VoyageController {
         @NotBlank @Size(max=500) String openingMedicine) {}
 
     @GetMapping
+    @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     FleetController.Result<List<Map<String,Object>>> list(@PathVariable UUID vesselId,Authentication actor) {
         access.requireAccess(vesselId,actor);
-        return new FleetController.Result<>(true,db.queryForList("""
-            SELECT id,origin,destination,departed_at,expected_at,arrived_at,opening_food,opening_medicine
+        var trips=db.queryForList("""
+            SELECT id,origin,destination,departed_at,expected_at,arrived_at,opening_food,opening_medicine,eta_version
             FROM voyages WHERE vessel_id=? ORDER BY departed_at DESC,id
-            """,vesselId));
+            """,vesselId);
+        var histories = new HashMap<Object,List<Map<String,Object>>>();
+        for (var row : db.queryForList("""
+            SELECT r.* FROM voyage_eta_revisions r JOIN voyages v ON v.id=r.voyage_id
+            WHERE v.vessel_id=? ORDER BY r.version DESC
+            """,vesselId)) {
+            histories.computeIfAbsent(row.get("voyage_id"),key -> new ArrayList<>()).add(row);
+        }
+        for (var trip : trips) trip.put("eta_revisions", histories.getOrDefault(trip.get("id"),List.of()));
+        return new FleetController.Result<>(true,trips);
     }
 
     @PostMapping
@@ -48,6 +58,27 @@ class VoyageController {
             Timestamp.from(d.expectedAt()),d.openingFood(),d.openingMedicine().strip(),actor.getName(),
             vesselId,Timestamp.from(d.departedAt()));
         if(count==0)throw new ResponseStatusException(HttpStatus.CONFLICT);
+    }
+
+    record EtaChange(@NotNull @PositiveOrZero Integer version, @NotNull Instant expectedAt,
+                     @NotBlank @Size(max=500) String reason) {}
+
+    @PostMapping("/{id}/eta")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reviseEta(@PathVariable UUID vesselId,@PathVariable UUID id,
+                          @Valid @RequestBody EtaChange change,Authentication actor) {
+        access.requireAccess(vesselId,actor);
+        access.lockVessel(vesselId);
+        var eta=Timestamp.from(change.expectedAt());
+        int saved=db.update("""
+            INSERT INTO voyage_eta_revisions(voyage_id,version,previous_eta,revised_eta,reason,revised_by)
+            SELECT id,eta_version+1,expected_at,?,?,? FROM voyages
+            WHERE id=? AND vessel_id=? AND arrived_at IS NULL AND eta_version=?
+              AND expected_at<>? AND departed_at<? AND clock_timestamp()<?
+            """,eta,change.reason().strip(),actor.getName(),id,vesselId,change.version(),eta,eta,eta);
+        if(saved==0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        db.update("UPDATE voyages SET expected_at=?,eta_version=eta_version+1 WHERE id=?",eta,id);
     }
 
     @PostMapping("/{id}/arrive")

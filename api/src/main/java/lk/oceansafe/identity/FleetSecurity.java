@@ -61,6 +61,7 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/vessels/*/voyages", "/api/v1/maritime/vessels", "/api/v1/maritime/vessels/*/checkins",
                 "/api/v1/maritime/vessels/*/crew").hasAnyRole("MARITIME_AUTHORITY", "SHIP_CAPTAIN", "SHIP_CREW")
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels/*/voyages", "/api/v1/maritime/vessels/*/voyages/*/arrive",
+                "/api/v1/maritime/vessels/*/voyages/*/eta",
                 "/api/v1/maritime/vessels/*/checkins",
                 "/api/v1/maritime/vessels/*/crew", "/api/v1/maritime/vessels/*/crew/*/sign-off").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
