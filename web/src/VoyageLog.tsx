@@ -99,7 +99,7 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
   </>;
 }
 
-export function VoyageLog({vessels,session,initialId,returnReport}:{vessels:Vessel[];session:Session;initialId?:string;returnReport?:string}) {
+export function VoyageLog({vessels,session,initialId,returnReport,initialTrip}:{vessels:Vessel[];session:Session;initialId?:string;returnReport?:string;initialTrip?:string}) {
   const [id,select] = useState(initialId || vessels[0]?.id);
   const vessel = vessels.find(v=>v.id===id);
   return <><section className="hero"><p className="region">SHIP &amp; SHORE</p><h1>Voyage log</h1>
@@ -108,5 +108,5 @@ export function VoyageLog({vessels,session,initialId,returnReport}:{vessels:Vess
     <label className="vesselPicker">Vessel<select value={vessel?.id || ''} onChange={e=>select(e.target.value)}>
       {!vessel && <option value="">Select a registered vessel</option>}
       {vessels.map(v=><option key={v.id} value={v.id}>{v.vesselName} · {v.registrationNumber}</option>)}</select></label>
-    {vessel && <TripHistory key={vessel.id} vessel={vessel} session={session}/>}</>;
+    {vessel && <TripHistory key={vessel.id} initialTrip={id===initialId ? initialTrip : undefined} vessel={vessel} session={session}/>}</>;
 }

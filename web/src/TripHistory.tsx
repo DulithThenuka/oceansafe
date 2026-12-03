@@ -9,10 +9,10 @@ type Trip={id:string;origin:string;destination:string;departed_at:string;expecte
 type Crew={id:string;full_name:string;department:string;duty:string;signed_on_at:string;signed_off_at:string|null};
 const local=(value:string)=>new Date(value).toLocaleString();
 
-export function TripHistory({vessel,session}:{vessel:Vessel;session:Session}){
+export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:Session;initialTrip?:string}){
   const path='vessels/'+vessel.id+'/voyages';
   const [trips,setTrips]=useState<Trip[]|null>(null);
-  const [choice,select]=useState('');
+  const [choice,select]=useState(initialTrip || '');
   const [crew,setCrew]=useState<Crew[]>([]);
   const [version,refresh]=useState(0);
   const [error,setError]=useState('');
