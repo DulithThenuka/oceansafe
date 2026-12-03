@@ -33,11 +33,12 @@ class ManagerOverview {
             ORDER BY lower(v.vessel_name),v.registration_number
             """);
         var incidents = db.queryForList("""
-            SELECT h.id,source.vessel_name AS source,target.vessel_name AS recipient,
-                   h.latitude,h.longitude,h.observed_at,h.decision,h.acknowledged_at,
-                   (SELECT count(*) FROM warning_actions a WHERE a.hazard_id=h.id AND a.completed_at IS NULL) AS open_actions
+            SELECT COALESCE(d.id,h.id) AS id,source.vessel_name AS source,target.vessel_name AS recipient,
+                   h.latitude,h.longitude,h.observed_at,h.decision,d.acknowledged_at,
+                   (SELECT count(*) FROM warning_actions a WHERE a.warning_id=d.id AND a.completed_at IS NULL) AS open_actions
             FROM hazard_reports h JOIN vessels source ON source.id=h.source_id
-            LEFT JOIN vessels target ON target.id=h.recipient_id
+            LEFT JOIN warning_deliveries d ON d.report_id=h.id
+            LEFT JOIN vessels target ON target.id=d.recipient_id
             WHERE h.decision IS NOT NULL ORDER BY h.reviewed_at DESC,h.id
             """);
         return new Overview(vessels,incidents);

@@ -4,10 +4,10 @@ import {WarningThread} from './WarningThread';
 import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
-export type Hazard = {review_vessel_id:string|null; review_vessel:string|null; latest_fix_at:string|null; actions:WarningAction[]; id:string; source:string; details:string; latitude:number; longitude:number;
-  observed_at:string; decision:'Issued'|'Dismissed'|null; review_note:string|null;
-  recipient:string|null; acknowledged_at:string|null; candidate:string|null; miles:number|null;
-  fix_at:string|null; distance_nm:number|null};
+export type Hazard = {id:string;source:string;details:string;latitude:number;longitude:number;
+  observed_at:string;decision:'Issued'|'Dismissed'|null;review_note:string|null;
+  candidates:{id:string;name:string;fix:string|null;miles:number|null;recent:boolean|null}[];
+  deliveries:{id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
 const endpoint='/api/v1/hazards';
 const draftKey='oceansafe:crew:hazard-draft';
 function newDraft(){return {id:crypto.randomUUID(), observedAt:'', latitude:'', longitude:'', details:''};}
@@ -61,7 +61,7 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
   });
   const visibleRows=reportId ? rows.filter(r=>r.id===reportId) : rows;
   return <><section className="hero"><p className="region">SHIP &amp; SHORE · TRAINING</p><h1>Hazard reports</h1>
-    <p>{session.username==='crew'?'Southern Star · Report a crew observation to shore.':session.username==='captain'?'Reef Surveyor · Review and acknowledge warnings addressed to your vessel.':'Review crew observations and track vessel acknowledgments.'}</p></section>
+    <p>{session.username==='crew'?'Southern Star · Report a crew observation to shore.':session.canManageVoyage?'Review and acknowledge warnings addressed to your vessel.':'Review crew observations and track vessel acknowledgments.'}</p></section>
     {session.username==='crew' && <section className="panel"><h2>Report an observation</h2>
       <form className="checkin" onSubmit={async e=>{e.preventDefault();saveDraft();
         if(await post('',{...draft,observedAt:new Date(draft.observedAt).toISOString(),
@@ -74,21 +74,22 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
         <label>What did the crew observe?<textarea required maxLength={1000} {...input('details')}/></label>
         <div className="actions"><button className="secondary" type="button" onClick={saveDraft}>Save draft on device</button><button>Submit to shore</button></div></fieldset>
       </form></section>}
-    <p role="status">{notice}</p><section className="panel"><div className="heading"><h2>{session.username==='captain'?'Vessel inbox':'Report history'}</h2>
+    <p role="status">{notice}</p><section className="panel"><div className="heading"><h2>{session.canManageVoyage?'Vessel inbox':'Report history'}</h2>
     <button className="secondary" onClick={load}>Refresh</button></div>
     {reportId && <p><a href="#map">Back to marine map</a> · <a href="#hazards">Show all reports</a></p>}
-    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':(session.username==='captain'?'No warnings issued to Reef Surveyor yet. Shore reviews crew reports before sending a vessel warning.':'No reports yet.')}</p>}
-    {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.acknowledged_at?'Acknowledged':r.decision==='Issued'?'Awaiting captain acknowledgment':r.decision || 'Awaiting shore review'}</strong>
+    {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':(session.canManageVoyage?'No warnings issued to your vessel yet. Shore reviews crew reports before sending a vessel warning.':'No reports yet.')}</p>}
+    {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
       {r.review_note && <p>Shore review · {r.review_note}</p>}
-      {r.recipient && <p>Sent to {r.recipient} · {r.distance_nm?.toFixed(1)} NM from report at review</p>}
-      {r.acknowledged_at && <p>Acknowledged {time(r.acknowledged_at)}</p>}
       {session.canRegister && !r.decision && <ReviewWarning report={r} busy={busy}
-        review={(decision,note)=>post('/'+r.id+'/review',{decision,note},'Review recorded.')}/>}
-      {session.username==='captain' && !r.acknowledged_at && <button disabled={busy} onClick={()=>void post('/'+r.id+'/acknowledge',{},'Warning acknowledged.')}>Acknowledge warning</button>}
-      {r.decision==='Issued' && session.username!=='crew' && <WarningChecklist reportId={r.id} actions={r.actions}
-        acknowledged={Boolean(r.acknowledged_at)} officer={session.canRegister} captain={session.username==='captain'}
-        busy={busy} post={post}/>}
-      {r.decision==='Issued' && session.username!=='crew' && <WarningThread reportId={r.id} session={session}/>}
+        review={(decision,note,recipients)=>post('/'+r.id+'/review',{decision,note,recipients},'Review recorded.')}/>}
+      {session.canRegister && r.decision==='Issued' && <p>{r.deliveries.filter(d=>d.acknowledged).length} of {r.deliveries.length} vessels acknowledged</p>}
+      {r.deliveries.map(d=><section className="panel" key={d.id}><h3>{d.name}</h3>
+        <p>{d.miles.toFixed(1)} NM at issue · {d.acknowledged?'Acknowledged '+time(d.acknowledged):'Awaiting captain acknowledgment'}</p>
+        {session.canManageVoyage && !d.acknowledged && <button disabled={busy} onClick={()=>void post('/'+d.id+'/acknowledge',{},'Warning acknowledged.')}>Acknowledge warning</button>}
+        {(session.canRegister || session.canManageVoyage) && <><WarningChecklist reportId={d.id} actions={d.actions}
+          acknowledged={Boolean(d.acknowledged)} officer={session.canRegister} captain={session.canManageVoyage} busy={busy} post={post}/>
+          <WarningThread reportId={d.id} session={session}/></>}
+      </section>)}
     </article>)}</section></>;
 }

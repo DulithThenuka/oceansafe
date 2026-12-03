@@ -21,7 +21,8 @@ class FleetSecurity {
     UserDetailsService localAccounts(@Value("${fleet.officer.password}") String officerPassword,
                                     @Value("${fleet.viewer.password}") String viewerPassword,
                                     @Value("${ship.crew.password:}") String crewPassword,
-                                    @Value("${ship.captain.password:}") String captainPassword) {
+                                    @Value("${ship.captain.password:}") String captainPassword,
+                                    @Value("${ship.second.captain.password:}") String secondPassword) {
         var encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
         var officer = User.withUsername("officer").password(encoder.encode(officerPassword))
             .roles("MARITIME_AUTHORITY").build();
@@ -32,6 +33,8 @@ class FleetSecurity {
             .password(encoder.encode(crewPassword)).roles("SHIP_CREW").build());
         if (!captainPassword.isBlank()) accounts.createUser(User.withUsername("captain")
             .password(encoder.encode(captainPassword)).roles("SHIP_CAPTAIN").build());
+        if (!secondPassword.isBlank()) accounts.createUser(User.withUsername("captain2")
+            .password(encoder.encode(secondPassword)).roles("SHIP_CAPTAIN").build());
         return accounts;
     }
 

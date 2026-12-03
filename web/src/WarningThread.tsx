@@ -56,7 +56,7 @@ export function WarningThread({reportId,session}:{reportId:string;session:Sessio
         <ol>{rows.map(m=><li key={m.id}><strong>{m.sender}</strong>{' · '}
           <time dateTime={m.sent_at}>{new Date(m.sent_at).toLocaleString()}</time>
           <p style={{whiteSpace:'pre-wrap'}}>{m.body}</p></li>)}</ol>}
-      {(session.canRegister || session.username==='captain') && <form onSubmit={send}>
+      {(session.canRegister || session.canManageVoyage) && <form onSubmit={send}>
         <label>Message<textarea required rows={3} maxLength={1500} disabled={sending} value={body}
           onChange={e=>setBody(e.target.value)}/></label>
         <button disabled={sending || !body.trim()}>{sending?'Sending…':'Send message'}</button>
