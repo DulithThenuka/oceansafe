@@ -47,6 +47,17 @@ class CheckInController {
     public void submit(@PathVariable UUID vesselId, @RequestParam(required=false) UUID voyageId, @Valid @RequestBody Entry entry, Authentication actor) {
         access.requireAccess(vesselId, actor);
         access.lockVessel(vesselId);
+        // Check the original receipt before applying rules for new entries.
+        // Older clients omit voyageId and let the server attach the active voyage.
+        boolean received=Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM vessel_checkins
+                WHERE id=? AND vessel_id=? AND recorded_by=? AND (? OR voyage_id=?)
+                  AND observed_at=? AND latitude=? AND longitude=? AND people_on_board=?
+                  AND food_portions=? AND medical_stores=? AND log_entry=?)
+            """,Boolean.class,entry.id(),vesselId,actor.getName(),voyageId==null,voyageId,
+            Timestamp.from(entry.observedAt()),entry.latitude(),entry.longitude(),entry.peopleOnBoard(),
+            entry.foodPortions(),entry.medicalStores().strip(),entry.logEntry().strip()));
+        if(received) return;
         var active=db.queryForList("SELECT id FROM voyages WHERE vessel_id=? AND arrived_at IS NULL",
             UUID.class,vesselId);
         UUID current=active.isEmpty()?null:active.get(0);

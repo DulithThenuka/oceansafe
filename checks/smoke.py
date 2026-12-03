@@ -106,7 +106,10 @@ for route, payload in [("/checkins",entry),("/crew",member)]:
         assert call(browser, own + route, payload, identity)[0] == 403
     assert call(captain, own + route, payload, captain_id)[0] == 204
     assert call(officer, own + route)[0] == 200
-assert call(captain, own + "/checkins", entry, captain_id)[0] == 409
+assert call(captain, own + "/checkins", entry, captain_id)[0] == 204
+assert call(captain, own + "/checkins", dict(entry,foodPortions=37), captain_id)[0] == 409
+receipts = [row for row in call(captain, own + "/checkins")[1]["data"] if row["entry"]["id"] == entry["id"]]
+assert len(receipts) == 1 and receipts[0]["entry"]["foodPortions"] == entry["foodPortions"]
 assert call(captain, own + "/checkins", dict(entry,latitude=95), captain_id)[0] == 400
 assert call(captain, own + "/crew", member, captain_id)[0] == 204
 signoff="/crew/" + member["id"] + "/sign-off"

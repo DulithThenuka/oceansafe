@@ -79,14 +79,16 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
     try {
       const res = await sessionPost('/api/v1/maritime/'+path+(voyageId?'?voyageId='+voyageId:''),session,payload);
       if(res.status===401){location.assign('/login');return}
-      if(res.status===409) throw new Error('Check the voyage is still active, the observation follows departure, and this report has not already been saved.');
+      if(res.status===409) throw new Error('Refresh the log. Check that the voyage is active, the observation follows departure, and an earlier submission with different details was not already recorded.');
       if(!res.ok) throw new Error('Check the fields, observation time and account permissions.');
       setDraft(blankCheckin());refresh(v=>v+1);
       try {
         clearCheckin(draftKey,snapshot.current);snapshot.current=null;
         setStatus('Check-in recorded.');
       } catch {setStatus('Check-in recorded. The local draft could not be removed.');}
-    } catch(e){setStatus(e instanceof Error?e.message:'Check-in failed.')}
+    } catch(e){setStatus(e instanceof TypeError
+      ? 'Could not confirm the check-in. Keep the details unchanged and click Save check-in again when connected.'
+      : e instanceof Error?e.message:'Check-in failed.')}
     finally{setBusy(false)}
   }
   return <>
