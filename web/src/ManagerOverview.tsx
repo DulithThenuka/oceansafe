@@ -6,7 +6,7 @@ type Vessel={vessel_name:string;registration_number:string;status:string;harbor:
   roster_count:number;origin:string|null;destination:string|null;departed_at:string|null;
   expected_at:string|null;arrived_at:string|null;food_portions:number|null;supply_at:string|null;medical_requests:number};
 type Incident={id:string;source:string;recipient:string|null;latitude:number;longitude:number;
-  observed_at:string;decision:string;acknowledged_at:string|null;open_actions:number};
+  observed_at:string;decision:string;closed_at:string|null;acknowledged_at:string|null;open_actions:number};
 type Summary={vessels:Vessel[];incidents:Incident[]};
 const time=(s:string)=>new Date(s).toLocaleString();
 
@@ -30,7 +30,7 @@ function Positions({summary}:{summary:Summary}){
     }
     for(const v of summary.vessels)if(v.latitude!==null && v.longitude!==null && v.observed_at)
       point(v.latitude,v.longitude,v.vessel_name+' · '+time(v.observed_at),'#146766');
-    for(const i of summary.incidents)if(i.decision==='Issued')point(i.latitude,i.longitude,'Issued warning · '+i.source+' · '+time(i.observed_at),'#ac372c');
+    for(const i of summary.incidents)if(i.decision==='Issued' && !i.closed_at)point(i.latitude,i.longitude,'Issued warning · '+i.source+' · '+time(i.observed_at),'#ac372c');
     if(!fitted.current && bounds.isValid()){view.fitBounds(bounds,{padding:[30,30],maxZoom:10});fitted.current=true;}
     return ()=>{layer.remove();};
   },[summary]);
@@ -73,7 +73,7 @@ export function ManagerOverview(){
         {['Reported by','Observed','Status','Recipient','Open actions'].map(s=><th key={s}>{s}</th>)}
         </tr></thead><tbody>{data.incidents.map(i=><tr key={i.id}><th scope="row">{i.source}</th>
           <td>{time(i.observed_at)}<br/>{i.latitude}°, {i.longitude}°</td>
-          <td>{i.decision==='Dismissed'?'Dismissed':i.acknowledged_at?'Acknowledged':'Awaiting acknowledgment'}</td><td>{i.recipient || '—'}</td><td>{i.open_actions}</td>
+          <td>{i.closed_at?'Closed · '+time(i.closed_at):i.decision==='Dismissed'?'Dismissed':i.acknowledged_at?'Acknowledged':'Awaiting acknowledgment'}</td><td>{i.recipient || '—'}</td><td>{i.open_actions}</td>
         </tr>)}</tbody></table></div>}</>}
     </section></>;
 }

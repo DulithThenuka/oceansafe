@@ -4,7 +4,7 @@ import {WarningThread} from './WarningThread';
 import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
-export type Hazard = {id:string;source:string;details:string;latitude:number;longitude:number;
+export type Hazard = {closed_at:string|null;closed_by:string|null;outcome:string|null;id:string;source:string;details:string;latitude:number;longitude:number;
   observed_at:string;decision:'Issued'|'Dismissed'|null;review_note:string|null;
   candidates:{id:string;name:string;fix:string|null;miles:number|null;recent:boolean|null}[];
   deliveries:{id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
@@ -78,7 +78,7 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
     <button className="secondary" onClick={load}>Refresh</button></div>
     {reportId && <p><a href="#map">Back to marine map</a> · <a href="#hazards">Show all reports</a></p>}
     {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':(session.canManageVoyage?'No warnings issued to your vessel yet. Shore reviews crew reports before sending a vessel warning.':'No reports yet.')}</p>}
-    {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
+    {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
       {r.review_note && <p>Shore review · {r.review_note}</p>}
       {session.canRegister && !r.decision && <ReviewWarning report={r} busy={busy}
@@ -88,8 +88,27 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
         <p>{d.miles.toFixed(1)} NM at issue · {d.acknowledged?'Acknowledged '+time(d.acknowledged):'Awaiting captain acknowledgment'}</p>
         {session.canManageVoyage && !d.acknowledged && <button disabled={busy} onClick={()=>void post('/'+d.id+'/acknowledge',{},'Warning acknowledged.')}>Acknowledge warning</button>}
         {(session.canRegister || session.canManageVoyage) && <><WarningChecklist reportId={d.id} actions={d.actions}
-          acknowledged={Boolean(d.acknowledged)} officer={session.canRegister} captain={session.canManageVoyage} busy={busy} post={post}/>
-          <WarningThread reportId={d.id} session={session}/></>}
+          acknowledged={Boolean(d.acknowledged)} officer={session.canRegister && !r.closed_at} captain={session.canManageVoyage && !r.closed_at} busy={busy} post={post}/>
+          <WarningThread reportId={d.id} session={session} closed={Boolean(r.closed_at)}/></>}
       </section>)}
+      {r.closed_at && <p><strong>Closed by {r.closed_by} · {time(r.closed_at)}</strong><br/>{r.outcome}</p>}
+      {session.canRegister && r.decision==='Issued' && !r.closed_at && <CloseIncident report={r} busy={busy}
+        close={outcome=>post('/'+r.id+'/close',{outcome},'Incident closed.')}/>}
     </article>)}</section></>;
+}
+
+function CloseIncident({report,busy,close}:{report:Hazard;busy:boolean;close:(outcome:string)=>Promise<boolean>}) {
+  const [outcome,setOutcome]=useState('');
+  const waiting=report.deliveries.filter(d=>!d.acknowledged).map(d=>d.name);
+  const unfinished=report.deliveries.filter(d=>d.actions.some(a=>!a.completedAt)).map(d=>d.name);
+  const ready=report.deliveries.length>0 && !waiting.length && !unfinished.length;
+  return <section className="warningChecklist"><h4>Incident closure</h4>
+    {waiting.length>0 && <p>Awaiting acknowledgment · {waiting.join(', ')}</p>}
+    {unfinished.length>0 && <p>Open checklist actions · {unfinished.join(', ')}</p>}
+    {ready && <form onSubmit={e=>{e.preventDefault();void close(outcome.trim());}}>
+      <label>Final outcome<textarea required maxLength={1000} value={outcome}
+        onChange={e=>setOutcome(e.target.value)}/></label>
+      <button disabled={busy || !outcome.trim()}>Close incident</button>
+    </form>}
+  </section>;
 }

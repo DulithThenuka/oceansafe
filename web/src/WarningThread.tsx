@@ -3,7 +3,7 @@ import type {Session} from './main';
 
 type Message = {id:string; sender:string; body:string; sent_at:string};
 
-export function WarningThread({reportId,session}:{reportId:string;session:Session}) {
+export function WarningThread({reportId,session,closed}:{reportId:string;session:Session;closed:boolean}) {
   const [open,setOpen]=useState(false);
   const [rows,setRows]=useState<Message[]|null>(null);
   const [version,refresh]=useState(0);
@@ -56,7 +56,7 @@ export function WarningThread({reportId,session}:{reportId:string;session:Sessio
         <ol>{rows.map(m=><li key={m.id}><strong>{m.sender}</strong>{' · '}
           <time dateTime={m.sent_at}>{new Date(m.sent_at).toLocaleString()}</time>
           <p style={{whiteSpace:'pre-wrap'}}>{m.body}</p></li>)}</ol>}
-      {(session.canRegister || session.canManageVoyage) && <form onSubmit={send}>
+      {!closed && (session.canRegister || session.canManageVoyage) && <form onSubmit={send}>
         <label>Message<textarea required rows={3} maxLength={1500} disabled={sending} value={body}
           onChange={e=>setBody(e.target.value)}/></label>
         <button disabled={sending || !body.trim()}>{sending?'Sending…':'Send message'}</button>

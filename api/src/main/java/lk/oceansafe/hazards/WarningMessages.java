@@ -41,8 +41,10 @@ class WarningMessages {
 
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void send(@PathVariable UUID reportId, @Valid @RequestBody Message message, Authentication actor) {
+    @org.springframework.transaction.annotation.Transactional
+    public void send(@PathVariable UUID reportId, @Valid @RequestBody Message message, Authentication actor) {
         requireThread(reportId, actor);
+        IncidentClosure.requireOpenDelivery(db,reportId);
         String body=message.body().strip();
         int count=db.update("""
             INSERT INTO warning_messages(id,warning_id,sender,body) VALUES (?,?,?,?)

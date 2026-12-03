@@ -2,8 +2,8 @@ import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import * as L from 'leaflet';
 import type {Hazard} from './Hazards';
 
-type Filter='Current'|'Pending'|'Issued'|'Dismissed'|'All';
-const status=(r:Hazard)=>r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting review';
+type Filter='Current'|'Pending'|'Issued'|'Dismissed'|'Closed'|'All';
+const status=(r:Hazard)=>r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting review';
 const reportLink=(id:string)=>'#hazards/'+encodeURIComponent(id);
 
 export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
@@ -30,6 +30,7 @@ export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
 
   const visible=useMemo(()=>(reports || []).filter(r=>{
     if(filter==='All')return true;
+    if(r.closed_at || filter==='Closed')return Boolean(r.closed_at) && filter==='Closed';
     if(filter==='Current')return r.decision!=='Dismissed';
     if(filter==='Pending')return r.decision===null;
     return r.decision===filter;
@@ -69,7 +70,7 @@ export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
     <div className="heading"><h2>Crew-reported hazards</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh reports</button></div>
     <label>Review status<select value={filter} onChange={e=>setFilter(e.target.value as Filter)}>
       <option value="Current">Awaiting review and issued</option><option value="Pending">Awaiting review</option>
-      <option value="Issued">Warning issued</option><option value="Dismissed">Dismissed</option><option value="All">All reports</option>
+      <option value="Issued">Warning issued</option><option value="Dismissed">Dismissed</option><option value="Closed">Closed</option><option value="All">All reports</option>
     </select></label>
     {error && <p role="alert">{error}</p>}{!reports && !error && <p>Loading reports…</p>}
     {reports && !visible.length && <p>No crew reports match this filter.</p>}

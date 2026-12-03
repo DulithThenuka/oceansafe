@@ -42,7 +42,7 @@ class HazardController {
             a.getAuthority().equals("ROLE_MARITIME_AUTHORITY"));
         var reports = db.queryForList("""
             SELECT h.id,s.vessel_name AS source,h.details,h.latitude,h.longitude,h.observed_at,h.received_at,
-                   h.decision,h.review_note,h.reviewed_by,h.reviewed_at,
+                   h.decision,h.review_note,h.reviewed_by,h.reviewed_at,h.closed_at,h.closed_by,h.outcome,
                    COALESCE((SELECT json_agg(json_build_object('id',c.vessel_id,'name',c.vessel_name,
                        'fix',c.fix_at,'miles',c.miles,'recent',c.recent) ORDER BY c.vessel_name)
                      FROM hazard_candidates c WHERE c.report_id=h.id AND ?
@@ -114,7 +114,9 @@ class HazardController {
 
     @PostMapping("/{id}/actions")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void assign(@PathVariable UUID id, @Valid @RequestBody Action input, Authentication actor) {
+    @org.springframework.transaction.annotation.Transactional
+    public void assign(@PathVariable UUID id, @Valid @RequestBody Action input, Authentication actor) {
+        IncidentClosure.requireOpenDelivery(db,id);
         String description = input.description().strip();
         int changed = db.update("""
             INSERT INTO warning_actions(id,warning_id,description,assigned_by)

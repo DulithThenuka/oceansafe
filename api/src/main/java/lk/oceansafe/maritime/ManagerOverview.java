@@ -34,7 +34,7 @@ class ManagerOverview {
             """);
         var incidents = db.queryForList("""
             SELECT COALESCE(d.id,h.id) AS id,source.vessel_name AS source,target.vessel_name AS recipient,
-                   h.latitude,h.longitude,h.observed_at,h.decision,d.acknowledged_at,
+                   h.latitude,h.longitude,h.observed_at,h.decision,h.closed_at,d.acknowledged_at,
                    (SELECT count(*) FROM warning_actions a WHERE a.warning_id=d.id AND a.completed_at IS NULL) AS open_actions
             FROM hazard_reports h JOIN vessels source ON source.id=h.source_id
             LEFT JOIN warning_deliveries d ON d.report_id=h.id
