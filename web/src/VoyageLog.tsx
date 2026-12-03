@@ -1,3 +1,4 @@
+import {blankCheckin,checkinDraftKey,clearCheckin,loadCheckin} from './checkinDraft';
 import {trackPoints} from './trackPoints';
 import {downloadVoyageLog, type Logged} from './voyageCsv';
 import {sessionPost} from './sessionPost';
@@ -35,9 +36,31 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
   const [rows,setRows] = useState<Logged[]|null>(null);
   const [version,refresh] = useState(0);
   const [error,setError] = useState('');
-  const [status,setStatus] = useState('');
+  const draftKey=checkinDraftKey(session.username,vessel.id,voyageId);
+  const [initial]=useState(()=>loadCheckin(draftKey));
+  const snapshot=useRef(initial.snapshot);
+  const [draft,setDraft]=useState(initial.draft);
+  const [status,setStatus] = useState(initial.snapshot?'Saved draft restored.':'');
   const [busy,setBusy] = useState(false);
-  const submission = useRef(crypto.randomUUID());
+  function field(name:Exclude<keyof typeof draft,'id'>) {
+    return {value:draft[name],onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>{
+      setDraft({...draft,[name]:event.target.value});setStatus('');
+    }};
+  }
+  function saveDraft() {
+    try {
+      const text=JSON.stringify(draft);
+      localStorage.setItem(draftKey,text);snapshot.current=text;
+      setStatus('Draft saved in this browser.');
+    } catch {setStatus('Could not save on this device. Keep the form open.');}
+  }
+  function discard() {
+    if(!window.confirm('Discard this check-in draft?'))return;
+    try {
+      clearCheckin(draftKey,snapshot.current);snapshot.current=null;
+      setDraft(blankCheckin());setStatus('Draft discarded.');
+    } catch {setStatus('Could not remove the saved draft from this browser.');}
+  }
   useEffect(()=>{
     let active = true;
     setError('');
@@ -48,9 +71,8 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
   },[path,version,voyageId]);
   async function submit(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
-    const payload = {...data,id:submission.current,observedAt:new Date(String(data.observedAt)).toISOString(),
+    const data=draft;
+    const payload = {...data,observedAt:new Date(String(data.observedAt)).toISOString(),
       latitude:Number(data.latitude),longitude:Number(data.longitude),peopleOnBoard:Number(data.peopleOnBoard),
       foodPortions:Number(data.foodPortions)};
     setBusy(true);setStatus('');
@@ -59,8 +81,11 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
       if(res.status===401){location.assign('/login');return}
       if(res.status===409) throw new Error('Check the voyage is still active, the observation follows departure, and this report has not already been saved.');
       if(!res.ok) throw new Error('Check the fields, observation time and account permissions.');
-      form.reset(); submission.current=crypto.randomUUID();
-      refresh(v=>v+1);setStatus('Check-in recorded.');
+      setDraft(blankCheckin());refresh(v=>v+1);
+      try {
+        clearCheckin(draftKey,snapshot.current);snapshot.current=null;
+        setStatus('Check-in recorded.');
+      } catch {setStatus('Check-in recorded. The local draft could not be removed.');}
     } catch(e){setStatus(e instanceof Error?e.message:'Check-in failed.')}
     finally{setBusy(false)}
   }
@@ -83,14 +108,16 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
     </section>
     {session.canManageVoyage && writable && <section className="panel"><h2>Record a vessel check-in</h2>
       <form onSubmit={submit} className="checkin"><div className="filters">
-        <label>Observed at (your local time)<input name="observedAt" type="datetime-local" required/></label>
-        <label>Latitude (°)<input name="latitude" type="number" min="-90" max="90" step="any" required/></label>
-        <label>Longitude (°)<input name="longitude" type="number" min="-180" max="180" step="any" required/></label>
-        <label>People aboard<input name="peopleOnBoard" type="number" min="0" step="1" required/></label>
-        <label>Food portions remaining<input name="foodPortions" type="number" min="0" step="1" required/></label></div>
-        <label>Medical supplies remaining (items and quantities)<textarea name="medicalStores" maxLength={500} required/></label>
-        <label>Captain’s log entry<textarea name="logEntry" rows={3} maxLength={1500} required/></label>
-        <button disabled={busy}>{busy?'Saving…':'Save check-in'}</button><span role="status">{status}</span>
+        <label>Observed at (your local time)<input name="observedAt" disabled={busy} {...field('observedAt')} type="datetime-local" required/></label>
+        <label>Latitude (°)<input name="latitude" disabled={busy} {...field('latitude')} type="number" min="-90" max="90" step="any" required/></label>
+        <label>Longitude (°)<input name="longitude" disabled={busy} {...field('longitude')} type="number" min="-180" max="180" step="any" required/></label>
+        <label>People aboard<input name="peopleOnBoard" disabled={busy} {...field('peopleOnBoard')} type="number" min="0" step="1" required/></label>
+        <label>Food portions remaining<input name="foodPortions" disabled={busy} {...field('foodPortions')} type="number" min="0" step="1" required/></label></div>
+        <label>Medical supplies remaining (items and quantities)<textarea name="medicalStores" disabled={busy} {...field('medicalStores')} maxLength={500} required/></label>
+        <label>Captain’s log entry<textarea name="logEntry" disabled={busy} {...field('logEntry')} rows={3} maxLength={1500} required/></label>
+        <div className="actions"><button type="button" className="secondary" disabled={busy} onClick={saveDraft}>Save draft on device</button>
+          <button type="button" className="secondary" disabled={busy} onClick={discard}>Discard draft</button>
+          <button disabled={busy}>{busy?'Saving…':'Save check-in'}</button></div><span role="status">{status}</span>
       </form></section>}
   </>;
 }
