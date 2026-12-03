@@ -48,6 +48,7 @@ class FleetSecurity {
         return http.authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/overdue-arrivals", "/api/v1/maritime/supplies", "/api/v1/maritime/assistance").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, notices).hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN","SHIP_CREW")
+            .requestMatchers(HttpMethod.POST, notices+"/*/acknowledge").hasRole("SHIP_CREW")
             .requestMatchers(HttpMethod.POST, notices).hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, assistance).hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance, assistance+"/*/confirm").hasRole("SHIP_CAPTAIN")
