@@ -47,6 +47,8 @@ class FleetSecurity {
         String assistance = "/api/v1/maritime/vessels/*/voyages/*/assistance";
         String schedule = "/api/v1/maritime/vessels/*/voyages/*/checkin-schedule";
         return http.authorizeHttpRequests(auth -> auth
+            .requestMatchers(HttpMethod.GET, "/api/v1/maritime/position-requests").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.POST, "/api/v1/maritime/position-requests").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, schedule).hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.POST, schedule).hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/missed-checkins").hasRole("MARITIME_AUTHORITY")

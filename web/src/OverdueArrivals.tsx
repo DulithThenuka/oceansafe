@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react';
+import type {Session} from './main';
 import {MissedCheckins} from './CheckinSchedule';
 import {request} from './api';
 
@@ -13,7 +14,7 @@ function duration(minutes:number) {
   return Math.floor(minutes/60)+' h '+(minutes%60)+' min';
 }
 
-export function OverdueArrivals() {
+export function OverdueArrivals({session}:{session:Session}) {
   const [rows,setRows] = useState<Arrival[]|null>(null);
   const [error,setError] = useState(false);
   const [version,refresh] = useState(0);
@@ -42,5 +43,5 @@ export function OverdueArrivals() {
         <p>{row.last_checkin?'Last voyage check-in · '+new Date(row.last_checkin).toLocaleString():'No check-in recorded for this voyage.'}</p>
         <a href={`#voyage/${row.vessel_id}/trip/${row.id}`}>Open voyage log</a>
       </article>)}
-    </section><MissedCheckins/></>;
+    </section><MissedCheckins session={session}/></>;
 }

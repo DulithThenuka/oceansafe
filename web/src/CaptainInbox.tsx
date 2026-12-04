@@ -1,10 +1,10 @@
 import {useEffect,useState} from 'react';
 import {request} from './api';
 
-type Task = {kind:'acknowledge'|'action'|'receipt'; id:string; vessel_id:string;
+type Task = {kind:'acknowledge'|'action'|'receipt'|'position'; id:string; vessel_id:string;
   report_id:string|null; delivery_id:string|null; voyage_id:string|null; details:string; created_at:string};
 
-const labels = {acknowledge:'Acknowledge warning', action:'Complete checklist action', receipt:'Confirm delivery'};
+const labels = {acknowledge:'Acknowledge warning', action:'Complete checklist action', receipt:'Confirm delivery', position:'Report current position'};
 
 export function CaptainInbox() {
   const [tasks,setTasks] = useState<Task[]|null>(null);
@@ -26,7 +26,7 @@ export function CaptainInbox() {
       {!failed && tasks===null && <p>Loading tasks…</p>}
       {!failed && tasks?.length===0 && <p>Your vessel has no pending tasks.</p>}
       {tasks?.map(task => <article className="logRecord" key={task.kind+task.id}>
-        <h3><a href={task.kind==='receipt'
+        <h3><a href={task.kind==='position' ? '#voyage/'+task.vessel_id+'/trip/'+task.voyage_id+'/checkin' : task.kind==='receipt'
           ? '#voyage/'+task.vessel_id+'/trip/'+task.voyage_id+'/request/'+task.id
           : '#hazards/'+task.report_id+'/delivery/'+task.delivery_id}>{labels[task.kind]}</a></h3>
         <p>{task.details}</p><time dateTime={task.created_at}>{new Date(task.created_at).toLocaleString()}</time>

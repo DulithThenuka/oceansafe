@@ -35,6 +35,12 @@ class CaptainTasks {
                 FROM warnings w JOIN warning_actions a ON a.warning_id=w.delivery_id
                 WHERE a.completed_at IS NULL AND w.acknowledged_at IS NOT NULL
                 UNION ALL
+                SELECT 'position', r.id, t.vessel_id, NULL, NULL, t.id,
+                       'Position update requested by ' || r.requested_by, r.requested_at
+                FROM own JOIN voyages t ON t.vessel_id=own.vessel_id
+                JOIN position_requests r ON r.voyage_id=t.id
+                WHERE t.arrived_at IS NULL AND r.response_id IS NULL
+                UNION ALL
                 SELECT 'receipt', a.id, t.vessel_id, NULL, NULL, t.id,
                        a.category || ' · ' || a.details, a.delivered_at
                 FROM own JOIN voyages t ON t.vessel_id=own.vessel_id

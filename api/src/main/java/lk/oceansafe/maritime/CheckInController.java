@@ -75,5 +75,9 @@ class CheckInController {
             entry.peopleOnBoard(), entry.foodPortions(), entry.medicalStores().strip(),
             entry.logEntry().strip(), actor.getName(), vesselId,Timestamp.from(entry.observedAt()));
         if (inserted == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        if(current!=null)db.update("""
+            UPDATE position_requests SET response_id=? WHERE voyage_id=?
+              AND response_id IS NULL AND requested_at < ?
+            """,entry.id(),current,Timestamp.from(entry.observedAt()));
     }
 }

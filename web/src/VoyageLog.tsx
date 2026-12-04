@@ -114,7 +114,7 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
     </section>
     {session.canManageVoyage && writable && <section className="panel"><h2>Record a vessel check-in</h2>
       <form onSubmit={submit} className="checkin"><div className="filters">
-        <label>Observed at (your local time)<input name="observedAt" disabled={busy} {...field('observedAt')} type="datetime-local" required/></label>
+        <label>Observed at (your local time)<input name="observedAt" step="1" autoFocus={window.location.hash==='#voyage/'+vessel.id+'/trip/'+voyageId+'/checkin'} disabled={busy} {...field('observedAt')} type="datetime-local" required/></label>
         <label>Latitude (°)<input name="latitude" disabled={busy} {...field('latitude')} type="number" min="-90" max="90" step="any" required/></label>
         <label>Longitude (°)<input name="longitude" disabled={busy} {...field('longitude')} type="number" min="-180" max="180" step="any" required/></label>
         <label>People aboard<input name="peopleOnBoard" disabled={busy} {...field('peopleOnBoard')} type="number" min="0" step="1" required/></label>
