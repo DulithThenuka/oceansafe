@@ -1,3 +1,4 @@
+import {DepartureCheck} from './DepartureCheck';
 import {VoyageTimeline} from './VoyageTimeline';
 import {ArrivalSummary} from './ArrivalSummary';
 import {CrewNotices} from './CrewNotices';
@@ -89,27 +90,13 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
         }}>Record arrival now</button>}
       </article>}
       {!active && session.canManageVoyage && <details><summary>Start a voyage</summary>
-        <form className="checkin" onSubmit={async e=>{
-          e.preventDefault();const form=e.currentTarget;
-          const fields=Object.fromEntries(new FormData(form));
-          const payload={...fields,id:id.current,departedAt:new Date(String(fields.departedAt)).toISOString(),
-            expectedAt:new Date(String(fields.expectedAt)).toISOString(),openingFood:Number(fields.openingFood)};
-          if(!String(fields.origin).trim() || !String(fields.destination).trim() || !String(fields.openingMedicine).trim()){
-            setMessage('Enter both ports and the starting medical supplies.');return;
-          }
-          if(Date.parse(payload.departedAt)>Date.now()){setMessage('Actual departure must be now or in the past.');return;}
-          if(payload.expectedAt<=payload.departedAt){setMessage('Expected arrival must follow departure.');return;}
-          if(await save('',payload)){select(id.current);id.current=crypto.randomUUID();form.reset();setMessage('Voyage started.');}
-        }}>
-          <label>Departure port<input name="origin" defaultValue={vessel.homeHarbor} required maxLength={120}/></label>
-          <label>Destination<input name="destination" required maxLength={120}/></label>
-          <label>Actual departure (local time)<input type="datetime-local" name="departedAt" required/></label>
-          <label>Expected arrival (local time)<input type="datetime-local" name="expectedAt" required/></label>
-          <label>Starting food portions<input name="openingFood" type="number" min="0" required/></label>
-          <label>Starting medical supplies and quantities<textarea name="openingMedicine" required maxLength={500}/></label>
-          <button disabled={busy}>{busy?'Saving…':'Start voyage'}</button>
-          {message && <p role="status">{message}</p>}
-        </form></details>}
+        <DepartureCheck homePort={vessel.homeHarbor} crewCount={crew.filter(m=>!m.signed_off_at).length}
+          lastArrival={trips[0]?.arrived_at ?? null} busy={busy} message={message} start={async fields=>{
+            const voyageId=id.current;
+            if(!await save('',{...fields,id:voyageId}))return false;
+            select(voyageId);id.current=crypto.randomUUID();setMessage('Voyage started.');
+            return true;
+          }}/></details>}
     </>}</section>
     {trip && (session.canManageVoyage || session.canRegister) && <VoyageTimeline key={trip.id} path={path+'/'+trip.id+'/timeline'} revision={version}/>}
     {trip && <CrewNotices key={trip.id} path={path+'/'+trip.id+'/notices'} active={!trip.arrived_at} session={session}/>}
