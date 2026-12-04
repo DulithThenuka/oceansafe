@@ -7,7 +7,7 @@ import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
 export type Hazard = {usgs_event_id?:string|null;closed_at:string|null;closed_by:string|null;outcome:string|null;id:string;source:string;details:string;latitude:number;longitude:number;
-  observed_at:string;decision:'Issued'|'Dismissed'|null;review_note:string|null;
+  observed_at:string;reviewed_at:string|null;decision:'Issued'|'Dismissed'|null;review_note:string|null;
   candidates:{id:string;name:string;fix:string|null;miles:number|null;recent:boolean|null}[];
   deliveries:{id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
 const endpoint='/api/v1/hazards';
@@ -21,7 +21,7 @@ function restoreDraft(draftKey:string){
   return blank;
 }
 const time=(s:string)=>new Date(s).toLocaleString();
-export function Hazards({session,reportId}:{session:Session;reportId?:string}){
+export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?:string;deliveryId?:string}){
   const [rows,setRows]=useState<Hazard[]>([]);
   const [filter,setFilter]=useState<HazardFilter>('All');
   const [search,setSearch]=useState('');
@@ -92,7 +92,7 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
       </select></label>
       {(filter!=='All' || search) && <button type="button" className="secondary" onClick={()=>{setSearch('');setFilter('All');}}>Clear filters</button>}
     </div>}
-    {reportId && <p><a href="#map">Back to marine map</a> · <a href="#hazards">Show all reports</a></p>}
+    {reportId && <p>{deliveryId ? <><a href="#follow-up">Back to warning follow-up</a> · <a href={'#hazards/'+reportId}>Full report</a></> : <a href="#map">Back to marine map</a>} · <a href="#hazards">Show all reports</a></p>}
     {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':rows.length?'No reports match these filters.':(session.canManageVoyage?'No reports from your vessel or incoming warnings yet.':'No reports yet.')}</p>}
     {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
@@ -102,7 +102,8 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
       {session.canRegister && !r.decision && <ReviewWarning report={r} busy={busy}
         review={(decision,note,recipients)=>post('/'+r.id+'/review',{decision,note,recipients},'Review recorded.')}/>}
       {session.canRegister && r.decision==='Issued' && <p>{r.deliveries.filter(d=>d.acknowledged).length} of {r.deliveries.length} vessels acknowledged</p>}
-      {r.deliveries.map(d=><section className="panel" key={d.id}><h3>{d.name}</h3>
+      {deliveryId && !r.deliveries.some(d=>d.id===deliveryId) && <p>This warning delivery is unavailable.</p>}
+      {r.deliveries.filter(d=>!deliveryId || d.id===deliveryId).map(d=><section className="panel" key={d.id}><h3>{d.name}</h3>
         <p>{d.miles.toFixed(1)} NM at issue · {d.acknowledged?'Acknowledged '+time(d.acknowledged):'Awaiting captain acknowledgment'}</p>
         {session.canManageVoyage && !d.acknowledged && <button disabled={busy} onClick={()=>void post('/'+d.id+'/acknowledge',{},'Warning acknowledged.')}>Acknowledge warning</button>}
         {(session.canRegister || session.canManageVoyage) && <><WarningChecklist reportId={d.id} actions={d.actions}
