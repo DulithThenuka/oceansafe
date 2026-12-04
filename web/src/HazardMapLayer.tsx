@@ -60,15 +60,15 @@ export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
     markers.current.get(report.id)?.openPopup();
     map.current?.getContainer().scrollIntoView({block:'center'});
   }
-  return <section className="mapReports" aria-label="Crew-reported hazards">
-    <div className="heading"><h2>Crew-reported hazards</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh reports</button></div>
+  return <section className="mapReports" aria-label="Reported hazards">
+    <div className="heading"><h2>Reported hazards</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh reports</button></div>
     <label>Review status<select value={filter} onChange={e=>setFilter(e.target.value as HazardFilter)}>
       <option value="Current">Awaiting review and issued</option><option value="Pending">Awaiting review</option>
       <option value="Issued">Warning issued</option><option value="Dismissed">Dismissed</option><option value="Closed">Closed</option><option value="All">All reports</option>
     </select></label>
     {error && <p role="alert">{error}</p>}{!reports && !error && <p>Loading reports…</p>}
-    {reports && !visible.length && <p>No crew reports match this filter.</p>}
-    {!!visible.length && <div className="scroll"><table><thead><tr><th>Reporting vessel</th><th>Observation</th><th>Review status</th><th>Location</th></tr></thead>
+    {reports && !visible.length && <p>No reports match this filter.</p>}
+    {!!visible.length && <div className="scroll"><table><thead><tr><th>Report source</th><th>Observation</th><th>Review status</th><th>Location</th></tr></thead>
       <tbody>{visible.map(r=><tr key={r.id}><th scope="row">{r.source}</th><td><a href={reportLink(r.id)}>{r.details}</a><br/>
         <small>{new Date(r.observed_at).toLocaleString()}</small></td><td>{status(r)}</td><td>
         <button className="secondary" onClick={()=>locate(r)}>{r.latitude.toFixed(4)}°, {r.longitude.toFixed(4)}°</button>

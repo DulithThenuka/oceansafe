@@ -10,7 +10,9 @@ type Properties = {name: string; description: string; source: string};
 type Zone = Feature<Polygon, Properties>;
 type Zones = FeatureCollection<Polygon, Properties>;
 
-export function MarineMap() {
+import type {Session} from './main';
+
+export function MarineMap({session}:{session:Session}) {
   const canvas = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const [zones, setZones] = useState<Zones | null>(null);
@@ -70,7 +72,7 @@ export function MarineMap() {
     <h1>Marine map</h1><p>View vessel positions, crew-reported hazards and demonstration zones.</p>
     <div ref={canvas} className="mapCanvas" aria-label="Fleet positions, crew-reported hazards and demonstration zones"/>
     {tilesMissing && <p role="status">Some background tiles are unavailable. The zone boundary and coordinates come from OceanSafe.</p>}
-    <EarthquakeLayer map={map}/>
+    <EarthquakeLayer map={map} session={session}/>
     <HazardMapLayer map={map}/>
     <FleetPositions map={map}/>
     <h2>Demonstration hazard zones</h2>

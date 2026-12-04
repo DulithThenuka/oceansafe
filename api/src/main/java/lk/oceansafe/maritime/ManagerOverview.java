@@ -33,10 +33,10 @@ class ManagerOverview {
             ORDER BY lower(v.vessel_name),v.registration_number
             """);
         var incidents = db.queryForList("""
-            SELECT COALESCE(d.id,h.id) AS id,source.vessel_name AS source,target.vessel_name AS recipient,
+            SELECT COALESCE(d.id,h.id) AS id,COALESCE(source.vessel_name,'USGS earthquake') AS source,target.vessel_name AS recipient,
                    h.latitude,h.longitude,h.observed_at,h.decision,h.closed_at,d.acknowledged_at,
                    (SELECT count(*) FROM warning_actions a WHERE a.warning_id=d.id AND a.completed_at IS NULL) AS open_actions
-            FROM hazard_reports h JOIN vessels source ON source.id=h.source_id
+            FROM hazard_reports h LEFT JOIN vessels source ON source.id=h.source_id
             LEFT JOIN warning_deliveries d ON d.report_id=h.id
             LEFT JOIN vessels target ON target.id=d.recipient_id
             WHERE h.decision IS NOT NULL ORDER BY h.reviewed_at DESC,h.id

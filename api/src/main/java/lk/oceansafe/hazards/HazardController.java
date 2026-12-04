@@ -41,7 +41,7 @@ class HazardController {
         boolean shore = actor.getAuthorities().stream().anyMatch(a ->
             a.getAuthority().equals("ROLE_MARITIME_AUTHORITY"));
         var reports = db.queryForList("""
-            SELECT h.id,s.vessel_name AS source,h.details,h.latitude,h.longitude,h.observed_at,h.received_at,
+            SELECT h.id,COALESCE(s.vessel_name,'USGS earthquake') AS source,h.usgs_event_id,h.details,h.latitude,h.longitude,h.observed_at,h.received_at,
                    h.decision,h.review_note,h.reviewed_by,h.reviewed_at,h.closed_at,h.closed_by,h.outcome,
                    COALESCE((SELECT json_agg(json_build_object('id',c.vessel_id,'name',c.vessel_name,
                        'fix',c.fix_at,'miles',c.miles,'recent',c.recent) ORDER BY c.vessel_name)
@@ -54,7 +54,7 @@ class HazardController {
                            FROM warning_actions w WHERE w.warning_id=d.id),'[]')) ORDER BY v.vessel_name)
                      FROM warning_deliveries d JOIN vessels v ON v.id=d.recipient_id
                      WHERE d.report_id=h.id AND (? OR d.recipient_id=a.vessel_id)), '[]')::text AS deliveries
-            FROM hazard_reports h JOIN vessels s ON s.id=h.source_id
+            FROM hazard_reports h LEFT JOIN vessels s ON s.id=h.source_id
             LEFT JOIN hazard_ship_accounts a ON a.username=?
             WHERE ? OR h.source_id=a.vessel_id OR EXISTS(SELECT 1 FROM warning_deliveries d
                 WHERE d.report_id=h.id AND d.recipient_id=a.vessel_id)

@@ -5,7 +5,10 @@ import {earthquakeFeed,parseEarthquakes} from './earthquakeFeed';
 type Snapshot = ReturnType<typeof parseEarthquakes> & {refreshed:number};
 const local=(time:number)=>new Date(time).toLocaleString();
 
-export function EarthquakeLayer({map}:{map:RefObject<L.Map|null>}) {
+import {sessionPost} from './sessionPost';
+import type {Session} from './main';
+
+export function EarthquakeLayer({map,session}:{map:RefObject<L.Map|null>;session:Session}) {
   const [enabled,setEnabled]=useState(false);
   const [data,setData]=useState<Snapshot|null>(null);
   const [selected,setSelected]=useState('');
@@ -48,6 +51,20 @@ export function EarthquakeLayer({map}:{map:RefObject<L.Map|null>}) {
   },[map,enabled,data,selected]);
 
   const event=data?.events.find(item=>item.id===selected);
+  const [opening,setOpening]=useState(false);
+  const [failure,setFailure]=useState<{id:string;message:string}|null>(null);
+  async function openReview(id:string) {
+    setOpening(true);setFailure(null);
+    try {
+      const res=await sessionPost('/api/v1/hazards/earthquakes',session,{eventId:id});
+      if(res.status===401){location.assign('/login');return;}
+      if(res.status===409)throw new Error('This event has left the current feed. Refresh earthquakes.');
+      if(!res.ok)throw new Error('Could not open the review. Check the connection and try again.');
+      const result:{id:string}=await res.json();
+      location.hash='#hazards/'+encodeURIComponent(result.id);
+    }catch(e){setFailure({id,message:e instanceof Error?e.message:'Could not open review.'});}
+    finally{setOpening(false);}
+  }
   return <section className="mapReports" aria-label="Natural hazards"><h2>Natural hazards</h2>
     <label><span><input type="checkbox" style={{width:'auto'}} checked={enabled}
       onChange={e=>{setEnabled(e.target.checked);setError(false);setSelected('');setData(null);}}/> Show USGS earthquakes</span></label>
@@ -68,7 +85,9 @@ export function EarthquakeLayer({map}:{map:RefObject<L.Map|null>}) {
       </>}
       {event && <article className="zoneInfo"><h3>M{event.magnitude} · {event.place}</h3>
         <p>{local(event.time)} · {event.latitude}°, {event.longitude}°{event.depth!==null && ' · Depth '+event.depth+' km'}</p>
-        <a href={event.source} target="_blank" rel="noopener noreferrer">View USGS event details</a></article>}
+        <a href={event.source} target="_blank" rel="noopener noreferrer">View USGS event details</a>
+        <p><button disabled={opening} onClick={()=>void openReview(event.id)}>{opening?'Opening…':'Create shore review'}</button></p>
+        {failure?.id===event.id && <p role="alert">{failure.message}</p>}</article>}
     </>}
   </section>;
 }

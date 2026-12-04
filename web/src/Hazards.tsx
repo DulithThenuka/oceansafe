@@ -6,7 +6,7 @@ import {WarningThread} from './WarningThread';
 import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
-export type Hazard = {closed_at:string|null;closed_by:string|null;outcome:string|null;id:string;source:string;details:string;latitude:number;longitude:number;
+export type Hazard = {usgs_event_id?:string|null;closed_at:string|null;closed_by:string|null;outcome:string|null;id:string;source:string;details:string;latitude:number;longitude:number;
   observed_at:string;decision:'Issued'|'Dismissed'|null;review_note:string|null;
   candidates:{id:string;name:string;fix:string|null;miles:number|null;recent:boolean|null}[];
   deliveries:{id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
@@ -96,6 +96,8 @@ export function Hazards({session,reportId}:{session:Session;reportId?:string}){
     {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':rows.length?'No reports match these filters.':(session.canManageVoyage?'No reports from your vessel or incoming warnings yet.':'No reports yet.')}</p>}
     {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
+      {r.usgs_event_id && <p><a href={'https://earthquake.usgs.gov/earthquakes/eventpage/'+encodeURIComponent(r.usgs_event_id)}
+        target="_blank" rel="noopener noreferrer">USGS event {r.usgs_event_id}</a></p>}
       {r.review_note && <p>Shore review · {r.review_note}</p>}
       {session.canRegister && !r.decision && <ReviewWarning report={r} busy={busy}
         review={(decision,note,recipients)=>post('/'+r.id+'/review',{decision,note,recipients},'Review recorded.')}/>}
