@@ -1,3 +1,4 @@
+import {NearbyVessels} from './NearbyVessels';
 import {useEffect,useState,type RefObject} from 'react';
 import * as L from 'leaflet';
 import {earthquakeFeed,parseEarthquakes} from './earthquakeFeed';
@@ -86,6 +87,7 @@ export function EarthquakeLayer({map,session}:{map:RefObject<L.Map|null>;session
       {event && <article className="zoneInfo"><h3>M{event.magnitude} · {event.place}</h3>
         <p>{local(event.time)} · {event.latitude}°, {event.longitude}°{event.depth!==null && ' · Depth '+event.depth+' km'}</p>
         <a href={event.source} target="_blank" rel="noopener noreferrer">View USGS event details</a>
+        <NearbyVessels key={event.id+'/'+event.latitude+'/'+event.longitude} latitude={event.latitude} longitude={event.longitude}/>
         <p><button disabled={opening} onClick={()=>void openReview(event.id)}>{opening?'Opening…':'Create shore review'}</button></p>
         {failure?.id===event.id && <p role="alert">{failure.message}</p>}</article>}
     </>}

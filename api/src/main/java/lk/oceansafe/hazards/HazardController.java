@@ -36,6 +36,25 @@ class HazardController {
     record Review(@NotNull @Pattern(regexp="Issued|Dismissed") String decision,
                   @NotBlank @Size(max=500) String note, @Size(max=100) Set<@NotNull UUID> recipients) {}
 
+    @GetMapping("/nearby")
+    List<Map<String,Object>> nearby(@RequestParam double latitude,@RequestParam double longitude) {
+        if(!Double.isFinite(latitude) || Math.abs(latitude)>90 ||
+           !Double.isFinite(longitude) || Math.abs(longitude)>180)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return db.queryForList("""
+            SELECT v.id,v.vessel_name,v.registration_number,c.observed_at,
+                   ST_Distance(ST_SetSRID(ST_MakePoint(?,?),4326)::geography,
+                               ST_SetSRID(ST_MakePoint(c.longitude::float8,c.latitude::float8),4326)::geography)/1852 AS miles,
+                   c.observed_at BETWEEN now()-interval '6 hours' AND now() AS recent,
+                   EXISTS(SELECT 1 FROM hazard_ship_accounts a WHERE a.vessel_id=v.id
+                     AND ((a.username='captain' AND ?) OR (a.username='captain2' AND ?))) AS receiving
+            FROM vessels v LEFT JOIN LATERAL (
+                SELECT latitude,longitude,observed_at FROM vessel_checkins WHERE vessel_id=v.id
+                ORDER BY observed_at DESC,received_at DESC,id LIMIT 1
+            ) c ON true ORDER BY miles NULLS LAST,v.vessel_name,v.id
+            """,longitude,latitude,firstEnabled,secondEnabled);
+    }
+
     @GetMapping
     List<Map<String,Object>> list(Authentication actor) throws JsonProcessingException {
         boolean shore = actor.getAuthorities().stream().anyMatch(a ->
