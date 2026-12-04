@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {HazardMapLayer} from './HazardMapLayer';
+import {EarthquakeLayer} from './EarthquakeLayer';
 import {FleetPositions} from './FleetPositions';
 import * as L from 'leaflet';
 import type {Feature, FeatureCollection, Polygon} from 'geojson';
@@ -69,6 +70,7 @@ export function MarineMap() {
     <h1>Marine map</h1><p>View vessel positions, crew-reported hazards and demonstration zones.</p>
     <div ref={canvas} className="mapCanvas" aria-label="Fleet positions, crew-reported hazards and demonstration zones"/>
     {tilesMissing && <p role="status">Some background tiles are unavailable. The zone boundary and coordinates come from OceanSafe.</p>}
+    <EarthquakeLayer map={map}/>
     <HazardMapLayer map={map}/>
     <FleetPositions map={map}/>
     <h2>Demonstration hazard zones</h2>
