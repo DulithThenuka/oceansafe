@@ -1,3 +1,4 @@
+import {CheckinSchedule} from './CheckinSchedule';
 import {DepartureCheck} from './DepartureCheck';
 import {VoyageTimeline} from './VoyageTimeline';
 import {ArrivalSummary} from './ArrivalSummary';
@@ -99,6 +100,8 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
           }}/></details>}
     </>}</section>
     {trip && (session.canManageVoyage || session.canRegister) && <VoyageTimeline key={trip.id} path={path+'/'+trip.id+'/timeline'} revision={version}/>}
+    {trip && !trip.arrived_at && (session.canManageVoyage || session.canRegister) &&
+      <CheckinSchedule key={trip.id} path={path+'/'+trip.id+'/checkin-schedule'} session={session}/>}
     {trip && <CrewNotices key={trip.id} path={path+'/'+trip.id+'/notices'} active={!trip.arrived_at} session={session}/>}
     {trip && (session.canManageVoyage || session.canRegister) && <VoyageAssistance key={trip.id} initialRequest={trip.id===initialTrip ? initialRequest : undefined}
       path={path+'/'+trip.id+'/assistance'} active={!trip.arrived_at} session={session}/>}

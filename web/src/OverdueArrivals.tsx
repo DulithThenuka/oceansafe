@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react';
+import {MissedCheckins} from './CheckinSchedule';
 import {request} from './api';
 
 type Arrival = {
@@ -41,5 +42,5 @@ export function OverdueArrivals() {
         <p>{row.last_checkin?'Last voyage check-in · '+new Date(row.last_checkin).toLocaleString():'No check-in recorded for this voyage.'}</p>
         <a href={`#voyage/${row.vessel_id}/trip/${row.id}`}>Open voyage log</a>
       </article>)}
-    </section></>;
+    </section><MissedCheckins/></>;
 }

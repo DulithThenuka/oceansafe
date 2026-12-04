@@ -45,7 +45,11 @@ class FleetSecurity {
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         String notices = "/api/v1/maritime/vessels/*/voyages/*/notices";
         String assistance = "/api/v1/maritime/vessels/*/voyages/*/assistance";
+        String schedule = "/api/v1/maritime/vessels/*/voyages/*/checkin-schedule";
         return http.authorizeHttpRequests(auth -> auth
+            .requestMatchers(HttpMethod.GET, schedule).hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.POST, schedule).hasRole("SHIP_CAPTAIN")
+            .requestMatchers(HttpMethod.GET, "/api/v1/maritime/missed-checkins").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/captain/tasks").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/overdue-arrivals", "/api/v1/maritime/supplies", "/api/v1/maritime/assistance").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, notices).hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN","SHIP_CREW")
