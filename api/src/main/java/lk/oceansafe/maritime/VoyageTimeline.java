@@ -25,15 +25,24 @@ class VoyageTimeline {
         access.requireAccess(vesselId, actor);
         return new FleetController.Result<>(true, db.queryForList("""
             WITH trip AS (SELECT * FROM voyages WHERE vessel_id=? AND id=?),
-            assistance AS (
+            followups AS (
+                SELECT r.* FROM position_requests r JOIN trip ON trip.id=r.voyage_id
+            ), assistance AS (
                 SELECT a.* FROM voyage_assistance a JOIN trip ON trip.id=a.voyage_id
             ), events(event_time, step, source_id, title, actor, detail) AS (
                 SELECT departed_at, 1, CAST(id AS text), 'Departed', started_by,
                        origin || ' → ' || destination FROM trip
                 UNION ALL
-                SELECT c.observed_at, 2, CAST(c.id AS text), 'Position check-in', c.recorded_by,
-                       c.latitude || '°, ' || c.longitude || '° · ' || c.log_entry
+                SELECT c.observed_at, 2, CAST(c.id AS text),
+                       CASE WHEN f.id IS NULL THEN 'Position check-in' ELSE 'Responded to shore request' END,
+                       c.recorded_by, c.latitude || '°, ' || c.longitude || '° · ' || c.log_entry ||
+                       CASE WHEN f.id IS NULL THEN '' ELSE ' · Shore wait: ' ||
+                           CAST(date_trunc('second', c.received_at - f.requested_at) AS text) END
                 FROM vessel_checkins c JOIN trip ON trip.id=c.voyage_id
+                LEFT JOIN followups f ON f.response_id=c.id
+                UNION ALL
+                SELECT requested_at, 2, CAST(id AS text), 'Position update requested', requested_by,
+                       'Shore requested a fresh position after a missed check-in.' FROM followups
                 UNION ALL
                 SELECT r.revised_at, 3, CAST(r.version AS text), 'ETA revised', r.revised_by,
                        CAST(r.previous_eta AS text) || ' → ' || CAST(r.revised_eta AS text) || ' · ' || r.reason
@@ -51,7 +60,9 @@ class VoyageTimeline {
                 SELECT confirmed_at, 7, CAST(id AS text), 'Receipt confirmed', confirmed_by,
                        category || ' · ' || details FROM assistance WHERE confirmed_at IS NOT NULL
                 UNION ALL
-                SELECT arrived_at, 8, CAST(id AS text), 'Arrived', closed_by, destination
+                SELECT arrived_at, 8, CAST(id AS text), 'Arrived', closed_by, destination ||
+                       CASE WHEN EXISTS(SELECT 1 FROM followups WHERE response_id IS NULL)
+                            THEN ' · Voyage ended before a response.' ELSE '' END
                 FROM trip WHERE arrived_at IS NOT NULL
             )
             SELECT event_time, title, actor, detail FROM events ORDER BY event_time, step, source_id
