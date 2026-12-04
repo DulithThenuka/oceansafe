@@ -1,3 +1,4 @@
+import {ArrivalSummary} from './ArrivalSummary';
 import {CrewNotices} from './CrewNotices';
 import {sessionPost} from './sessionPost';
 import {useEffect,useRef,useState} from 'react';
@@ -54,8 +55,9 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
       <label>Voyage history<select value={selectedId} onChange={e=>select(e.target.value)}>
         {trips.map(t=><option key={t.id} value={t.id}>{t.origin} → {t.destination} · {local(t.departed_at)} · {t.arrived_at?'Arrived':'At sea'}</option>)}
         <option value="legacy">Check-ins outside recorded voyages</option></select></label>
-      {trip && <article><h3>{trip.origin} → {trip.destination}</h3><p>Departed {local(trip.departed_at)} · ETA {local(trip.expected_at)}</p>
-        <p>{trip.arrived_at?'Arrived '+local(trip.arrived_at):'At sea'}</p>
+      {trip && <article><h3>{trip.origin} → {trip.destination}</h3><p>Departed {local(trip.departed_at)}{!trip.arrived_at && ' · ETA '+local(trip.expected_at)}</p>
+        {trip.arrived_at ? <ArrivalSummary departed={trip.departed_at} arrived={trip.arrived_at}
+          eta={trip.expected_at} revisions={trip.eta_revisions}/> : <p>At sea</p>}
         <p>Departure supplies · {trip.opening_food} food portions · {trip.opening_medicine}</p>
         {trip.eta_revisions.length>0 && <details><summary>ETA revisions ({trip.eta_revisions.length})</summary>
           <ul>{trip.eta_revisions.map(r=><li key={r.version}>{local(r.previous_eta)} → {local(r.revised_eta)}
