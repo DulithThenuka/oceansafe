@@ -101,9 +101,13 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
         <div className="heading"><h2>Captain’s log</h2>
           {(session.canManageVoyage || session.canRegister) && <button type="button" className="secondary"
             onClick={()=>downloadVoyageLog(vessel,voyageId,rows)}>Download check-ins (CSV)</button>}
-        </div>{rows.map(({entry,receivedAt,recordedBy})=><article className="logRecord" key={entry.id}>
+        </div>{rows.map(({entry,receivedAt,recordedBy,signedCrewCount})=><article className="logRecord" key={entry.id}>
           <h3>{stamp(entry.observedAt)}</h3><p>{entry.logEntry}</p>
           <p>{entry.peopleOnBoard} people aboard · {entry.foodPortions} food portions remaining</p>
+          <p>{signedCrewCount} crew signed aboard at observation · {signedCrewCount===entry.peopleOnBoard
+            ? 'Counts match' : entry.peopleOnBoard>signedCrewCount
+              ? (entry.peopleOnBoard-signedCrewCount)+' more people reported than signed crew'
+              : (signedCrewCount-entry.peopleOnBoard)+' more signed crew than people reported'}</p>
           <p>Medical supplies · {entry.medicalStores}</p>
           <small>{entry.latitude}°, {entry.longitude}° · Recorded by {recordedBy} · Received {stamp(receivedAt)}</small>
         </article>)}</>}

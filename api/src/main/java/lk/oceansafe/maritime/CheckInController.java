@@ -25,19 +25,23 @@ class CheckInController {
         @NotNull @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
         @NotNull @PositiveOrZero Integer peopleOnBoard, @NotNull @PositiveOrZero Integer foodPortions,
         @NotBlank @Size(max=500) String medicalStores, @NotBlank @Size(max=1500) String logEntry) {}
-    record Logged(Entry entry, Instant receivedAt, String recordedBy, UUID voyageId) {}
+    record Logged(Entry entry, Instant receivedAt, String recordedBy, UUID voyageId, long signedCrewCount) {}
 
     @GetMapping
     FleetController.Result<List<Logged>> history(@PathVariable UUID vesselId, Authentication actor) {
         access.requireAccess(vesselId, actor);
         var rows = db.query("""
-            SELECT * FROM vessel_checkins WHERE vessel_id=?
+            SELECT c.*, (SELECT count(*) FROM crew_assignments a
+                WHERE a.vessel_id=c.vessel_id AND a.signed_on_at<=c.observed_at
+                  AND (a.signed_off_at IS NULL OR a.signed_off_at>c.observed_at)) AS signed_crew_count
+            FROM vessel_checkins c WHERE c.vessel_id=?
             ORDER BY observed_at DESC, received_at DESC, id
             """, (r, n) -> new Logged(new Entry(r.getObject("id", UUID.class),
                 r.getTimestamp("observed_at").toInstant(), r.getBigDecimal("latitude"),
                 r.getBigDecimal("longitude"), r.getInt("people_on_board"), r.getInt("food_portions"),
                 r.getString("medical_stores"), r.getString("log_entry")),
-                r.getTimestamp("received_at").toInstant(), r.getString("recorded_by"),r.getObject("voyage_id",UUID.class)), vesselId);
+                r.getTimestamp("received_at").toInstant(), r.getString("recorded_by"),r.getObject("voyage_id",UUID.class),
+                r.getLong("signed_crew_count")), vesselId);
         return new FleetController.Result<>(true, rows);
     }
 
