@@ -1,6 +1,14 @@
 import type {Session} from './main';
 
 export async function sessionPost(url:string, session:Session, body:unknown) {
+  const response = await postWithSession(url,session,body);
+  if (response.ok && /^\/api\/v1\/maritime\/vessels\/[^/]+\/(?:checkins|voyages)(?:[/?]|$)/.test(url)) {
+    window.dispatchEvent(new Event('voyage-updated'));
+  }
+  return response;
+}
+
+async function postWithSession(url:string, session:Session, body:unknown) {
   const options = (account:Session):RequestInit => ({
     method:'POST',
     headers:{'Content-Type':'application/json',[account.csrfHeader]:account.csrfToken},

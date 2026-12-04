@@ -46,11 +46,12 @@ class FleetSecurity {
         String notices = "/api/v1/maritime/vessels/*/voyages/*/notices";
         String assistance = "/api/v1/maritime/vessels/*/voyages/*/assistance";
         return http.authorizeHttpRequests(auth -> auth
+            .requestMatchers(HttpMethod.GET, "/api/v1/maritime/captain/tasks").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/overdue-arrivals", "/api/v1/maritime/supplies", "/api/v1/maritime/assistance").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, notices).hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN","SHIP_CREW")
             .requestMatchers(HttpMethod.POST, notices+"/*/acknowledge").hasRole("SHIP_CREW")
             .requestMatchers(HttpMethod.POST, notices).hasRole("SHIP_CAPTAIN")
-            .requestMatchers(HttpMethod.GET, assistance).hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
+            .requestMatchers(HttpMethod.GET, assistance, "/api/v1/maritime/vessels/*/voyages/*/timeline").hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance, assistance+"/*/confirm").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance+"/*/accept",assistance+"/*/deliver").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/session").authenticated()

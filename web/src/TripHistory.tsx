@@ -1,3 +1,4 @@
+import {VoyageTimeline} from './VoyageTimeline';
 import {ArrivalSummary} from './ArrivalSummary';
 import {CrewNotices} from './CrewNotices';
 import {sessionPost} from './sessionPost';
@@ -13,7 +14,7 @@ type Trip={id:string;origin:string;destination:string;departed_at:string;expecte
 type Crew={id:string;full_name:string;department:string;duty:string;signed_on_at:string;signed_off_at:string|null};
 const local=(value:string)=>new Date(value).toLocaleString();
 
-export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:Session;initialTrip?:string}){
+export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:Vessel;session:Session;initialTrip?:string;initialRequest?:string}){
   const path='vessels/'+vessel.id+'/voyages';
   const [trips,setTrips]=useState<Trip[]|null>(null);
   const [choice,select]=useState(initialTrip || '');
@@ -110,8 +111,9 @@ export function TripHistory({vessel,session,initialTrip}:{vessel:Vessel;session:
           {message && <p role="status">{message}</p>}
         </form></details>}
     </>}</section>
+    {trip && (session.canManageVoyage || session.canRegister) && <VoyageTimeline key={trip.id} path={path+'/'+trip.id+'/timeline'} revision={version}/>}
     {trip && <CrewNotices key={trip.id} path={path+'/'+trip.id+'/notices'} active={!trip.arrived_at} session={session}/>}
-    {trip && (session.canManageVoyage || session.canRegister) && <VoyageAssistance key={trip.id}
+    {trip && (session.canManageVoyage || session.canRegister) && <VoyageAssistance key={trip.id} initialRequest={trip.id===initialTrip ? initialRequest : undefined}
       path={path+'/'+trip.id+'/assistance'} active={!trip.arrived_at} session={session}/>}
     {trips && <VesselLog key={selectedId} vessel={vessel} session={session} voyageId={trip?.id}
       writable={trip ? !trip.arrived_at : !active} />}
