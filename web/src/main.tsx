@@ -10,6 +10,7 @@ import {CrewRoster} from './CrewRoster';
 import {Hazards} from './Hazards';
 import {OverdueArrivals} from './OverdueArrivals';
 import {FleetSupplies} from './FleetSupplies';
+import {CaptainInbox} from './CaptainInbox';
 import {WarningFollowUp} from './WarningFollowUp';
 import {AssistanceInbox} from './AssistanceInbox';
 import {VoyageLog} from './VoyageLog';
@@ -84,7 +85,8 @@ function Fleet() {
   }
   const hazardPage = page === '#hazards' || page.startsWith('#hazards/');
   const ship = session?.shipboard;
-  const voyagePage = page.startsWith('#voyage') || (ship && !hazardPage && page !== '#crew');
+  const inboxPage = session?.canManageVoyage && ['', '#', '#tasks'].includes(page);
+  const voyagePage = page.startsWith('#voyage') || (ship && !inboxPage && !hazardPage && page !== '#crew');
   const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
     (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
   const metrics = [
@@ -98,6 +100,7 @@ function Fleet() {
       {session && <nav className="viewNav" aria-label="Workspace">
         {!ship && <><a href="#fleet" aria-current={page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
+        {session.canManageVoyage && <a href="#tasks" aria-current={inboxPage ? 'page' : undefined}>Action inbox</a>}
         <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
         <a href="#crew" aria-current={page === '#crew' ? 'page' : undefined}>Crew roster</a>
         {session.canRegister && <a href="#overdue" aria-current={page==='#overdue'?'page':undefined}>Overdue arrivals</a>}
@@ -106,10 +109,10 @@ function Fleet() {
         {session.canRegister && <a href="#follow-up" aria-current={page==='#follow-up'?'page':undefined}>Warning follow-up</a>}
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </nav>}
-      {session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={session.canRegister && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
+      {inboxPage ? <CaptainInbox/> : session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={(session.canRegister || session.canManageVoyage) && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
         <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
         voyagePage ? (ready && session ?
-        <VoyageLog key={page} vessels={vessels} session={session} initialId={ship ? vessels[0]?.id : page.split('/')[1]} initialTrip={page.split('/')[2]==='trip' ? page.split('/')[3] : undefined} returnReport={page.split('/')[2]==='trip' ? undefined : page.split('/')[2]}/> :
+        <VoyageLog key={page} vessels={vessels} session={session} initialId={ship ? vessels[0]?.id : page.split('/')[1]} initialRequest={page.split('/')[4]==='request' ? page.split('/')[5] : undefined} initialTrip={page.split('/')[2]==='trip' ? page.split('/')[3] : undefined} returnReport={page.split('/')[2]==='trip' ? undefined : page.split('/')[2]}/> :
         <p>{loadError || 'Loading fleet…'}</p>) : page === '#map' && session?.canRegister ? <MarineMap session={session}/> : <>
       <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
         {session?.canRegister && <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>}

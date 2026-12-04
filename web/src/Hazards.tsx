@@ -92,7 +92,7 @@ export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?
       </select></label>
       {(filter!=='All' || search) && <button type="button" className="secondary" onClick={()=>{setSearch('');setFilter('All');}}>Clear filters</button>}
     </div>}
-    {reportId && <p>{deliveryId ? <><a href="#follow-up">Back to warning follow-up</a> · <a href={'#hazards/'+reportId}>Full report</a></> : <a href="#map">Back to marine map</a>} · <a href="#hazards">Show all reports</a></p>}
+    {reportId && <p>{deliveryId ? <>{session.canManageVoyage ? <a href="#tasks">Back to action inbox</a> : <a href="#follow-up">Back to warning follow-up</a>} · <a href={'#hazards/'+reportId}>Full report</a></> : <a href="#map">Back to marine map</a>} · <a href="#hazards">Show all reports</a></p>}
     {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':rows.length?'No reports match these filters.':(session.canManageVoyage?'No reports from your vessel or incoming warnings yet.':'No reports yet.')}</p>}
     {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
       <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>

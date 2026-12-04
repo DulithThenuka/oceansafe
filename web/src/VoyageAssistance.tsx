@@ -8,7 +8,7 @@ type Item={id:string;category:string;details:string;requested_by:string;requeste
   delivery_note:string|null;confirmed_by:string|null;confirmed_at:string|null};
 const when=(s:string)=>new Date(s).toLocaleString();
 
-export function VoyageAssistance({path,active,session}:{path:string;active:boolean;session:Session}){
+export function VoyageAssistance({path,active,session,initialRequest}:{path:string;active:boolean;session:Session;initialRequest?:string}){
   const [items,setItems]=useState<Item[]|null>(null);
   const [version,refresh]=useState(0);
   const [busy,setBusy]=useState(false);
@@ -23,6 +23,14 @@ export function VoyageAssistance({path,active,session}:{path:string;active:boole
     const timer=setTimeout(()=>refresh(v=>v+1),30000);
     return ()=>{abort.abort();clearTimeout(timer);};
   },[path,version]);
+  const target = useRef<HTMLElement>(null);
+  const focused = useRef<string>();
+  useEffect(()=>{
+    if(initialRequest && focused.current!==initialRequest && target.current){
+      target.current.focus();
+      focused.current=initialRequest;
+    }
+  },[initialRequest,items]);
   async function post(suffix:string,payload:unknown,message:string){
     setBusy(true);setNotice('');
     try{
@@ -48,7 +56,7 @@ export function VoyageAssistance({path,active,session}:{path:string;active:boole
       <button>Send request to shore</button></fieldset></form>}
     <p role="status">{notice}</p>{error && <p role="alert">{error}</p>}
     {items===null ? (!error && <p>Loading requests…</p>) : !items.length ? <p>No assistance requests for this voyage.</p> :
-      items.map(item=><article className="logRecord" key={item.id}><h3>{item.category} · {item.confirmed_at?'Receipt confirmed':item.delivered_at?'Awaiting receipt confirmation':item.accepted_at?'Accepted by shore':'Awaiting shore acceptance'}</h3>
+      items.map(item=><article className="logRecord" key={item.id} ref={item.id===initialRequest ? target : undefined} tabIndex={item.id===initialRequest ? -1 : undefined}><h3>{item.category} · {item.confirmed_at?'Receipt confirmed':item.delivered_at?'Awaiting receipt confirmation':item.accepted_at?'Accepted by shore':'Awaiting shore acceptance'}</h3>
         <p>{item.details}</p><p>Requested by {item.requested_by} · {when(item.requested_at)}</p>
         {item.accepted_at && <p>Accepted by {item.accepted_by} · {when(item.accepted_at)}</p>}
         {item.delivered_at && <p>Delivery recorded by {item.delivered_by} · {when(item.delivered_at)} · {item.delivery_note}</p>}
