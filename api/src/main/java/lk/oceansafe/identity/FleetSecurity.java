@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 class FleetSecurity {
     @Bean
     UserDetailsService localAccounts(@Value("${fleet.officer.password}") String officerPassword,
+                                    @Value("${fleet.second.officer.password:}") String watchPassword,
                                     @Value("${fleet.viewer.password}") String viewerPassword,
                                     @Value("${ship.crew.password:}") String crewPassword,
                                     @Value("${ship.reef.crew.password:}") String reefCrewPassword,
@@ -30,6 +31,8 @@ class FleetSecurity {
         var viewer = User.withUsername("viewer").password(encoder.encode(viewerPassword))
             .roles("FLEET_MANAGER").build();
         var accounts = new InMemoryUserDetailsManager(officer, viewer);
+        if (!watchPassword.isBlank()) accounts.createUser(User.withUsername("officer2")
+            .password(encoder.encode(watchPassword)).roles("MARITIME_AUTHORITY").build());
         if (!crewPassword.isBlank()) accounts.createUser(User.withUsername("crew")
             .password(encoder.encode(crewPassword)).roles("SHIP_CREW").build());
         if (!reefCrewPassword.isBlank()) accounts.createUser(User.withUsername("reefcrew")
@@ -99,6 +102,8 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/positions",
                 "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.GET,"/api/v1/watch").hasAnyRole("MARITIME_AUTHORITY","FLEET_MANAGER")
+            .requestMatchers(HttpMethod.POST,"/api/v1/watch","/api/v1/watch/*/accept").hasRole("MARITIME_AUTHORITY")
             .requestMatchers("/api/**").denyAll()
             .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(

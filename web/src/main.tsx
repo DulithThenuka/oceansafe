@@ -10,6 +10,7 @@ import {FoodForecast} from './FoodForecast';
 import {ReportOutbox,startSync} from './ReportOutbox';
 import {forget,identify,prepare,remembered,sync,watchAccount,type Profile} from './outbox';
 import {FoodStock} from './FoodStock';
+import {WatchBoard} from './WatchBoard';
 import {DispatchBoard} from './DispatchBoard';
 import {ManagerOverview} from './ManagerOverview';
 import {CrewRoster} from './CrewRoster';
@@ -130,6 +131,9 @@ function Fleet() {
   const stockBoard=session && (forecastPage?<FoodForecast session={session}/>:medicalPage?<MedicalStock session={session}/>:<FoodStock session={session}/>);
   const dispatchPage=page==='#dispatch' || page.startsWith('#dispatch/');
   const dispatchBoard=session && <DispatchBoard session={session} requestId={page.split('/')[1]}/>;
+  const watchPage=page==='#watch';
+  const watchLink=<a href="#watch" aria-current={watchPage?'page':undefined}>Watch handover</a>;
+  const watchBoard=session && <WatchBoard session={session}/>;
   const dispatchLink=<a href="#dispatch" aria-current={dispatchPage?'page':undefined}>Assistance dispatch</a>;
   const incidentPage=page==='#incidents' || page.startsWith('#incidents/');
   const incidentBoard=session && <FleetIncidentBoard session={session} reportId={page.split('/')[1]}/>;
@@ -146,16 +150,17 @@ function Fleet() {
   return <>
     <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" onSubmit={()=>forget()} action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
     <main>{session?.fleetManager ? <><nav className="viewNav" aria-label="Workspace">
-      <a href="#fleet" aria-current={!stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
-      <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>{dispatchLink}{stockLink}</nav>
-      {stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:<ManagerOverview/>}</> : <>
+      <a href="#fleet" aria-current={!watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
+      <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>{dispatchLink}{stockLink}{watchLink}</nav>
+      {watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:<ManagerOverview/>}</> : <>
       {session && <nav className="viewNav" aria-label="Workspace">
-        {!ship && <><a href="#fleet" aria-current={!stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
+        {!ship && <><a href="#fleet" aria-current={!watchPage && !stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
         {session.canManageVoyage && <a href="#tasks" aria-current={inboxPage ? 'page' : undefined}>Action inbox</a>}
         {session.shipboard && <a href="#outbox" aria-current={outboxPage?'page':undefined}>Report outbox</a>}
         <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
         <a href="#crew" aria-current={page === '#crew' ? 'page' : undefined}>Crew roster</a>
+        {session.canRegister && watchLink}
         {session.canRegister && <a href="#overdue" aria-current={page==='#overdue'?'page':undefined}>Overdue arrivals</a>}
         {session.canRegister && <a href="#supplies" aria-current={page==='#supplies'?'page':undefined}>Fleet supplies</a>}
         {session.canRegister && <a href="#assistance" aria-current={page==='#assistance'?'page':undefined}>Assistance inbox</a>}
@@ -164,7 +169,7 @@ function Fleet() {
         {(session.canManageVoyage || session.canRegister) && <>{dispatchLink}{stockLink}</>}
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </nav>}
-      {outboxPage ? <>{outboxError && <p role="alert">{outboxError}</p>}{profile && profile.username===session?.username?
+      {watchPage && session?.canRegister ? watchBoard : outboxPage ? <>{outboxError && <p role="alert">{outboxError}</p>}{profile && profile.username===session?.username?
         <ReportOutbox profile={profile}/>:<p>Preparing this account’s Outbox…</p>}</> : stockPage && (session?.canRegister || session?.canManageVoyage) ? stockBoard : dispatchPage && (session?.canRegister || session?.canManageVoyage) ? dispatchBoard : incidentPage && (session?.canRegister || session?.canManageVoyage) ? incidentBoard : inboxPage ? <CaptainInbox/> : session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals session={session}/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={(session.canRegister || session.canManageVoyage) && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
         <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
         voyagePage ? (ready && session ?
