@@ -14,6 +14,23 @@ class ManagerOverview {
     record Overview(List<Map<String,Object>> vessels, List<Map<String,Object>> incidents,
                     List<Map<String,Object>> activeVoyages) {}
 
+    @GetMapping("/api/v1/manager/completed-voyages")
+    List<Map<String,Object>> completed() {
+        return db.queryForList("""
+            SELECT t.id,t.vessel_id,v.vessel_name,v.registration_number,t.origin,t.destination,
+                   t.departed_at,t.arrived_at,t.expected_at,stats.requests,stats.answered,stats.wait_seconds
+            FROM voyages t JOIN vessels v ON v.id=t.vessel_id
+            CROSS JOIN LATERAL (
+                SELECT count(*) AS requests,count(c.id) AS answered,
+                       coalesce(sum(extract(epoch FROM (c.received_at-r.requested_at))),0) AS wait_seconds
+                FROM position_requests r LEFT JOIN vessel_checkins c
+                  ON c.id=r.response_id AND c.voyage_id=t.id AND c.received_at<=t.arrived_at
+                WHERE r.voyage_id=t.id AND r.requested_at<=t.arrived_at
+            ) stats
+            WHERE t.arrived_at IS NOT NULL ORDER BY t.arrived_at DESC,t.id
+            """);
+    }
+
     @GetMapping("/api/v1/manager/overview")
     Overview overview() {
         var vessels = db.queryForList("""

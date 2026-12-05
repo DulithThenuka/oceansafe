@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {CompletedVoyages} from './CompletedVoyages';
+import {CompletedVoyages,type HistoryFilter} from './CompletedVoyages';
 import {ManagerVoyageDetail} from './ManagerVoyageDetail';
 import * as L from 'leaflet';
 
@@ -62,6 +62,7 @@ function Positions({summary}:{summary:Summary}){
 
 export function ManagerOverview(){
   const [completed,setCompleted]=useState(false);
+  const [historyFilter,setHistoryFilter]=useState<HistoryFilter>({from:'',to:'',group:'all'});
   const [historyVessel,setHistoryVessel]=useState('');
   const [selected,setSelected]=useState<string|null>(null);
   const [pendingOnly,setPendingOnly]=useState(false);
@@ -92,7 +93,7 @@ export function ManagerOverview(){
     {data && <><label>Voyage list<select value={completed?'completed':'active'} onChange={e=>setCompleted(e.target.value==='completed')}>
       <option value="active">Active voyages</option><option value="completed">Completed voyages</option>
     </select></label>
-    {completed ? <CompletedVoyages revision={version} vessel={historyVessel} choose={setHistoryVessel} open={setSelected}/> : <ActiveVoyages voyages={data.activeVoyages} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} open={setSelected}/>}<Positions summary={data}/><p>Teal marks last reported vessel positions. Red marks issued warnings.</p>
+    {completed ? <CompletedVoyages revision={version} vessel={historyVessel} choose={id=>{setHistoryVessel(id);setHistoryFilter({...historyFilter,group:'all'});}} filter={historyFilter} change={setHistoryFilter} open={setSelected}/> : <ActiveVoyages voyages={data.activeVoyages} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} open={setSelected}/>}<Positions summary={data}/><p>Teal marks last reported vessel positions. Red marks issued warnings.</p>
       {!data.vessels.length ? <p>No registered vessels.</p> : <div className="scroll"><table><thead><tr>
         {['Vessel','Latest voyage','Last position','Crew','Supplies'].map(s=><th key={s}>{s}</th>)}
       </tr></thead><tbody>{data.vessels.map(v=><tr key={v.registration_number}>
