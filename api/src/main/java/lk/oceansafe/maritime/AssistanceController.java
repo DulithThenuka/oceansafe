@@ -17,7 +17,7 @@ class AssistanceController {
     private final VesselAccess access;
     AssistanceController(JdbcTemplate db, VesselAccess access) { this.db=db; this.access=access; }
     record Submission(@NotNull UUID id, @NotNull @Pattern(regexp="Food|Medical supplies|Repairs|Other support") String category,
-                      @NotBlank @Size(max=1000) String details,@Positive Integer portions) {}
+                      @NotBlank @Size(max=1000) String details,@Positive Integer portions,@Positive Integer bandageBoxes) {}
     record Delivery(@NotBlank @Size(max=500) String note) {}
 
     @GetMapping
@@ -37,16 +37,17 @@ class AssistanceController {
         access.requireAccess(vesselId,actor);
         access.lockVessel(vesselId);
         if(s.portions()!=null && !"Food".equals(s.category()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if(s.bandageBoxes()!=null && !"Medical supplies".equals(s.category()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         String details=s.details().strip();
         int changed=db.update("""
-            INSERT INTO voyage_assistance(id,voyage_id,category,details,requested_by,requested_portions)
-            SELECT ?,id,?,?,?,? FROM voyages WHERE vessel_id=? AND id=? AND arrived_at IS NULL
+            INSERT INTO voyage_assistance(id,voyage_id,category,details,requested_by,requested_portions,bandage_boxes)
+            SELECT ?,id,?,?,?,?,? FROM voyages WHERE vessel_id=? AND id=? AND arrived_at IS NULL
             ON CONFLICT(id) DO NOTHING
-            """,s.id(),s.category(),details,actor.getName(),s.portions(),vesselId,tripId);
+            """,s.id(),s.category(),details,actor.getName(),s.portions(),s.bandageBoxes(),vesselId,tripId);
         if(changed==0 && !Boolean.TRUE.equals(db.queryForObject("""
             SELECT EXISTS(SELECT 1 FROM voyage_assistance a JOIN voyages v ON v.id=a.voyage_id
-                WHERE a.id=? AND v.id=? AND v.vessel_id=? AND a.category=? AND a.details=? AND a.requested_by=? AND a.requested_portions IS NOT DISTINCT FROM ?)
-            """,Boolean.class,s.id(),tripId,vesselId,s.category(),details,actor.getName(),s.portions()))) conflict();
+                WHERE a.id=? AND v.id=? AND v.vessel_id=? AND a.category=? AND a.details=? AND a.requested_by=? AND a.requested_portions IS NOT DISTINCT FROM ? AND a.bandage_boxes IS NOT DISTINCT FROM ?)
+            """,Boolean.class,s.id(),tripId,vesselId,s.category(),details,actor.getName(),s.portions(),s.bandageBoxes()))) conflict();
     }
 
     @PostMapping("/{id}/accept")
@@ -71,7 +72,7 @@ class AssistanceController {
             UPDATE voyage_assistance a SET delivered_by=?,delivery_note=?,delivered_at=COALESCE(delivered_at,now())
             FROM voyages v WHERE a.id=? AND a.voyage_id=v.id AND v.id=? AND v.vessel_id=?
               AND NOT EXISTS(SELECT 1 FROM assistance_dispatch d WHERE d.request_id=a.id AND d.state<>'Declined')
-              AND accepted_by=? AND (delivered_at IS NULL OR delivery_note=?)
+              AND a.bandage_boxes IS NULL AND accepted_by=? AND (delivered_at IS NULL OR delivery_note=?)
             """,actor.getName(),note,id,tripId,vesselId,actor.getName(),note);
         if(changed==0) conflict();
     }

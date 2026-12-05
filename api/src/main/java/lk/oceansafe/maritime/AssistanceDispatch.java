@@ -23,7 +23,7 @@ class AssistanceDispatch {
         this.db=db;reef=!first.isBlank();tide=!second.isBlank();
     }
     record Assignment(@NotNull UUID support,@NotBlank @Size(max=500) String supplies,
-                      @NotNull @Future Instant eta,@Min(0) int previousAttempt,@Positive Integer portions){}
+                      @NotNull @Future Instant eta,@Min(0) int previousAttempt,@Positive Integer portions,UUID batchId){}
     record Action(@NotNull @Pattern(regexp="accept|decline|eta|handover") String action,
                   @Min(0) int version,@Size(max=500) String note,Instant eta){}
     private List<Map<String,Object>> supports(){
@@ -39,7 +39,7 @@ class AssistanceDispatch {
         boolean shore=VesselAccess.isShore(actor);
         boolean fleet=shore || actor.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_FLEET_MANAGER"));
         var rows=db.queryForList("""
-            SELECT a.id AS request_id,t.id AS voyage_id,t.vessel_id,v.vessel_name,a.category,a.details,a.requested_portions,d.food_portions,
+            SELECT a.id AS request_id,t.id AS voyage_id,t.vessel_id,v.vessel_name,a.category,a.details,a.requested_portions,d.food_portions,a.bandage_boxes,b.code AS batch_code,b.expiry::text AS batch_expiry,
                 a.delivered_at,a.delivered_by,a.delivery_note,a.confirmed_at,a.confirmed_by,
                 d.id,d.support_id,s.vessel_name AS support_name,d.supplies,d.eta,d.state,d.attempt,d.version,
                 d.assigned_at,d.assigned_by,d.response_note,d.responded_by,d.responded_at,
@@ -52,12 +52,17 @@ class AssistanceDispatch {
             LEFT JOIN hazard_ship_accounts own ON own.username=?
             LEFT JOIN LATERAL (SELECT * FROM assistance_dispatch x WHERE x.request_id=a.id
                 ORDER BY x.attempt DESC LIMIT 1) d ON true
+            LEFT JOIN bandage_batches b ON b.id=d.batch_id
             LEFT JOIN vessels s ON s.id=d.support_id
             WHERE a.accepted_at IS NOT NULL AND (d.id IS NOT NULL OR (? AND a.delivered_at IS NULL))
               AND (? OR t.vessel_id=own.vessel_id OR d.support_id=own.vessel_id)
             ORDER BY a.confirmed_at NULLS FIRST,d.eta NULLS LAST,a.requested_at,a.id
             """,fleet,actor.getName(),shore,fleet);
-        return Map.of("rows",rows,"supports",shore?supports():List.of());
+        var batches=shore?db.queryForList("""
+            SELECT vessel_id,batch_id,code,expiry::text AS expiry,available FROM bandage_inventory
+            WHERE days_left>=0 AND available>0 ORDER BY expiry,code
+            """):List.of();
+        return Map.of("rows",rows,"supports",shore?supports():List.of(),"batches",batches);
     }
     private void lock(UUID request){
         if(db.queryForList("SELECT id FROM voyage_assistance WHERE id=? FOR UPDATE",UUID.class,request).isEmpty())
@@ -74,18 +79,21 @@ class AssistanceDispatch {
         require(supports().stream().anyMatch(s->form.support().equals(s.get("id"))));
         db.queryForObject("SELECT id FROM vessels WHERE id=? FOR UPDATE",UUID.class,form.support());
         require(db.update("""
-            INSERT INTO assistance_dispatch(request_id,attempt,support_id,supplies,eta,assigned_by,food_portions)
-            SELECT a.id,?,stock.id,?,?,?,qty.portions FROM voyage_assistance a JOIN voyages t ON t.id=a.voyage_id
+            INSERT INTO assistance_dispatch(request_id,attempt,support_id,supplies,eta,assigned_by,food_portions,batch_id)
+            SELECT a.id,?,stock.id,?,?,?,qty.portions,qty.batch FROM voyage_assistance a JOIN voyages t ON t.id=a.voyage_id
             JOIN vessel_food_stock stock ON stock.id=? AND stock.id<>t.vessel_id
-            CROSS JOIN (SELECT ?::integer AS portions) qty
+            CROSS JOIN (SELECT ?::integer AS portions,?::uuid AS batch) qty
             WHERE a.id=? AND a.accepted_at IS NOT NULL AND a.delivered_at IS NULL
               AND ((a.category='Food' AND qty.portions>0 AND (a.requested_portions IS NULL OR a.requested_portions=qty.portions)
                        AND stock.available>=qty.portions)
                    OR (a.category<>'Food' AND qty.portions IS NULL))
+              AND ((a.bandage_boxes IS NULL AND qty.batch IS NULL) OR EXISTS (
+                    SELECT 1 FROM bandage_inventory b WHERE b.batch_id=qty.batch AND b.vessel_id=stock.id
+                      AND b.available>=a.bandage_boxes AND b.expiry>=(?::timestamptz AT TIME ZONE 'Asia/Colombo')::date))
               AND (SELECT count(*) FROM assistance_dispatch WHERE request_id=a.id)=?
             ON CONFLICT DO NOTHING
             """,form.previousAttempt()+1,form.supplies().strip(),Timestamp.from(form.eta()),actor.getName(),
-                form.support(),form.portions(),request,form.previousAttempt())==1);
+                form.support(),form.portions(),form.batchId(),request,Timestamp.from(form.eta()),form.previousAttempt())==1);
     }
     @PostMapping("/{request}/{id}/action")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -93,15 +101,28 @@ class AssistanceDispatch {
     public void act(@PathVariable UUID request,@PathVariable UUID id,@Valid @RequestBody Action form,Authentication actor){
         lock(request);
         var rows=db.queryForList("""
-            SELECT d.state,d.food_portions,d.support_id FROM assistance_dispatch d JOIN hazard_ship_accounts own ON own.vessel_id=d.support_id
+            SELECT d.state,d.food_portions,d.support_id,d.batch_id,d.eta,a.bandage_boxes FROM assistance_dispatch d JOIN hazard_ship_accounts own ON own.vessel_id=d.support_id
             JOIN voyage_assistance a ON a.id=d.request_id
             WHERE own.username=? AND d.id=? AND a.id=? AND d.version=? AND a.delivered_at IS NULL
             """,actor.getName(),id,request,form.version());
         require(!rows.isEmpty());
-        var state=rows.get(0).get("state");
+        var dispatch=rows.get(0);
+        var state=dispatch.get("state");
+        var batch=dispatch.get("batch_id");
+        if(batch!=null && !"decline".equals(form.action())){
+            Instant target=switch(form.action()){
+                case "eta" -> form.eta();
+                case "accept" -> ((Timestamp)dispatch.get("eta")).toInstant();
+                default -> Instant.now();
+            };
+            if(target==null || !Boolean.TRUE.equals(db.queryForObject("""
+                SELECT expiry >= (greatest(clock_timestamp(),?::timestamptz) AT TIME ZONE 'Asia/Colombo')::date
+                FROM bandage_batches WHERE id=?
+                """,Boolean.class,Timestamp.from(target),batch)))throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+        }
         switch(form.action()){
             case "accept","decline" -> {
-                require("Assigned".equals(state));
+                require("Assigned".equals(state) || ("decline".equals(form.action()) && batch!=null && "Underway".equals(state)));
                 if(form.action().equals("decline"))require(form.note()!=null && !form.note().isBlank());
                 db.update("UPDATE assistance_dispatch SET state=?,response_note=?,responded_by=?,responded_at=clock_timestamp(),version=version+1 WHERE id=?",
                     form.action().equals("accept")?"Underway":"Declined",form.note(),actor.getName(),id);
@@ -112,7 +133,14 @@ class AssistanceDispatch {
             }
             case "handover" -> {
                 require("Underway".equals(state) && form.note()!=null && !form.note().isBlank());
-                var dispatch=rows.get(0);
+                if(batch!=null){
+                    db.queryForObject("SELECT id FROM vessels WHERE id=? FOR UPDATE",UUID.class,dispatch.get("support_id"));
+                    require(db.update("""
+                        UPDATE bandage_counts c SET boxes=boxes-? WHERE vessel_id=? AND batch_id=? AND boxes>=?
+                        AND EXISTS(SELECT 1 FROM bandage_batches b WHERE b.id=c.batch_id
+                            AND b.expiry>=(clock_timestamp() AT TIME ZONE 'Asia/Colombo')::date)
+                        """,dispatch.get("bandage_boxes"),dispatch.get("support_id"),batch,dispatch.get("bandage_boxes"))==1);
+                }
                 if(dispatch.get("food_portions")!=null){
                     var vessel=dispatch.get("support_id");
                     db.queryForObject("SELECT id FROM vessels WHERE id=? FOR UPDATE",UUID.class,vessel);

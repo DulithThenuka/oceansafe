@@ -5,6 +5,7 @@ import {Harbor, Vessel, kinds, request} from './api';
 import './style.css';
 import {MarineMap} from './MarineMap';
 
+import {MedicalStock} from './MedicalStock';
 import {FoodStock} from './FoodStock';
 import {DispatchBoard} from './DispatchBoard';
 import {ManagerOverview} from './ManagerOverview';
@@ -87,9 +88,11 @@ function Fleet() {
     }
   }
   const hazardPage = page === '#hazards' || page.startsWith('#hazards/');
-  const stockPage=page==='#food-stock';
-  const stockLink=<a href="#food-stock" aria-current={stockPage?'page':undefined}>Food inventory</a>;
-  const stockBoard=session && <FoodStock session={session}/>;
+  const medicalPage=page==='#medical-stock';
+  const stockPage=medicalPage || page==='#food-stock';
+  const stockLink=<><a href="#food-stock" aria-current={stockPage && !medicalPage?'page':undefined}>Food inventory</a>
+    <a href="#medical-stock" aria-current={medicalPage?'page':undefined}>Medical inventory</a></>;
+  const stockBoard=session && (medicalPage?<MedicalStock session={session}/>:<FoodStock session={session}/>);
   const dispatchPage=page==='#dispatch' || page.startsWith('#dispatch/');
   const dispatchBoard=session && <DispatchBoard session={session} requestId={page.split('/')[1]}/>;
   const dispatchLink=<a href="#dispatch" aria-current={dispatchPage?'page':undefined}>Assistance dispatch</a>;

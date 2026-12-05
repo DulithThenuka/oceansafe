@@ -2,13 +2,14 @@ import {useEffect,useState} from 'react';
 import type {Session} from './main';
 import {sessionPost} from './sessionPost';
 
-type Row={requested_portions:number|null;food_portions:number|null;id:string|null;request_id:string;vessel_id:string;voyage_id:string;vessel_name:string;category:string;details:string;
+type Row={bandage_boxes:number|null;batch_code:string|null;batch_expiry:string|null;requested_portions:number|null;food_portions:number|null;id:string|null;request_id:string;vessel_id:string;voyage_id:string;vessel_name:string;category:string;details:string;
   state:'Assigned'|'Underway'|'Declined'|'Handed over'|null;version:number;attempt:number|null;supplies:string|null;
   support_name:string|null;eta:string|null;response_note:string|null;assigned_by:string|null;assigned_at:string|null;
   responded_by:string|null;responded_at:string|null;is_support:boolean;is_recipient:boolean;incidents:string|null;delivery_note:string|null;
   delivered_at:string|null;delivered_by:string|null;confirmed_at:string|null;confirmed_by:string|null};
 type Support={available:number;id:string;vessel_name:string};
-type Board={rows:Row[];supports:Support[]};
+type Batch={vessel_id:string;batch_id:string;code:string;expiry:string;available:number};
+type Board={batches:Batch[];rows:Row[];supports:Support[]};
 type Save=(url:string,body:unknown)=>Promise<void>;
 const endpoint='/api/v1/dispatch';
 const local=(time:string)=>new Date(time).toLocaleString();
@@ -46,6 +47,7 @@ export function DispatchBoard({session,requestId}:{session:Session;requestId?:st
       const res=await sessionPost(url,session,body,AbortSignal.timeout(15000));
       if(res.status===401){location.assign('/login');return;}
       if(!res.ok)throw Error(res.status===409?'The assignment changed. Review the refreshed record before trying again.':
+        res.status===422?'The batch expires before this delivery time. Choose an earlier ETA or return the assignment to shore.':
         res.status===400?'Check the supplies, note and delivery time.':'Could not save the dispatch update.');
       setNotice('Dispatch updated.');
     }catch(e){setNotice(e instanceof Error?e.message:'Connection interrupted. Check the refreshed record.');}
@@ -62,16 +64,20 @@ export function DispatchBoard({session,requestId}:{session:Session;requestId?:st
       {loading && !board && <p>Loading deliveries…</p>}
       {visible?.length===0 && <p>{requestId?'No dispatch available for this request.':'No matching deliveries.'}</p>}
       {visible?.map(r=><Delivery key={r.request_id+':'+r.attempt+':'+r.version} r={r} session={session}
-        supports={board!.supports} busy={busy || loading} save={save}/>)}
+        batches={board!.batches} supports={board!.supports} busy={busy || loading} save={save}/>)}
     </section></>;
 }
 
-function Delivery({r,supports,session,busy,save}:{r:Row;supports:Support[];session:Session;busy:boolean;save:Save}){
+function Delivery({r,supports,batches,session,busy,save}:{r:Row;batches:Batch[];supports:Support[];session:Session;busy:boolean;save:Save}){
   const [support,setSupport]=useState('');
   const [eta,setEta]=useState('');
+  const medical=r.bandage_boxes!=null;
+  const [batchId,setBatchId]=useState('');
+  const etaDay=eta && Number.isFinite(Date.parse(eta))?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(eta)):'';
+  const eligible=batches.filter(b=>b.available>=(r.bandage_boxes??0) && b.expiry>=etaDay);
   const food=r.category==='Food';
   const [portions,setPortions]=useState(String(r.requested_portions??''));
-  const [supplies,setSupplies]=useState(food?'Food portions':'');
+  const [supplies,setSupplies]=useState(food?'Food portions':medical?'Boxed bandages':'');
   const [note,setNote]=useState('');
   const [validation,setValidation]=useState('');
   const choices=supports.filter(s=>s.id!==r.vessel_id);
@@ -86,6 +92,7 @@ function Delivery({r,supports,session,busy,save}:{r:Row;supports:Support[];sessi
   return <article className="logRecord"><h3>{r.vessel_name} · {r.category}</h3>
     <strong>{r.confirmed_at?'Receipt confirmed':r.delivered_at?'Awaiting receipt':r.state==='Declined'?'Declined · awaiting reassignment':r.state??'Awaiting assignment'}
       {overdue(r) && ' · Overdue'}</strong><p>{r.details}</p>
+    {medical && <p>Bandages · {r.bandage_boxes} boxes{r.batch_code && <> · Batch {r.batch_code} · Expires {r.batch_expiry}</>}</p>}
     {r.food_portions!=null && <p>{r.food_portions} food portions · {r.confirmed_at?'Received':r.delivered_at?'In transit':r.state==='Declined'?'Reservation released':'Reserved'}</p>}
     {r.support_name && <p>Support vessel · {r.support_name} · {r.supplies}</p>}
     {r.assigned_at && <p>Assigned by {r.assigned_by} · {local(r.assigned_at)}</p>}
@@ -96,15 +103,19 @@ function Delivery({r,supports,session,busy,save}:{r:Row;supports:Support[];sessi
     {r.incidents?.split(',').map((id,i)=><p key={id}><a href={'#incidents/'+id}>View linked incident {i+1}</a></p>)}
     {validation && <p role="alert">{validation}</p>}
     {session.canRegister && !r.delivered_at && (!r.state || r.state==='Declined') && (choices.length?
-      <form onSubmit={e=>{e.preventDefault();const time=futureEta();if(time)void save(url+'/assign',{support,supplies:supplies.trim(),portions:food?Number(portions):null,eta:time,previousAttempt:r.attempt??0});}}>
-        <fieldset disabled={busy}><label>Support vessel<select required value={support} onChange={e=>setSupport(e.target.value)}>
-          <option value="">Select vessel</option>{choices.map(s=><option key={s.id} value={s.id}>{s.vessel_name}{food && ' · '+s.available+' portions available'}</option>)}</select></label>
+      <form onSubmit={e=>{e.preventDefault();const time=futureEta();if(time)void save(url+'/assign',{support,supplies:supplies.trim(),portions:food?Number(portions):null,batchId:medical?batchId:null,eta:time,previousAttempt:r.attempt??0});}}>
+        <fieldset disabled={busy}><label>Support vessel<select required value={support} onChange={e=>{setSupport(e.target.value);setBatchId('');}}>
+          <option value="">Select vessel</option>{choices.map(s=><option key={s.id} value={s.id} disabled={medical && !eligible.some(b=>b.vessel_id===s.id)}>{s.vessel_name}{medical && !eligible.some(b=>b.vessel_id===s.id) && ' · No eligible batch'}{food && ' · '+s.available+' portions available'}</option>)}</select></label>
           {food && <label>Portions to send<input type="number" min="1" max="2147483647" step="1" required readOnly={r.requested_portions!=null}
             value={portions} onChange={e=>setPortions(e.target.value)}/></label>}
           {food && support && Number(portions)>(choices.find(s=>s.id===support)?.available??0) && <p role="alert">This vessel has too few available portions.</p>}
           <label>Supplies to deliver<input required maxLength={500} value={supplies} onChange={e=>setSupplies(e.target.value)}/></label>
           <label>Delivery ETA (local time)<input required type="datetime-local" value={eta} onChange={e=>setEta(e.target.value)}/></label>
-          <button disabled={!supplies.trim() || (food && Number(portions)>(choices.find(s=>s.id===support)?.available??0))}>Assign support vessel</button></fieldset></form>:<p>No other active vessel has a receiving captain.</p>)}
+          {medical && <label>Bandage batch<select required value={batchId} onChange={e=>setBatchId(e.target.value)}>
+            <option value="">Select a batch valid at handover</option>{eligible.filter(b=>b.vessel_id===support).map(b=>
+              <option key={b.batch_id} value={b.batch_id}>{b.code} · {b.available} boxes available · expires {b.expiry}</option>)}</select></label>}
+          {medical && !eligible.some(b=>choices.some(s=>s.id===b.vessel_id)) && <p>No support vessel has enough boxes in one eligible batch.</p>}
+          <button disabled={(medical && !eligible.some(b=>b.vessel_id===support && b.batch_id===batchId)) || !supplies.trim() || (food && Number(portions)>(choices.find(s=>s.id===support)?.available??0))}>Assign support vessel</button></fieldset></form>:<p>No other active vessel has a receiving captain.</p>)}
     {r.is_support && session.canManageVoyage && r.state==='Assigned' && <fieldset disabled={busy}>
       <button onClick={()=>act('accept')}>Accept and mark underway</button>
       <label>Reason for declining<input value={note} maxLength={500} onChange={e=>setNote(e.target.value)}/></label>
@@ -113,7 +124,8 @@ function Delivery({r,supports,session,busy,save}:{r:Row;supports:Support[];sessi
       <label>Revised ETA (local time)<input type="datetime-local" value={eta} onChange={e=>setEta(e.target.value)}/></label>
       <button onClick={()=>{const time=futureEta();if(time)act('eta',time);}}>Update ETA</button>
       <label>Handover note<input maxLength={500} value={note} onChange={e=>setNote(e.target.value)}/></label>
-      <button disabled={!note.trim()} onClick={()=>act('handover')}>Record handover</button></fieldset>}
+      <button disabled={!note.trim()} onClick={()=>act('handover')}>Record handover</button>
+      {medical && <button className="secondary" disabled={!note.trim()} onClick={()=>act('decline')}>Return assignment to shore with note</button>}</fieldset>}
     {r.is_recipient && session.canManageVoyage && r.delivered_at && !r.confirmed_at && <button disabled={busy} onClick={()=>
       void save('/api/v1/maritime/vessels/'+r.vessel_id+'/voyages/'+r.voyage_id+'/assistance/'+r.request_id+'/confirm',{})}>Confirm receipt</button>}
   </article>;
