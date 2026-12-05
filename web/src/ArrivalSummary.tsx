@@ -5,7 +5,7 @@ type Props = {
   revisions:{version:number;previous_eta:string}[];
 };
 
-function duration(milliseconds:number) {
+export function duration(milliseconds:number) {
   const minutes=Math.floor(milliseconds/60000);
   if(milliseconds===0) return '0 min';
   if(minutes===0) return 'less than 1 min';
@@ -14,7 +14,7 @@ function duration(milliseconds:number) {
   return Math.floor(minutes/60)+' h'+(remainder?' '+remainder+' min':'');
 }
 
-function comparison(arrival:number,eta:string) {
+export function comparison(arrival:number,eta:string) {
   const difference=arrival-Date.parse(eta);
   if(difference===0) return 'On time';
   return duration(Math.abs(difference))+(difference>0?' late':' early');

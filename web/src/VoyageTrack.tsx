@@ -9,7 +9,7 @@ export type TrackFix={latitude:number;longitude:number;observedAt:string};
 export type VoyageWarning={route_start:number|null;route_end:number|null;distance_nm:number;id:string;latitude:number;longitude:number;details:string;issued_at:string;acknowledged_at:string|null};
 
 // Rows are newest first, matching the check-in history and manager detail APIs.
-export function VoyageTrack({rows,warnings,mapRequest,planned}:{planned?:Waypoint[];rows:{entry:TrackFix}[];warnings?:VoyageWarning[];mapRequest?:{id:string}}) {
+export function VoyageTrack({rows,warnings,mapRequest,planned,proposed}:{proposed?:Waypoint[];planned?:Waypoint[];rows:{entry:TrackFix}[];warnings?:VoyageWarning[];mapRequest?:{id:string}}) {
   const element=useRef<HTMLDivElement>(null);
   const map=useRef<L.Map|null>(null);
   const warningMarkers=useRef(new Map<string,L.CircleMarker>());
@@ -47,6 +47,11 @@ export function VoyageTrack({rows,warnings,mapRequest,planned}:{planned?:Waypoin
         bounds.extend(p);
       });
     }
+    if(proposed?.length){
+      const line=routeLine(proposed);
+      L.polyline(line,{color:'#087773',weight:4,dashArray:'8 6'}).bindTooltip('Proposed route').addTo(layer);
+      line.forEach(p=>bounds.extend(p));
+    }
     for(const warning of warnings ?? []){
       const longitude=warning.longitude;
       const anchor=points.at(-1)?.[1] ?? (bounds.isValid()?bounds.getCenter().lng:longitude);
@@ -70,7 +75,7 @@ export function VoyageTrack({rows,warnings,mapRequest,planned}:{planned?:Waypoin
       fitted.current=overlayVisible;
     }
     return ()=>{warningMarkers.current.clear();layer.remove();};
-  },[rows,warnings,planned]);
+  },[rows,warnings,planned,proposed]);
   useEffect(()=>{
     if(!mapRequest)return;
     const marker=warningMarkers.current.get(mapRequest.id);

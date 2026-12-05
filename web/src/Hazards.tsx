@@ -1,5 +1,6 @@
 import {matchesStatus,matchesSearch,type HazardFilter} from './hazardFilters';
 import {sessionPost} from './sessionPost';
+import {WarningReroute} from './WarningReroute';
 import {ReviewWarning} from './ReviewWarning';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {WarningThread} from './WarningThread';
@@ -113,6 +114,7 @@ export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?
       {deliveryId && !r.deliveries.some(d=>d.id===deliveryId) && <p>This warning delivery is unavailable.</p>}
       {r.deliveries.filter(d=>!deliveryId || d.id===deliveryId).map(d=><section className="panel" key={d.id}><h3>{d.name}</h3>
         <p>{d.miles.toFixed(d.routeStart==null?1:2)} NM {d.routeStart!=null && <>from planned route between waypoints {d.routeStart} and {d.routeEnd} </>}at issue · {d.acknowledged?'Acknowledged '+time(d.acknowledged):'Awaiting captain acknowledgment'}</p>
+        {d.routeStart!=null && (session.canRegister || session.canManageVoyage) && <WarningReroute delivery={d.id} session={session}/>}
         {session.canManageVoyage && !d.acknowledged && <button disabled={busy} onClick={()=>void post('/'+d.id+'/acknowledge',{},'Warning acknowledged.')}>Acknowledge warning</button>}
         {(session.canRegister || session.canManageVoyage) && <><WarningChecklist reportId={d.id} actions={d.actions}
           acknowledged={Boolean(d.acknowledged)} officer={session.canRegister && !r.closed_at} captain={session.canManageVoyage && !r.closed_at} busy={busy} post={post}/>

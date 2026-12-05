@@ -16,7 +16,7 @@ class ManagerVoyage {
     ManagerVoyage(JdbcTemplate db) { this.db=db; }
 
     record Detail(Map<String,Object> voyage,List<Map<String,Object>> requests,List<Map<String,Object>> track,
-                  List<Map<String,Object>> warnings,List<Map<String,Object>> waypoints) {}
+                  List<Map<String,Object>> warnings,List<Map<String,Object>> waypoints,List<Map<String,Object>> proposals) {}
 
     @GetMapping("/api/v1/manager/voyages/{id}")
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -51,6 +51,10 @@ class ManagerVoyage {
         var waypoints=db.queryForList("""
             SELECT latitude,longitude FROM voyage_waypoints WHERE voyage_id=? ORDER BY sequence_no
             """,id);
-        return new Detail(voyages.get(0),requests,track,warnings,waypoints);
+        var proposals=db.queryForList("""
+            SELECT id,status,reason,submitted_by,submitted_at,review_note,reviewed_by,original_eta,proposed_eta,delta_minutes
+            FROM voyage_route_decisions WHERE voyage_id=? ORDER BY submitted_at DESC,id
+            """,id);
+        return new Detail(voyages.get(0),requests,track,warnings,waypoints,proposals);
     }
 }

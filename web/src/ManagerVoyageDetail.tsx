@@ -5,6 +5,7 @@ import {VoyageTrack,type TrackFix,type VoyageWarning} from './VoyageTrack';
 import type {Waypoint} from './RouteEditor';
 
 type Detail={
+  proposals:{id:string;status:string;reason:string;submitted_by:string;review_note:string|null;reviewed_by:string|null;delta_minutes:number;original_eta:string;proposed_eta:string}[];
   waypoints:Waypoint[];
   track:TrackFix[];warnings:VoyageWarning[];
   voyage:{vessel_name:string;origin:string;destination:string;expected_at:string;arrived_at:string|null;
@@ -64,6 +65,10 @@ export function ManagerVoyageDetail({id,completed,initialPending,back}:{id:strin
       <p>Latest ETA · {local(v.expected_at)}{v.arrived_at && ' · Arrived '+local(v.arrived_at)}</p>
       <p>Last position · {v.observed_at?v.latitude+'°, '+v.longitude+'° · '+local(v.observed_at):'Awaiting first check-in'}</p>
       <p>Next check-in · {v.arrived_at?'Voyage ended':v.due_at?local(v.due_at):'Scheduling off'}</p>
+      {!!data.proposals.length && <section><h3>Route decisions</h3>{data.proposals.map(p=><article key={p.id}>
+        <strong>{p.status}</strong><p>{p.submitted_by} · {p.reason}</p>
+        <p>ETA {local(p.original_eta)} → {local(p.proposed_eta)} ({p.delta_minutes>0?'+':''}{p.delta_minutes} min)</p>
+        {p.review_note && <p>{p.reviewed_by} · {p.review_note}</p>}</article>)}</section>}
       <h3>Track map</h3>
       <label><input type="checkbox" checked={showWarnings} onChange={e=>{setShowWarnings(e.target.checked);setMapRequest(undefined);}}/> Show warnings ({data.warnings.length})</label>
       {data.track.length>0 ? <p>Reported track · {data.track.length} {data.track.length===1?'position':'positions'}</p> : <p>No positions reported for this voyage.</p>}

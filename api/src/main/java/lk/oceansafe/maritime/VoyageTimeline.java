@@ -77,6 +77,15 @@ class VoyageTimeline {
             ), timeline AS (
                 SELECT events.*,CAST(NULL AS uuid) AS report_id,CAST(NULL AS uuid) AS delivery_id FROM events
                 UNION ALL
+                SELECT p.submitted_at,13,p.id::text,CASE WHEN p.status='Kept route' THEN 'Captain kept route' ELSE 'Route change proposed' END,
+                       p.submitted_by,p.reason,d.report_id,d.id FROM voyage_route_decisions p JOIN trip ON trip.id=p.voyage_id
+                       JOIN warning_deliveries d ON d.id=p.delivery_id
+                UNION ALL
+                SELECT p.reviewed_at,14,p.id::text,'Route review · ' || p.status,p.reviewed_by,
+                       p.review_note || ' · Proposed ETA change: ' || p.delta_minutes || ' min',d.report_id,d.id
+                       FROM voyage_route_decisions p JOIN trip ON trip.id=p.voyage_id JOIN warning_deliveries d ON d.id=p.delivery_id
+                       WHERE p.reviewed_at IS NOT NULL
+                UNION ALL
                 SELECT reviewed_at,9,CAST(delivery_id AS text),'Warning issued',reviewed_by,details,
                        report_id,delivery_id FROM warnings
                 UNION ALL

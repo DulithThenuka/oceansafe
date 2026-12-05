@@ -1,16 +1,16 @@
 import type {Session} from './main';
 
-export async function sessionPost(url:string, session:Session, body:unknown) {
-  const response = await postWithSession(url,session,body);
+export async function sessionPost(url:string, session:Session, body:unknown, signal?:AbortSignal) {
+  const response = await postWithSession(url,session,body,signal);
   if (response.ok && /^\/api\/v1\/maritime\/vessels\/[^/]+\/(?:checkins|voyages)(?:[/?]|$)/.test(url)) {
     window.dispatchEvent(new Event('voyage-updated'));
   }
   return response;
 }
 
-async function postWithSession(url:string, session:Session, body:unknown) {
+async function postWithSession(url:string, session:Session, body:unknown, signal?:AbortSignal) {
   const options = (account:Session):RequestInit => ({
-    method:'POST',
+    method:'POST',signal,
     headers:{'Content-Type':'application/json',[account.csrfHeader]:account.csrfToken},
     body:JSON.stringify(body)
   });
@@ -19,7 +19,7 @@ async function postWithSession(url:string, session:Session, body:unknown) {
 
   // Another tab can replace the login session. Only retry an explicitly rejected
   // request after verifying the same account still holds the same permissions.
-  const current = await fetch('/api/v1/session',{cache:'no-store'});
+  const current = await fetch('/api/v1/session',{cache:'no-store',signal});
   if (current.status === 401) return current;
   if (!current.ok) throw new Error('Could not verify your session. Reload this page.');
   const account:Session = await current.json();
