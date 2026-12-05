@@ -12,7 +12,7 @@ function waitTime(start:string,end:string) {
   return seconds<60 ? seconds+' s' : Math.floor(seconds/60)+' min '+seconds%60+' s';
 }
 
-export function ManagerVoyageDetail({id,back}:{id:string;back:()=>void}) {
+export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boolean;back:()=>void}) {
   const [data,setData]=useState<Detail|null>(null);
   const [error,setError]=useState('');
   const [version,refresh]=useState(0);
@@ -36,7 +36,7 @@ export function ManagerVoyageDetail({id,back}:{id:string;back:()=>void}) {
     return ()=>{active=false;controller.abort();clearTimeout(timeout);clearTimeout(timer);};
   },[id,version]);
   const v=data?.voyage;
-  return <section className="panel"><button className="secondary" onClick={back}>Back to active voyages</button>
+  return <section className="panel"><button className="secondary" onClick={back}>{completed?'Back to completed voyages':'Back to active voyages'}</button>
     <div className="heading"><h2>{v?v.vessel_name:'Voyage details'}</h2>
       <button className="secondary" onClick={()=>refresh(n=>n+1)}>Refresh voyage</button></div>
     {error && <p role="alert">{error}</p>}{!data && !error && <p>Loading voyage…</p>}

@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {CompletedVoyages} from './CompletedVoyages';
 import {ManagerVoyageDetail} from './ManagerVoyageDetail';
 import * as L from 'leaflet';
 
@@ -60,6 +61,8 @@ function Positions({summary}:{summary:Summary}){
 }
 
 export function ManagerOverview(){
+  const [completed,setCompleted]=useState(false);
+  const [historyVessel,setHistoryVessel]=useState('');
   const [selected,setSelected]=useState<string|null>(null);
   const [pendingOnly,setPendingOnly]=useState(false);
   const [data,setData]=useState<Summary|null>(null);
@@ -79,14 +82,17 @@ export function ManagerOverview(){
     void load();const timer=setTimeout(()=>refresh(v=>v+1),30000);
     return ()=>{controller.abort();clearTimeout(timer);};
   },[version]);
-  if(selected)return <ManagerVoyageDetail key={selected} id={selected} back={()=>{
+  if(selected)return <ManagerVoyageDetail key={selected} id={selected} completed={completed} back={()=>{
     setSelected(null);refresh(v=>v+1);
   }}/>;
   return <><section className="hero"><p className="region">Fleet Manager · Read-only</p><h1>Fleet overview</h1>
     <p>Voyages, crew counts, supplies and reviewed incidents across the fleet.</p></section>
     <section className="panel"><div className="heading"><h2>Fleet status</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh overview</button></div>
     {error && <p role="alert">{error}</p>}{!data && !error && <p>Loading fleet…</p>}
-    {data && <><ActiveVoyages voyages={data.activeVoyages} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} open={setSelected}/><Positions summary={data}/><p>Teal marks last reported vessel positions. Red marks issued warnings.</p>
+    {data && <><label>Voyage list<select value={completed?'completed':'active'} onChange={e=>setCompleted(e.target.value==='completed')}>
+      <option value="active">Active voyages</option><option value="completed">Completed voyages</option>
+    </select></label>
+    {completed ? <CompletedVoyages revision={version} vessel={historyVessel} choose={setHistoryVessel} open={setSelected}/> : <ActiveVoyages voyages={data.activeVoyages} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} open={setSelected}/>}<Positions summary={data}/><p>Teal marks last reported vessel positions. Red marks issued warnings.</p>
       {!data.vessels.length ? <p>No registered vessels.</p> : <div className="scroll"><table><thead><tr>
         {['Vessel','Latest voyage','Last position','Crew','Supplies'].map(s=><th key={s}>{s}</th>)}
       </tr></thead><tbody>{data.vessels.map(v=><tr key={v.registration_number}>
