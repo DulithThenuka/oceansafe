@@ -16,7 +16,7 @@ class ManagerVoyage {
     ManagerVoyage(JdbcTemplate db) { this.db=db; }
 
     record Detail(Map<String,Object> voyage,List<Map<String,Object>> requests,List<Map<String,Object>> track,
-                  List<Map<String,Object>> warnings) {}
+                  List<Map<String,Object>> warnings,List<Map<String,Object>> waypoints) {}
 
     @GetMapping("/api/v1/manager/voyages/{id}")
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -48,6 +48,9 @@ class ManagerVoyage {
               AND h.reviewed_at BETWEEN t.departed_at AND COALESCE(t.arrived_at,now())
             ORDER BY h.reviewed_at,d.id
             """,id);
-        return new Detail(voyages.get(0),requests,track,warnings);
+        var waypoints=db.queryForList("""
+            SELECT latitude,longitude FROM voyage_waypoints WHERE voyage_id=? ORDER BY sequence_no
+            """,id);
+        return new Detail(voyages.get(0),requests,track,warnings,waypoints);
     }
 }

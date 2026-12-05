@@ -2,12 +2,14 @@ import {useEffect,useRef} from 'react';
 import * as L from 'leaflet';
 import {trackPoints} from './trackPoints';
 
+import {routeLine,type Waypoint} from './RouteEditor';
+
 export type TrackFix={latitude:number;longitude:number;observedAt:string};
 
 export type VoyageWarning={id:string;latitude:number;longitude:number;details:string;issued_at:string;acknowledged_at:string|null};
 
 // Rows are newest first, matching the check-in history and manager detail APIs.
-export function VoyageTrack({rows,warnings,mapRequest}:{rows:{entry:TrackFix}[];warnings?:VoyageWarning[];mapRequest?:{id:string}}) {
+export function VoyageTrack({rows,warnings,mapRequest,planned}:{planned?:Waypoint[];rows:{entry:TrackFix}[];warnings?:VoyageWarning[];mapRequest?:{id:string}}) {
   const element=useRef<HTMLDivElement>(null);
   const map=useRef<L.Map|null>(null);
   const warningMarkers=useRef(new Map<string,L.CircleMarker>());
@@ -37,6 +39,14 @@ export function VoyageTrack({rows,warnings,mapRequest}:{rows:{entry:TrackFix}[];
         .bindPopup(popup).addTo(layer);
     });
     const bounds=L.latLngBounds(points);
+    if(planned?.length){
+      const line=routeLine(planned);
+      L.polyline(line,{color:'#723d91',weight:3}).bindTooltip('Planned route').addTo(layer);
+      line.forEach((p,i)=>{
+        L.circleMarker(p,{radius:4,color:'#723d91'}).bindTooltip('Planned waypoint '+(i+1)).addTo(layer);
+        bounds.extend(p);
+      });
+    }
     for(const warning of warnings ?? []){
       const longitude=warning.longitude;
       const anchor=points.at(-1)?.[1] ?? (bounds.isValid()?bounds.getCenter().lng:longitude);
@@ -60,7 +70,7 @@ export function VoyageTrack({rows,warnings,mapRequest}:{rows:{entry:TrackFix}[];
       fitted.current=overlayVisible;
     }
     return ()=>{warningMarkers.current.clear();layer.remove();};
-  },[rows,warnings]);
+  },[rows,warnings,planned]);
   useEffect(()=>{
     if(!mapRequest)return;
     const marker=warningMarkers.current.get(mapRequest.id);

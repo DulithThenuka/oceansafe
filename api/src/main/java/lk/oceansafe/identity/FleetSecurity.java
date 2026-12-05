@@ -50,7 +50,7 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/position-requests").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/position-requests").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, schedule).hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY")
-            .requestMatchers(HttpMethod.POST, schedule).hasRole("SHIP_CAPTAIN")
+            .requestMatchers(HttpMethod.POST, schedule, "/api/v1/maritime/vessels/*/voyages/*/route").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/missed-checkins").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/captain/tasks").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/overdue-arrivals", "/api/v1/maritime/supplies", "/api/v1/maritime/assistance").hasRole("MARITIME_AUTHORITY")

@@ -10,8 +10,10 @@ import type {Session} from './main';
 import {VoyageAssistance} from './VoyageAssistance';
 import {VesselLog} from './VoyageLog';
 
+import {RouteEditor,type Waypoint} from './RouteEditor';
+
 type Revision={version:number;previous_eta:string;revised_eta:string;reason:string;revised_by:string;revised_at:string};
-type Trip={id:string;origin:string;destination:string;departed_at:string;expected_at:string;
+type Trip={id:string;route_version:number;waypoints:Waypoint[];origin:string;destination:string;departed_at:string;expected_at:string;
   arrived_at:string|null;opening_food:number;opening_medicine:string;eta_version:number;eta_revisions:Revision[]};
 type Crew={id:string;full_name:string;department:string;duty:string;signed_on_at:string;signed_off_at:string|null};
 const local=(value:string)=>new Date(value).toLocaleString();
@@ -20,6 +22,7 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
   const path='vessels/'+vessel.id+'/voyages';
   const [trips,setTrips]=useState<Trip[]|null>(null);
   const [choice,select]=useState(initialTrip || '');
+  const [draft,setDraft]=useState<{tripId:string;version:number;points:Waypoint[]}|null>(null);
   const [crew,setCrew]=useState<Crew[]>([]);
   const [version,refresh]=useState(0);
   const [error,setError]=useState('');
@@ -42,6 +45,7 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
     try{
       const res=await sessionPost('/api/v1/maritime/'+path+suffix,session,payload);
       if(res.status===401){location.assign('/login');return false;}
+      if(res.status===409 && suffix.endsWith('/route'))throw new Error('The route changed or the voyage ended. Cancel your edits and reopen the latest route.');
       if(res.status===409 && suffix.endsWith('/eta')) throw new Error('Review the refreshed voyage. It must still be active and the revised ETA must be different and in the future.');
       if(res.status===409) throw new Error('Check voyage history. Departure must follow the last arrival and the vessel can have only one active voyage.');
       if(!res.ok) throw new Error('Voyage could not be saved (HTTP '+res.status+'). Check the voyage details and retry.');
@@ -82,6 +86,15 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
             <label>Reason for revision<input name="reason" required maxLength={500}/></label>
             <button disabled={busy}>Save revised ETA</button>
           </form></details>}
+        {session.canManageVoyage && !trip.arrived_at && (draft?.tripId===trip.id ?
+          <section><RouteEditor points={draft.points} disabled={busy} change={points=>setDraft({...draft,points})}/>
+            <button disabled={busy || draft.points.length===1} onClick={async()=>{
+              if(await save('/'+trip.id+'/route',{version:draft.version,waypoints:draft.points})){
+                setDraft(null);setMessage('Planned route saved.');
+              }
+            }}>Save route</button>
+            <button className="secondary" disabled={busy} onClick={()=>setDraft(null)}>Cancel edits</button></section> :
+          <button onClick={()=>setDraft({tripId:trip.id,version:trip.route_version,points:trip.waypoints})}>Edit planned route</button>)}
         <details><summary>Crew who served on this voyage ({aboard.length})</summary>
           {(session.canRegister || session.shipboard) && <ul>{aboard.map(m=><li key={m.id}>{m.full_name} · {m.department} · {m.duty}</li>)}</ul>}
         </details>
@@ -105,7 +118,7 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
     {trip && <CrewNotices key={trip.id} path={path+'/'+trip.id+'/notices'} active={!trip.arrived_at} session={session}/>}
     {trip && (session.canManageVoyage || session.canRegister) && <VoyageAssistance key={trip.id} initialRequest={trip.id===initialTrip ? initialRequest : undefined}
       path={path+'/'+trip.id+'/assistance'} active={!trip.arrived_at} session={session}/>}
-    {trips && <VesselLog key={selectedId} vessel={vessel} session={session} voyageId={trip?.id}
+    {trips && <VesselLog key={selectedId} vessel={vessel} session={session} voyageId={trip?.id} planned={trip?.waypoints}
       writable={trip ? !trip.arrived_at : !active} />}
   </>;
 }

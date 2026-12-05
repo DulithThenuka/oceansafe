@@ -1,10 +1,12 @@
 import {useEffect,useState} from 'react';
 
+import {RouteEditor,type Waypoint} from './RouteEditor';
+
 type Fields = {
   origin:string; destination:string; departedAt:string; expectedAt:string;
   openingFood:string; openingMedicine:string;
 };
-type Submission = Omit<Fields,'openingFood'> & {openingFood:number};
+type Submission = Omit<Fields,'openingFood'> & {openingFood:number;waypoints:Waypoint[]};
 type Props = {homePort:string; crewCount:number; lastArrival:string|null; busy:boolean;
   message:string; start:(payload:Submission)=>Promise<boolean>};
 
@@ -29,6 +31,7 @@ function check(fields:Fields,lastArrival:string|null) {
 
 export function DepartureCheck({homePort,crewCount,lastArrival,busy,message,start}:Props) {
   const [fields,setFields]=useState<Fields>({origin:homePort,destination:'',departedAt:'',expectedAt:'',openingFood:'',openingMedicine:''});
+  const [waypoints,setWaypoints]=useState<Waypoint[]>([]);
   const [saved,setSaved]=useState(false);
   const [,updateClock]=useState(0);
   useEffect(()=>{
@@ -50,14 +53,14 @@ export function DepartureCheck({homePort,crewCount,lastArrival,busy,message,star
   const remaining=Object.values(issues).filter(Boolean).length;
   return <form className="checkin" noValidate onSubmit={async e=>{
     e.preventDefault();
-    if(busy || saved)return;
+    if(busy || saved || waypoints.length===1)return;
     const first=Object.entries(check(fields,lastArrival)).find(([,issue])=>issue);
     if(first){
       const control=e.currentTarget.elements.namedItem(first[0]);
       if(control instanceof HTMLElement)control.focus();
       return;
     }
-    if(await start({...fields,departedAt:new Date(fields.departedAt).toISOString(),
+    if(await start({...fields,waypoints,departedAt:new Date(fields.departedAt).toISOString(),
       expectedAt:new Date(fields.expectedAt).toISOString(),openingFood:Number(fields.openingFood)}))setSaved(true);
   }}>
     <h3>Pre-departure check</h3><p>Currently signed-on crew: {crewCount}</p>
@@ -68,7 +71,8 @@ export function DepartureCheck({homePort,crewCount,lastArrival,busy,message,star
     <label>Starting food portions<input {...input('openingFood')} type="number" min="0" step="1"/></label>{hint('openingFood')}
     <label>Starting medical supplies and quantities<textarea {...input('openingMedicine')} maxLength={500}/></label>{hint('openingMedicine')}
     <p role="status">{remaining ? remaining+' of 6 fields need attention.' : 'All 6 fields are ready.'}</p>
-    <button disabled={busy || saved}>{busy?'Saving…':'Start voyage'}</button>
+    <RouteEditor points={waypoints} change={setWaypoints} disabled={busy || saved}/>
+    <button disabled={busy || saved || waypoints.length===1}>{busy?'Saving…':'Start voyage'}</button>
     {message && <p role="status">{message}</p>}
   </form>;
 }

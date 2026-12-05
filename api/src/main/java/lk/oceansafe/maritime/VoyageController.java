@@ -21,14 +21,31 @@ class VoyageController {
     record Departure(@NotNull UUID id,@NotBlank @Size(max=120) String origin,
         @NotBlank @Size(max=120) String destination,@NotNull @PastOrPresent Instant departedAt,
         @NotNull Instant expectedAt,@NotNull @PositiveOrZero Integer openingFood,
-        @NotBlank @Size(max=500) String openingMedicine) {}
+        @NotBlank @Size(max=500) String openingMedicine,
+        @Size(max=100) List<@NotNull @Valid Waypoint> waypoints) {}
+    record Waypoint(@NotNull @DecimalMin("-90") @DecimalMax("90") java.math.BigDecimal latitude,
+                    @NotNull @DecimalMin("-180") @DecimalMax("180") java.math.BigDecimal longitude) {}
+    record RouteChange(@NotNull @PositiveOrZero Integer version,
+                       @NotNull @Size(max=100) List<@NotNull @Valid Waypoint> waypoints) {}
+
+    private void writePoints(UUID voyageId,List<Waypoint> points) {
+        if(points==null || points.isEmpty())return;
+        if(points.size()==1)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var batch=new ArrayList<Object[]>();
+        for(int i=0;i<points.size();i++){
+            var p=points.get(i);
+            batch.add(new Object[]{voyageId,i+1,p.latitude(),p.longitude()});
+        }
+        db.batchUpdate("INSERT INTO voyage_waypoints(voyage_id,sequence_no,latitude,longitude) VALUES(?,?,?,?)",batch);
+    }
+
 
     @GetMapping
     @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     FleetController.Result<List<Map<String,Object>>> list(@PathVariable UUID vesselId,Authentication actor) {
         access.requireAccess(vesselId,actor);
         var trips=db.queryForList("""
-            SELECT id,origin,destination,departed_at,expected_at,arrived_at,opening_food,opening_medicine,eta_version
+            SELECT id,origin,destination,departed_at,expected_at,arrived_at,opening_food,opening_medicine,eta_version,route_version
             FROM voyages WHERE vessel_id=? ORDER BY departed_at DESC,id
             """,vesselId);
         var histories = new HashMap<Object,List<Map<String,Object>>>();
@@ -38,6 +55,15 @@ class VoyageController {
             """,vesselId)) {
             histories.computeIfAbsent(row.get("voyage_id"),key -> new ArrayList<>()).add(row);
         }
+        var routes=new HashMap<Object,List<Map<String,Object>>>();
+        for(var point:db.queryForList("""
+            SELECT w.voyage_id,w.latitude,w.longitude FROM voyage_waypoints w
+            JOIN voyages v ON v.id=w.voyage_id WHERE v.vessel_id=? ORDER BY w.voyage_id,w.sequence_no
+            """,vesselId)) {
+            var voyageId=point.remove("voyage_id");
+            routes.computeIfAbsent(voyageId,key->new ArrayList<>()).add(point);
+        }
+        for(var trip:trips)trip.put("waypoints",routes.getOrDefault(trip.get("id"),List.of()));
         for (var trip : trips) trip.put("eta_revisions", histories.getOrDefault(trip.get("id"),List.of()));
         return new FleetController.Result<>(true,trips);
     }
@@ -58,6 +84,22 @@ class VoyageController {
             Timestamp.from(d.expectedAt()),d.openingFood(),d.openingMedicine().strip(),actor.getName(),
             vesselId,Timestamp.from(d.departedAt()));
         if(count==0)throw new ResponseStatusException(HttpStatus.CONFLICT);
+        writePoints(d.id(),d.waypoints());
+    }
+
+    @PostMapping("/{id}/route")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void route(@PathVariable UUID vesselId,@PathVariable UUID id,@Valid @RequestBody RouteChange change,Authentication actor) {
+        access.requireAccess(vesselId,actor);
+        access.lockVessel(vesselId);
+        int updated=db.update("""
+            UPDATE voyages SET route_version=route_version+1
+            WHERE id=? AND vessel_id=? AND route_version=? AND arrived_at IS NULL
+            """,id,vesselId,change.version());
+        if(updated==0)throw new ResponseStatusException(HttpStatus.CONFLICT);
+        db.update("DELETE FROM voyage_waypoints WHERE voyage_id=?",id);
+        writePoints(id,change.waypoints());
     }
 
     record EtaChange(@NotNull @PositiveOrZero Integer version, @NotNull Instant expectedAt,

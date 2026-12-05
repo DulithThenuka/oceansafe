@@ -2,7 +2,10 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 
 import {VoyageTrack,type TrackFix,type VoyageWarning} from './VoyageTrack';
 
+import type {Waypoint} from './RouteEditor';
+
 type Detail={
+  waypoints:Waypoint[];
   track:TrackFix[];warnings:VoyageWarning[];
   voyage:{vessel_name:string;origin:string;destination:string;expected_at:string;arrived_at:string|null;
     due_at:string|null;observed_at:string|null;latitude:number|null;longitude:number|null};
@@ -64,8 +67,9 @@ export function ManagerVoyageDetail({id,completed,initialPending,back}:{id:strin
       <h3>Track map</h3>
       <label><input type="checkbox" checked={showWarnings} onChange={e=>{setShowWarnings(e.target.checked);setMapRequest(undefined);}}/> Show warnings ({data.warnings.length})</label>
       {data.track.length>0 ? <p>Reported track · {data.track.length} {data.track.length===1?'position':'positions'}</p> : <p>No positions reported for this voyage.</p>}
-      {(data.track.length>0 || (showWarnings && data.warnings.length>0)) &&
-        <VoyageTrack rows={rows} mapRequest={mapRequest} warnings={showWarnings?data.warnings:undefined}/>}
+      {data.waypoints.length>0 && <p>Planned route · {data.waypoints.length} waypoints (purple line)</p>}
+      {(data.waypoints.length>0 || data.track.length>0 || (showWarnings && data.warnings.length>0)) &&
+        <VoyageTrack planned={data.waypoints} rows={rows} mapRequest={mapRequest} warnings={showWarnings?data.warnings:undefined}/>}
       <section aria-labelledby="voyageWarningLog"><div className="heading"><h3 id="voyageWarningLog" ref={logHeading} tabIndex={-1}>Voyage warning log</h3>
         <label>Show<select value={pendingOnly?'pending':'all'} onChange={e=>setPendingOnly(e.target.value==='pending')}>
           <option value="all">All warnings</option><option value="pending">Awaiting acknowledgment</option>

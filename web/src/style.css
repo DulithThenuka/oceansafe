@@ -28,3 +28,5 @@ input,select{width:100%;font:inherit;font-weight:400;border:1px solid #95aba8;bo
 .hazardPin.Issued{background:#a3312b}.hazardPin.Dismissed{background:#53636a}
 .mapReports{margin:1.5rem 0}.mapReports label{max-width:22rem;margin:1rem 0}
 .mapReports td:nth-child(2){white-space:normal;min-width:12rem;overflow-wrap:anywhere}
+
+.routePoint{display:grid;place-items:center;border:2px solid white;border-radius:50%;background:#723d91;color:white;font-weight:bold}

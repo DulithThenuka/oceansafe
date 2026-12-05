@@ -1,4 +1,5 @@
 import {blankCheckin,checkinDraftKey,clearCheckin,loadCheckin} from './checkinDraft';
+import type {Waypoint} from './RouteEditor';
 import {VoyageTrack} from './VoyageTrack';
 import {downloadVoyageLog, type Logged} from './voyageCsv';
 import {sessionPost} from './sessionPost';
@@ -9,7 +10,7 @@ import type {Session} from './main';
 
 const stamp = (value:string) => new Date(value).toISOString().replace('T',' ').slice(0,16) + ' UTC';
 
-export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;session:Session;voyageId?:string;writable:boolean}) {
+export function VesselLog({vessel,session,voyageId,writable,planned}:{vessel:Vessel;session:Session;voyageId?:string;writable:boolean;planned?:Waypoint[]}) {
   const path = 'vessels/'+vessel.id+'/checkins';
   const [rows,setRows] = useState<Logged[]|null>(null);
   const [version,refresh] = useState(0);
@@ -73,9 +74,12 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
     <section className="panel"><div className="heading"><h2>{vessel.vesselName}</h2>
       <button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh log</button></div>
       <p>{vessel.registrationNumber} · {vessel.homeHarbor}</p>{error && <p role="alert">{error}</p>}
+      {Boolean(planned?.length) && <details><summary>Planned route · {planned?.length} waypoints</summary>
+        <ol>{planned?.map((p,i)=><li key={i}>{p.latitude}°, {p.longitude}°</li>)}</ol></details>}
+      {rows && !rows.length && Boolean(planned?.length) && <VoyageTrack rows={rows} planned={planned}/>}
       {rows === null ? (!error && <p>Loading check-ins…</p>) : rows.length === 0 ? <p>Awaiting first position report.</p> :
       <><p>Last reported position · {stamp(rows[0].entry.observedAt)} · {rows[0].entry.latitude}°, {rows[0].entry.longitude}°</p>
-        <VoyageTrack key={vessel.id} rows={rows}/><p>Dashed lines connect reported positions in observation order. Movement between reports is unknown.</p>
+        <VoyageTrack key={vessel.id} rows={rows} planned={planned}/><p>Dashed lines connect reported positions in observation order. Movement between reports is unknown.</p>
         <div className="heading"><h2>Captain’s log</h2>
           {(session.canManageVoyage || session.canRegister) && <button type="button" className="secondary"
             onClick={()=>downloadVoyageLog(vessel,voyageId,rows)}>Download check-ins (CSV)</button>}
