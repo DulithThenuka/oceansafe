@@ -1,8 +1,9 @@
 import {useEffect,useRef,useState} from 'react';
+import {Rendezvous} from './Rendezvous';
 import type {Session} from './main';
 import {sessionPost} from './sessionPost';
 
-type Row={plan_request_id:string|null;planned:boolean|null;remaining:number|null;arranged:number|null;received:number|null;arrival_balance:number|null;voyage_arranged:number|null;uncovered:number|null;arrival_eta:string|null;bandage_boxes:number|null;batch_code:string|null;batch_expiry:string|null;requested_portions:number|null;food_portions:number|null;id:string|null;request_id:string;vessel_id:string;voyage_id:string;vessel_name:string;category:string;details:string;
+type Row={meeting_status:string|null;plan_request_id:string|null;planned:boolean|null;remaining:number|null;arranged:number|null;received:number|null;arrival_balance:number|null;voyage_arranged:number|null;uncovered:number|null;arrival_eta:string|null;bandage_boxes:number|null;batch_code:string|null;batch_expiry:string|null;requested_portions:number|null;food_portions:number|null;id:string|null;request_id:string;vessel_id:string;voyage_id:string;vessel_name:string;category:string;details:string;
   state:'Assigned'|'Underway'|'Declined'|'Handed over'|null;version:number;attempt:number|null;supplies:string|null;
   support_name:string|null;eta:string|null;response_note:string|null;assigned_by:string|null;assigned_at:string|null;
   responded_by:string|null;responded_at:string|null;is_support:boolean;is_recipient:boolean;incidents:string|null;delivery_note:string|null;
@@ -41,6 +42,11 @@ export function DispatchBoard({session,requestId}:{session:Session;requestId?:st
     const timer=setTimeout(()=>refresh(v=>v+1),60000);
     return ()=>{current=false;abort.abort();clearTimeout(timeout);clearTimeout(timer);};
   },[version]);
+  useEffect(()=>{
+    const update=()=>refresh(v=>v+1);
+    window.addEventListener('rendezvous-updated',update);
+    return ()=>window.removeEventListener('rendezvous-updated',update);
+  },[]);
   async function save(url:string,body:unknown){
     setBusy(true);setNotice('');
     try{
@@ -54,12 +60,13 @@ export function DispatchBoard({session,requestId}:{session:Session;requestId?:st
     finally{setBusy(false);setLoading(true);refresh(v=>v+1);}
   }
   const visible=board?.rows.filter(r=>requestId?r.request_id===requestId:
+    filter==='Awaiting meeting agreement'?!!r.id && (r.state==='Assigned' || r.state==='Underway') && r.meeting_status!=='Confirmed':
     filter==='Overdue'?overdue(r):filter==='Completed'?!!r.confirmed_at:!r.confirmed_at);
   return <><section className="hero"><h1>Assistance dispatch</h1></section>
     <section className="panel"><div className="heading"><h2>{requestId?'Delivery detail':'Deliveries'}</h2>
       <button disabled={busy || loading} onClick={()=>refresh(v=>v+1)}>Refresh deliveries</button></div>
       {requestId?<a href="#dispatch">All deliveries</a>:<label>Show<select value={filter} onChange={e=>setFilter(e.target.value)}>
-        {['Outstanding','Overdue','Completed'].map(f=><option key={f}>{f}</option>)}</select></label>}
+        {['Outstanding','Awaiting meeting agreement','Overdue','Completed'].map(f=><option key={f}>{f}</option>)}</select></label>}
       {notice && <p role="status">{notice}</p>}{error && <p role="alert">{error}</p>}
       {loading && !board && <p>Loading deliveries…</p>}
       {visible?.length===0 && <p>{requestId?'No dispatch available for this request.':'No matching deliveries.'}</p>}
@@ -98,6 +105,7 @@ function Delivery({r,supports,batches,session,busy,save}:{r:Row;batches:Batch[];
     {r.food_portions!=null && <p>{r.food_portions} food portions · {r.confirmed_at?'Received':r.delivered_at?'In transit':r.state==='Declined'?'Reservation released':'Reserved'}</p>}
     {r.support_name && <p>Support vessel · {r.support_name} · {r.supplies}</p>}
     {r.assigned_at && <p>Assigned by {r.assigned_by} · {local(r.assigned_at)}</p>}
+    {r.id && (r.state!=='Declined' || r.meeting_status) && <Rendezvous id={r.id} session={session} state={r.state} status={r.meeting_status}/>}
     {r.eta && <p>Delivery ETA · {local(r.eta)}</p>}
     {r.responded_at && <p>{r.responded_by} · {local(r.responded_at)}{r.response_note && ' · '+r.response_note}</p>}
     {r.delivered_at && <p>Handed over by {r.delivered_by} · {local(r.delivered_at)} · {r.delivery_note}</p>}

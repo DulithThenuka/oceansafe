@@ -41,7 +41,7 @@ class AssistanceDispatch {
         boolean shore=VesselAccess.isShore(actor);
         boolean fleet=shore || actor.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_FLEET_MANAGER"));
         var rows=db.queryForList("""
-            SELECT a.id AS request_id,a.plan_request_id,c.planned,c.remaining,c.received,c.arranged,
+            SELECT a.id AS request_id,m.status AS meeting_status,a.plan_request_id,c.planned,c.remaining,c.received,c.arranged,
                 n.arrival_balance,n.uncovered,n.arranged AS voyage_arranged,n.expected_at AS arrival_eta,t.id AS voyage_id,t.vessel_id,v.vessel_name,a.category,a.details,a.requested_portions,d.food_portions,a.bandage_boxes,b.code AS batch_code,b.expiry::text AS batch_expiry,
                 a.delivered_at,a.delivered_by,a.delivery_note,a.confirmed_at,a.confirmed_by,
                 d.id,d.support_id,s.vessel_name AS support_name,d.supplies,d.eta,d.state,d.attempt,d.version,
@@ -57,6 +57,7 @@ class AssistanceDispatch {
             LEFT JOIN voyage_resupply_needs n ON n.id=t.id AND (? OR t.vessel_id=own.vessel_id)
             LEFT JOIN LATERAL (SELECT * FROM assistance_dispatch x WHERE x.request_id=a.id
                 ORDER BY x.attempt DESC LIMIT 1) d ON true
+            LEFT JOIN LATERAL (SELECT status FROM meeting_status WHERE dispatch_id=d.id ORDER BY revision DESC LIMIT 1) m ON true
             LEFT JOIN bandage_batches b ON b.id=d.batch_id
             LEFT JOIN vessels s ON s.id=d.support_id
             WHERE a.accepted_at IS NOT NULL AND (d.id IS NOT NULL OR (? AND a.delivered_at IS NULL))
