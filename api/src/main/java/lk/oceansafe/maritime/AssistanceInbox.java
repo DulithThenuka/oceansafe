@@ -24,7 +24,7 @@ class AssistanceInbox {
             FROM voyage_assistance a
             JOIN voyages t ON t.id = a.voyage_id
             JOIN vessels v ON v.id = t.vessel_id
-            WHERE (a.confirmed_at IS NOT NULL) = ?
+            WHERE a.plan_request_id IS NULL AND (a.confirmed_at IS NOT NULL) = ?
             ORDER BY a.confirmed_at DESC, (a.accepted_at IS NOT NULL), (a.delivered_at IS NOT NULL), a.requested_at, a.id
             """,completed));
     }

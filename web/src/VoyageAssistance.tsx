@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {request} from './api';
 import type {Session} from './main';
 
-type Item={bandage_boxes:number|null;requested_portions:number|null;dispatched:boolean;id:string;category:string;details:string;requested_by:string;requested_at:string;
+type Item={plan_request_id:string|null;planned:boolean|null;remaining:number|null;bandage_boxes:number|null;requested_portions:number|null;dispatched:boolean;id:string;category:string;details:string;requested_by:string;requested_at:string;
   accepted_by:string|null;accepted_at:string|null;delivered_by:string|null;delivered_at:string|null;
   delivery_note:string|null;confirmed_by:string|null;confirmed_at:string|null};
 const when=(s:string)=>new Date(s).toLocaleString();
@@ -63,14 +63,16 @@ export function VoyageAssistance({path,active,session,initialRequest}:{path:stri
     <p role="status">{notice}</p>{error && <p role="alert">{error}</p>}
     {items===null ? (!error && <p>Loading requests…</p>) : !items.length ? <p>No assistance requests for this voyage.</p> :
       items.map(item=><article className="logRecord" key={item.id} ref={item.id===initialRequest ? target : undefined} tabIndex={item.id===initialRequest ? -1 : undefined}><h3>{item.category} · {item.confirmed_at?'Receipt confirmed':item.delivered_at?'Awaiting receipt confirmation':item.accepted_at?'Accepted by shore':'Awaiting shore acceptance'}</h3>
+        {item.planned && <p>Resupply plan · {item.remaining} portions still to arrange</p>}
+        {item.plan_request_id && <p>Partial food delivery · <a href={'#dispatch/'+item.id}>View delivery</a></p>}
         <p>{item.details}{item.bandage_boxes!=null && <> · Bandages · {item.bandage_boxes} boxes</>}{item.requested_portions!=null && <> · {item.requested_portions} portions</>}</p><p>Requested by {item.requested_by} · {when(item.requested_at)}</p>
         {item.accepted_at && <p>Accepted by {item.accepted_by} · {when(item.accepted_at)}</p>}
         {item.delivered_at && <p>Delivery recorded by {item.delivered_by} · {when(item.delivered_at)} · {item.delivery_note}</p>}
         {item.confirmed_at && <p>Receipt confirmed by {item.confirmed_by} · {when(item.confirmed_at)}</p>}
         {session.canRegister && !item.accepted_at && <button disabled={busy} onClick={()=>void post('/'+item.id+'/accept',{},'Request accepted.')}>Accept request</button>}
-        {item.accepted_at && (item.dispatched || (session.canRegister && !item.delivered_at)) &&
-          <p><a href={'#dispatch/'+item.id}>{item.dispatched?'Track dispatch':'Assign support vessel'}</a></p>}
-        {item.bandage_boxes==null && !item.dispatched && item.accepted_by===session.username && !item.delivered_at && <form onSubmit={e=>{
+        {!item.plan_request_id && item.accepted_at && (item.dispatched || (session.canRegister && !item.delivered_at)) &&
+          <p><a href={'#dispatch/'+item.id}>{item.planned?'Manage resupply plan':item.dispatched?'Track dispatch':'Assign support vessel'}</a></p>}
+        {!item.planned && !item.plan_request_id && item.bandage_boxes==null && !item.dispatched && item.accepted_by===session.username && !item.delivered_at && <form onSubmit={e=>{
           e.preventDefault();const note=String(new FormData(e.currentTarget).get('note')).trim();
           if(note)void post('/'+item.id+'/deliver',{note},'Delivery recorded.');else setNotice('Enter a delivery note.');
         }}><label>Delivery note<input name="note" required maxLength={500}/></label><button disabled={busy}>Record delivery</button></form>}

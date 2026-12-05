@@ -24,8 +24,8 @@ class AssistanceController {
     FleetController.Result<List<Map<String,Object>>> list(@PathVariable UUID vesselId,@PathVariable UUID tripId,Authentication actor) {
         access.requireAccess(vesselId,actor);
         return new FleetController.Result<>(true,db.queryForList("""
-            SELECT a.*,EXISTS(SELECT 1 FROM assistance_dispatch d WHERE d.request_id=a.id AND d.state<>'Declined') AS dispatched
-            FROM voyage_assistance a JOIN voyages v ON v.id=a.voyage_id
+            SELECT a.*,c.planned,c.remaining,EXISTS(SELECT 1 FROM assistance_dispatch d WHERE d.request_id=a.id AND d.state<>'Declined') AS dispatched
+            FROM voyage_assistance a JOIN voyages v ON v.id=a.voyage_id LEFT JOIN food_request_coverage c ON c.id=a.id
             WHERE v.vessel_id=? AND v.id=? ORDER BY a.requested_at DESC,a.id
             """,vesselId,tripId));
     }
@@ -72,6 +72,7 @@ class AssistanceController {
             UPDATE voyage_assistance a SET delivered_by=?,delivery_note=?,delivered_at=COALESCE(delivered_at,now())
             FROM voyages v WHERE a.id=? AND a.voyage_id=v.id AND v.id=? AND v.vessel_id=?
               AND NOT EXISTS(SELECT 1 FROM assistance_dispatch d WHERE d.request_id=a.id AND d.state<>'Declined')
+              AND a.plan_request_id IS NULL AND NOT EXISTS(SELECT 1 FROM voyage_assistance p WHERE p.plan_request_id=a.id)
               AND a.bandage_boxes IS NULL AND accepted_by=? AND (delivered_at IS NULL OR delivery_note=?)
             """,actor.getName(),note,id,tripId,vesselId,actor.getName(),note);
         if(changed==0) conflict();
@@ -82,6 +83,7 @@ class AssistanceController {
     @Transactional
     public void confirm(@PathVariable UUID vesselId,@PathVariable UUID tripId,@PathVariable UUID id,Authentication actor) {
         access.requireAccess(vesselId,actor);
+        db.queryForList("SELECT id FROM voyage_assistance WHERE id=(SELECT plan_request_id FROM voyage_assistance WHERE id=?) FOR UPDATE",UUID.class,id);
         db.queryForList("SELECT id FROM voyage_assistance WHERE id=? FOR UPDATE",UUID.class,id);
         access.lockVessel(vesselId);
         int changed=db.update("""
@@ -89,6 +91,12 @@ class AssistanceController {
             FROM voyages v WHERE a.id=? AND a.voyage_id=v.id AND v.id=? AND v.vessel_id=? AND delivered_at IS NOT NULL
             """,actor.getName(),id,tripId,vesselId);
         if(changed==0) conflict();
+        db.update("""
+            UPDATE voyage_assistance p SET delivered_at=child.delivered_at,delivered_by=child.delivered_by,delivery_note='All planned food deliveries received',
+                confirmed_at=clock_timestamp(),confirmed_by=?
+            FROM food_request_coverage c,voyage_assistance child WHERE p.id=c.id AND p.confirmed_at IS NULL AND c.received=p.requested_portions
+              AND child.id=? AND p.id=child.plan_request_id
+            """,actor.getName(),id);
     }
 
     private static void conflict() { throw new ResponseStatusException(HttpStatus.CONFLICT); }

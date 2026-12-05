@@ -2,8 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import type {Session} from './main';
 import {sessionPost} from './sessionPost';
 
-type FoodRequest={id:string;portions:number|null;details:string;eta:string|null;status:string};
-type Forecast={id:string;vessel_id:string;vessel_name:string;origin:string;destination:string;expected_at:string;
+type FoodRequest={planned:boolean;received:number;arranged:number;remaining:number|null;id:string;portions:number|null;details:string;eta:string|null;status:string};
+type Forecast={arranged:number;uncovered:number|null;id:string;vessel_id:string;vessel_name:string;origin:string;destination:string;expected_at:string;
   counted_at:string|null;source:string|null;last_count:number|null;aboard:number;reserved:number;available:number;in_transit:number;
   crew:number|null;crew_source:string|null;food_rate:number|null;food_rate_version:number;daily:number|null;hours_left:number|null;
   arrival_balance:number|null;shortage:number|null;as_of:string;requests:FoodRequest[]};
@@ -77,10 +77,12 @@ function Trip({r,session,busy,save}:{r:Forecast;session:Session;busy:boolean;sav
       void save(endpoint+'/'+r.vessel_id+'/'+r.id+'/rate',{portions:rate,version:r.food_rate_version},'Usage estimate saved.');
     }}><label>Daily portions per person<input type="number" min="0.001" max="99999.999" step="0.001" required name="rate" defaultValue={r.food_rate??''}/></label>
       <button disabled={busy}>Save usage estimate</button></form>}
+    {r.uncovered!=null && <p>Deliveries arranged · {r.arranged} portions · Shortage still to arrange · {r.uncovered}</p>}
     <h4>Open food requests ({r.requests.length})</h4>
     {r.requests.map(a=><p key={a.id}>{a.portions!=null?a.portions+' portions · ':''}{a.details} · {a.status}
+      {a.planned && <> · {a.received} received · {a.arranged} arranged · {a.remaining} still to arrange</>}
       {a.eta && ' · Delivery ETA '+local(a.eta)} {session.canRegister && a.status!=='Requested' && a.status!=='Awaiting receipt' &&
-        <a href={'#dispatch/'+a.id}>Manage dispatch</a>}</p>)}
+        <a href={'#dispatch/'+a.id}>{a.portions && (a.planned || (r.uncovered??0)>0) && a.status==='Accepted by shore'?'Plan resupply':'Manage dispatch'}</a>}</p>)}
     {session.canRegister && <p><a href={voyage}>Review voyage and assistance requests</a></p>}
     {session.canManageVoyage && <><p><a href={voyage}>Open voyage log</a> · <a href="#food-stock">Food inventory</a></p>
       {r.shortage!=null && r.shortage>0 && (!requesting?

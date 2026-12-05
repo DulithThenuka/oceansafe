@@ -65,7 +65,7 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.GET, "/api/v1/food-forecasts","/api/v1/food-stock","/api/v1/medical-stock").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.POST, "/api/v1/food-forecasts/*/*/rate","/api/v1/food-stock/*","/api/v1/medical-stock/*").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/dispatch").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
-            .requestMatchers(HttpMethod.POST, "/api/v1/dispatch/*/assign").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.POST, "/api/v1/dispatch/*/assign","/api/v1/dispatch/*/plan").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.POST, "/api/v1/dispatch/*/*/action").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/incidents").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.POST, "/api/v1/incidents/*/open", "/api/v1/incidents/*/follow-up").hasRole("MARITIME_AUTHORITY")

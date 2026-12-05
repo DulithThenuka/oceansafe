@@ -25,12 +25,12 @@ class FoodForecast {
         boolean fleet=VesselAccess.isShore(actor) || actor.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_FLEET_MANAGER"));
         var rows=db.queryForList("""
             SELECT f.*,COALESCE((SELECT json_agg(json_build_object('id',a.id,'portions',a.requested_portions,
-                'details',a.details,'eta',d.eta,'status',CASE WHEN a.delivered_at IS NOT NULL THEN 'Awaiting receipt'
+                'planned',c.planned,'remaining',c.remaining,'received',c.received,'arranged',c.arranged,'details',a.details,'eta',d.eta,'status',CASE WHEN a.delivered_at IS NOT NULL THEN 'Awaiting receipt'
                     WHEN d.state IS NOT NULL THEN d.state WHEN a.accepted_at IS NOT NULL THEN 'Accepted by shore'
                     ELSE 'Requested' END) ORDER BY a.requested_at)
-                FROM voyage_assistance a LEFT JOIN assistance_dispatch d ON d.request_id=a.id AND d.state<>'Declined'
+                FROM voyage_assistance a JOIN food_request_coverage c ON c.id=a.id LEFT JOIN assistance_dispatch d ON d.request_id=a.id AND d.state<>'Declined'
                 WHERE a.voyage_id=f.id AND a.category='Food' AND a.confirmed_at IS NULL),'[]')::text AS requests
-            FROM voyage_food_forecasts f WHERE ? OR EXISTS(SELECT 1 FROM hazard_ship_accounts a WHERE a.vessel_id=f.vessel_id AND a.username=?)
+            FROM voyage_resupply_needs f WHERE ? OR EXISTS(SELECT 1 FROM hazard_ship_accounts a WHERE a.vessel_id=f.vessel_id AND a.username=?)
             ORDER BY CASE WHEN f.shortage>0 THEN 0 WHEN f.shortage IS NULL THEN 1 ELSE 2 END,
                 f.hours_left NULLS LAST,f.expected_at,f.vessel_name
             """,fleet,actor.getName());

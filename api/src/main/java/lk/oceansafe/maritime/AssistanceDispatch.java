@@ -28,7 +28,9 @@ class AssistanceDispatch {
                   @Min(0) int version,@Size(max=500) String note,Instant eta){}
     private List<Map<String,Object>> supports(){
         return db.queryForList("""
-            SELECT DISTINCT v.id,v.vessel_name,stock.available FROM vessels v JOIN vessel_food_stock stock ON stock.id=v.id JOIN hazard_ship_accounts a ON a.vessel_id=v.id
+            SELECT DISTINCT v.id,v.vessel_name,stock.available,f.arrival_balance AS surplus,
+                f.net-f.arrival_balance AS expected_use FROM vessels v JOIN vessel_food_stock stock ON stock.id=v.id JOIN hazard_ship_accounts a ON a.vessel_id=v.id
+            LEFT JOIN voyage_food_forecasts f ON f.vessel_id=v.id
             WHERE v.status='ACTIVE' AND ((a.username='captain' AND ?) OR (a.username='captain2' AND ?))
             ORDER BY v.vessel_name,v.id
             """,reef,tide);
@@ -39,7 +41,8 @@ class AssistanceDispatch {
         boolean shore=VesselAccess.isShore(actor);
         boolean fleet=shore || actor.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_FLEET_MANAGER"));
         var rows=db.queryForList("""
-            SELECT a.id AS request_id,t.id AS voyage_id,t.vessel_id,v.vessel_name,a.category,a.details,a.requested_portions,d.food_portions,a.bandage_boxes,b.code AS batch_code,b.expiry::text AS batch_expiry,
+            SELECT a.id AS request_id,a.plan_request_id,c.planned,c.remaining,c.received,c.arranged,
+                n.arrival_balance,n.uncovered,n.arranged AS voyage_arranged,n.expected_at AS arrival_eta,t.id AS voyage_id,t.vessel_id,v.vessel_name,a.category,a.details,a.requested_portions,d.food_portions,a.bandage_boxes,b.code AS batch_code,b.expiry::text AS batch_expiry,
                 a.delivered_at,a.delivered_by,a.delivery_note,a.confirmed_at,a.confirmed_by,
                 d.id,d.support_id,s.vessel_name AS support_name,d.supplies,d.eta,d.state,d.attempt,d.version,
                 d.assigned_at,d.assigned_by,d.response_note,d.responded_by,d.responded_at,
@@ -47,9 +50,11 @@ class AssistanceDispatch {
                 COALESCE(t.vessel_id=own.vessel_id,false) AS is_recipient,
                 CASE WHEN ? OR t.vessel_id=own.vessel_id THEN (
                     SELECT string_agg(w.report_id::text,',' ORDER BY w.report_id) FROM incident_assistance l
-                    JOIN warning_deliveries w ON w.id=l.delivery_id WHERE l.request_id=a.id) END AS incidents
+                    JOIN warning_deliveries w ON w.id=l.delivery_id WHERE l.request_id=coalesce(a.plan_request_id,a.id)) END AS incidents
             FROM voyage_assistance a JOIN voyages t ON t.id=a.voyage_id JOIN vessels v ON v.id=t.vessel_id
+            LEFT JOIN food_request_coverage c ON c.id=a.id
             LEFT JOIN hazard_ship_accounts own ON own.username=?
+            LEFT JOIN voyage_resupply_needs n ON n.id=t.id AND (? OR t.vessel_id=own.vessel_id)
             LEFT JOIN LATERAL (SELECT * FROM assistance_dispatch x WHERE x.request_id=a.id
                 ORDER BY x.attempt DESC LIMIT 1) d ON true
             LEFT JOIN bandage_batches b ON b.id=d.batch_id
@@ -57,7 +62,7 @@ class AssistanceDispatch {
             WHERE a.accepted_at IS NOT NULL AND (d.id IS NOT NULL OR (? AND a.delivered_at IS NULL))
               AND (? OR t.vessel_id=own.vessel_id OR d.support_id=own.vessel_id)
             ORDER BY a.confirmed_at NULLS FIRST,d.eta NULLS LAST,a.requested_at,a.id
-            """,fleet,actor.getName(),shore,fleet);
+            """,fleet,actor.getName(),fleet,shore,fleet);
         var batches=shore?db.queryForList("""
             SELECT vessel_id,batch_id,code,expiry::text AS expiry,available FROM bandage_inventory
             WHERE days_left>=0 AND available>0 ORDER BY expiry,code
@@ -90,11 +95,48 @@ class AssistanceDispatch {
               AND ((a.bandage_boxes IS NULL AND qty.batch IS NULL) OR EXISTS (
                     SELECT 1 FROM bandage_inventory b WHERE b.batch_id=qty.batch AND b.vessel_id=stock.id
                       AND b.available>=a.bandage_boxes AND b.expiry>=(?::timestamptz AT TIME ZONE 'Asia/Colombo')::date))
+              AND a.plan_request_id IS NULL AND NOT EXISTS (SELECT 1 FROM voyage_assistance p WHERE p.plan_request_id=a.id)
               AND (SELECT count(*) FROM assistance_dispatch WHERE request_id=a.id)=?
             ON CONFLICT DO NOTHING
             """,form.previousAttempt()+1,form.supplies().strip(),Timestamp.from(form.eta()),actor.getName(),
                 form.support(),form.portions(),form.batchId(),request,Timestamp.from(form.eta()),form.previousAttempt())==1);
     }
+    record Allocation(@NotNull UUID id,@NotNull UUID support,@Positive int portions,@NotNull @Future Instant eta){}
+    @PostMapping("/{request}/plan")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void plan(@PathVariable UUID request,@Valid @RequestBody Allocation form,Authentication actor){
+        lock(request);
+        var vessel=db.queryForObject("SELECT t.vessel_id FROM voyage_assistance a JOIN voyages t ON t.id=a.voyage_id WHERE a.id=?",UUID.class,request);
+        require(!form.support().equals(vessel));
+        db.queryForList("SELECT id FROM vessels WHERE id IN (?,?) ORDER BY id FOR UPDATE",UUID.class,vessel,form.support());
+        require(supports().stream().anyMatch(s->form.support().equals(s.get("id"))));
+        var eta=Timestamp.from(form.eta());
+        int added=db.update("""
+            INSERT INTO voyage_assistance(id,voyage_id,plan_request_id,category,details,requested_by,requested_portions,accepted_at,accepted_by)
+            SELECT ?,a.voyage_id,a.id,'Food',a.details,a.requested_by,?,clock_timestamp(),?
+            FROM voyage_assistance a JOIN food_request_coverage c ON c.id=a.id
+            JOIN voyage_resupply_needs n ON n.id=a.voyage_id
+            JOIN voyage_food_forecasts donor ON donor.vessel_id=?
+            WHERE a.id=? AND a.accepted_at IS NOT NULL AND a.delivered_at IS NULL
+              AND NOT EXISTS(SELECT 1 FROM assistance_dispatch d WHERE d.request_id=a.id AND d.state<>'Declined')
+              AND least(donor.available,donor.arrival_balance)>=? AND donor.arrival_balance IS NOT NULL
+              AND c.remaining>=? AND n.uncovered>=? AND n.expected_at>=?
+            ON CONFLICT DO NOTHING
+            """,form.id(),form.portions(),actor.getName(),form.support(),request,form.portions(),form.portions(),form.portions(),eta);
+        if(added==0){
+            require(Boolean.TRUE.equals(db.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM voyage_assistance a JOIN assistance_dispatch d ON d.request_id=a.id
+                    WHERE a.id=? AND a.plan_request_id=? AND d.support_id=? AND a.requested_portions=? AND d.assigned_by=?)
+                """,Boolean.class,form.id(),request,form.support(),form.portions(),actor.getName())));
+            return;
+        }
+        db.update("""
+            INSERT INTO assistance_dispatch(request_id,attempt,support_id,supplies,eta,assigned_by,food_portions)
+            VALUES(?,1,?,'Food portions',?,?,?)
+            """,form.id(),form.support(),eta,actor.getName(),form.portions());
+    }
+
     @PostMapping("/{request}/{id}/action")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
