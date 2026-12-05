@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 
 import {VoyageTrack,type TrackFix,type VoyageWarning} from './VoyageTrack';
 
@@ -15,9 +15,10 @@ function waitTime(start:string,end:string) {
   return seconds<60 ? seconds+' s' : Math.floor(seconds/60)+' min '+seconds%60+' s';
 }
 
-export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boolean;back:()=>void}) {
+export function ManagerVoyageDetail({id,completed,initialPending,back}:{id:string;completed:boolean;initialPending:boolean;back:()=>void}) {
   const [showWarnings,setShowWarnings]=useState(false);
-  const [pendingOnly,setPendingOnly]=useState(false);
+  const [pendingOnly,setPendingOnly]=useState(initialPending);
+  const logHeading=useRef<HTMLHeadingElement>(null);
   const [mapRequest,setMapRequest]=useState<{id:string}>();
   const [data,setData]=useState<Detail|null>(null);
   const [error,setError]=useState('');
@@ -41,6 +42,13 @@ export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boo
     const timer=setTimeout(()=>refresh(v=>v+1),30000);
     return ()=>{active=false;controller.abort();clearTimeout(timeout);clearTimeout(timer);};
   },[id,version]);
+  const loaded=data!==null;
+  useEffect(()=>{
+    if(loaded && initialPending){
+      logHeading.current?.focus({preventScroll:true});
+      logHeading.current?.scrollIntoView({block:'start'});
+    }
+  },[loaded,initialPending]);
   const track=data?.track;
   const rows=useMemo(()=>track?.map(entry=>({entry})) ?? [],[track]);
   const visibleWarnings=data?.warnings.filter(w=>!pendingOnly || !w.acknowledged_at) ?? [];
@@ -58,7 +66,7 @@ export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boo
       {data.track.length>0 ? <p>Reported track · {data.track.length} {data.track.length===1?'position':'positions'}</p> : <p>No positions reported for this voyage.</p>}
       {(data.track.length>0 || (showWarnings && data.warnings.length>0)) &&
         <VoyageTrack rows={rows} mapRequest={mapRequest} warnings={showWarnings?data.warnings:undefined}/>}
-      <section aria-labelledby="voyageWarningLog"><div className="heading"><h3 id="voyageWarningLog">Voyage warning log</h3>
+      <section aria-labelledby="voyageWarningLog"><div className="heading"><h3 id="voyageWarningLog" ref={logHeading} tabIndex={-1}>Voyage warning log</h3>
         <label>Show<select value={pendingOnly?'pending':'all'} onChange={e=>setPendingOnly(e.target.value==='pending')}>
           <option value="all">All warnings</option><option value="pending">Awaiting acknowledgment</option>
         </select></label></div>

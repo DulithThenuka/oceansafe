@@ -60,9 +60,18 @@ class ManagerOverview {
             WHERE h.decision IS NOT NULL ORDER BY h.reviewed_at DESC,h.id
             """);
         var activeVoyages = db.queryForList("""
+            WITH pending AS (
+                SELECT trip.id,count(*) AS total,min(h.reviewed_at) AS oldest
+                FROM voyages trip JOIN warning_deliveries d ON d.recipient_id=trip.vessel_id
+                JOIN hazard_reports h ON h.id=d.report_id
+                WHERE trip.arrived_at IS NULL AND d.acknowledged_at IS NULL AND h.decision='Issued'
+                  AND h.reviewed_at BETWEEN trip.departed_at AND now()
+                GROUP BY trip.id
+            )
             SELECT s.id,s.vessel_name,t.destination,t.expected_at,s.last_position,s.due_at,
-                   r.requested_at AS awaiting_since
+                   r.requested_at AS awaiting_since,coalesce(p.total,0) AS pending_count,p.oldest AS oldest_warning
             FROM active_checkin_schedules s JOIN voyages t ON t.id=s.id
+            LEFT JOIN pending p ON p.id=s.id
             LEFT JOIN position_requests r ON r.voyage_id=s.id AND r.response_id IS NULL
             ORDER BY r.requested_at ASC NULLS LAST,lower(s.vessel_name),s.id
             """);
