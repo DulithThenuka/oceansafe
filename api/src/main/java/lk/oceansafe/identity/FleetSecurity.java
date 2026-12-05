@@ -60,6 +60,8 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.GET, assistance, "/api/v1/maritime/vessels/*/voyages/*/timeline").hasAnyRole("MARITIME_AUTHORITY","SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance, assistance+"/*/confirm").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST, assistance+"/*/accept",assistance+"/*/deliver").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.GET, "/offline.html","/outbox-worker.js","/assets/**").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/v1/outbox/profile").hasAnyRole("SHIP_CAPTAIN","SHIP_CREW")
             .requestMatchers(HttpMethod.GET, "/api/v1/session").authenticated()
             .requestMatchers(HttpMethod.GET, "/api/v1/manager/overview", "/api/v1/manager/voyages/*", "/api/v1/manager/completed-voyages").hasRole("FLEET_MANAGER")
             .requestMatchers(HttpMethod.GET, "/api/v1/food-forecasts","/api/v1/food-stock","/api/v1/medical-stock").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")

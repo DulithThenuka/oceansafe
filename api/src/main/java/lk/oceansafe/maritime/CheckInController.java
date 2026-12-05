@@ -48,8 +48,10 @@ class CheckInController {
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @org.springframework.transaction.annotation.Transactional
-    public void submit(@PathVariable UUID vesselId, @RequestParam(required=false) UUID voyageId, @Valid @RequestBody Entry entry, Authentication actor) {
+    public void submit(@PathVariable UUID vesselId, @RequestParam(required=false) UUID voyageId, @RequestParam(required=false) String outboxOwner, @Valid @RequestBody Entry entry, Authentication actor) {
         access.requireAccess(vesselId, actor);
+        if(outboxOwner!=null && (!actor.getName().equals(outboxOwner) || voyageId==null))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         access.lockVessel(vesselId);
         // Check the original receipt before applying rules for new entries.
         // Older clients omit voyageId and let the server attach the active voyage.
@@ -65,7 +67,18 @@ class CheckInController {
         var active=db.queryForList("SELECT id FROM voyages WHERE vessel_id=? AND arrived_at IS NULL",
             UUID.class,vesselId);
         UUID current=active.isEmpty()?null:active.get(0);
-        if(voyageId!=null && !voyageId.equals(current))throw new ResponseStatusException(HttpStatus.CONFLICT);
+        if(voyageId!=null && !voyageId.equals(current)){
+            if(outboxOwner==null)throw new ResponseStatusException(HttpStatus.CONFLICT);
+            int archived=db.update("""
+                INSERT INTO vessel_checkins(id,vessel_id,observed_at,latitude,longitude,people_on_board,food_portions,
+                    medical_stores,log_entry,recorded_by,voyage_id)
+                SELECT ?,vessel_id,?,?,?,?,?,?,?,?,id FROM voyages
+                WHERE id=? AND vessel_id=? AND ? BETWEEN departed_at AND arrived_at ON CONFLICT(id) DO NOTHING
+                """,entry.id(),Timestamp.from(entry.observedAt()),entry.latitude(),entry.longitude(),entry.peopleOnBoard(),
+                    entry.foodPortions(),entry.medicalStores().strip(),entry.logEntry().strip(),actor.getName(),voyageId,vesselId,Timestamp.from(entry.observedAt()));
+            if(archived!=1)throw new ResponseStatusException(HttpStatus.CONFLICT);
+            return;
+        }
         int inserted = db.update("""
             INSERT INTO vessel_checkins(id,vessel_id,observed_at,latitude,longitude,people_on_board,
                 food_portions,medical_stores,log_entry,recorded_by,voyage_id)

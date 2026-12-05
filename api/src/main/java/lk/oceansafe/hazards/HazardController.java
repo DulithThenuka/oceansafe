@@ -90,17 +90,20 @@ class HazardController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void submit(@Valid @RequestBody Report r, Authentication actor) {
+    void submit(@Valid @RequestBody Report r, Authentication actor,@RequestParam(required=false) String outboxOwner,
+                @RequestParam(required=false) UUID outboxVessel) {
+        if(outboxOwner!=null && (!actor.getName().equals(outboxOwner) || outboxVessel==null))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         int count = db.update("""
             INSERT INTO hazard_reports(id,source_id,reported_by,observed_at,latitude,longitude,details)
-            SELECT ?,vessel_id,username,?,?,?,? FROM hazard_ship_accounts WHERE username=?
+            SELECT ?,vessel_id,username,?,?,?,? FROM hazard_ship_accounts WHERE username=? AND (?::uuid IS NULL OR vessel_id=?)
             ON CONFLICT(id) DO NOTHING
-            """,r.id(),Timestamp.from(r.observedAt()),r.latitude(),r.longitude(),r.details().strip(),actor.getName());
+            """,r.id(),Timestamp.from(r.observedAt()),r.latitude(),r.longitude(),r.details().strip(),actor.getName(),outboxVessel,outboxVessel);
         if (count==0) {
             boolean replay = Boolean.TRUE.equals(db.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM hazard_reports WHERE id=? AND reported_by=? AND observed_at=?
-                  AND latitude=? AND longitude=? AND details=?)
-                """,Boolean.class,r.id(),actor.getName(),Timestamp.from(r.observedAt()),r.latitude(),r.longitude(),r.details().strip()));
+                  AND latitude=? AND longitude=? AND details=? AND (?::uuid IS NULL OR source_id=?))
+                """,Boolean.class,r.id(),actor.getName(),Timestamp.from(r.observedAt()),r.latitude(),r.longitude(),r.details().strip(),outboxVessel,outboxVessel));
             if (!replay) throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
     }

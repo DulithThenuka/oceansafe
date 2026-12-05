@@ -1,3 +1,4 @@
+import {enqueue,remembered} from './outbox';
 import {matchesStatus,matchesSearch,type HazardFilter} from './hazardFilters';
 import {sessionPost} from './sessionPost';
 import {WarningReroute} from './WarningReroute';
@@ -8,7 +9,7 @@ import {WarningChecklist, type WarningAction} from './WarningChecklist';
 import type {Session} from './main';
 
 export type Hazard = {usgs_event_id?:string|null;closed_at:string|null;closed_by:string|null;outcome:string|null;id:string;source:string;details:string;latitude:number;longitude:number;
-  observed_at:string;reviewed_at:string|null;decision:'Issued'|'Dismissed'|null;review_note:string|null;
+  observed_at:string;received_at:string;reviewed_at:string|null;decision:'Issued'|'Dismissed'|null;review_note:string|null;
   candidates:{id:string;name:string;fix:string|null;miles:number|null;recent:boolean|null}[];
   deliveries:{followUpComplete:boolean|null;routeStart:number|null;routeEnd:number|null;id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
 const endpoint='/api/v1/hazards';
@@ -45,6 +46,8 @@ export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?
   },[]);
   useEffect(()=>{void load();const timer=setInterval(()=>void load(),30000);
     return ()=>{clearInterval(timer);generation.current++;};},[load]);
+  useEffect(()=>{const update=()=>void load();window.addEventListener('observation-received',update);
+    return ()=>window.removeEventListener('observation-received',update);},[load]);
   async function post(path:string,body:unknown,message:string){
     setBusy(true);setNotice('');
     try{
@@ -77,7 +80,18 @@ export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?
   return <><section className="hero"><p className="region">SHIP &amp; SHORE · TRAINING</p><h1>Hazard reports</h1>
     <p>{session.canManageVoyage?'Report observations to shore and acknowledge warnings for your vessel.':session.shipboard?'Report a vessel observation to shore.':'Review vessel observations and track warning acknowledgments.'}</p></section>
     {session.shipboard && <section className="panel"><h2>Report an observation</h2>
-      <form className="checkin" onSubmit={async e=>{e.preventDefault();saveDraft();
+      <form className="checkin" onSubmit={async e=>{e.preventDefault();
+        const p=remembered();
+        if(p?.username===session.username && session.shipboard){
+          setBusy(true);
+          try{
+            await enqueue(p,'Hazard observation',{...draft,observedAt:new Date(draft.observedAt).toISOString(),
+              latitude:Number(draft.latitude),longitude:Number(draft.longitude)},null);
+            setDraft(newDraft());localStorage.removeItem(draftKey);setNotice('Saved to your Report outbox. It will send when connected.');
+          }catch(e){setNotice(e instanceof Error?e.message:'Could not save the report on this device.');}
+          finally{setBusy(false);}return;
+        }
+        saveDraft();
         if(await post('',{...draft,observedAt:new Date(draft.observedAt).toISOString(),
           latitude:Number(draft.latitude),longitude:Number(draft.longitude)},'Report received by shore.')){
           setDraft(newDraft());try{localStorage.removeItem(draftKey);}catch{/* Storage may be disabled. */}
@@ -104,7 +118,7 @@ export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?
     {reportId && <p>{deliveryId ? <>{session.canManageVoyage ? <a href="#tasks">Back to action inbox</a> : <a href="#follow-up">Back to warning follow-up</a>} · <a href={'#hazards/'+reportId}>Full report</a></> : <a href="#map">Back to marine map</a>} · <a href="#hazards">Show all reports</a></p>}
     {error && <p role="alert">{error}</p>}{!loaded && !error && <p>Loading…</p>}{loaded && !visibleRows.length && <p>{reportId?'This report is unavailable.':rows.length?'No reports match these filters.':(session.canManageVoyage?'No reports from your vessel or incoming warnings yet.':'No reports yet.')}</p>}
     {visibleRows.map(r=><article className="logRecord" key={r.id}><strong>{r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting shore review'}</strong>
-      <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}°</p>
+      <h3>{r.source} · {time(r.observed_at)}</h3><p>{r.details}</p><p>{r.latitude}°, {r.longitude}° · Received by shore {time(r.received_at)}</p>
       {r.usgs_event_id && <p><a href={'https://earthquake.usgs.gov/earthquakes/eventpage/'+encodeURIComponent(r.usgs_event_id)}
         target="_blank" rel="noopener noreferrer">USGS event {r.usgs_event_id}</a></p>}
       {r.review_note && <p>Shore review · {r.review_note}</p>}

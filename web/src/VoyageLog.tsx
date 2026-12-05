@@ -1,3 +1,4 @@
+import {enqueue,remembered} from './outbox';
 import {blankCheckin,checkinDraftKey,clearCheckin,loadCheckin} from './checkinDraft';
 import type {Waypoint} from './RouteEditor';
 import {VoyageTrack} from './VoyageTrack';
@@ -48,6 +49,8 @@ export function VesselLog({vessel,session,voyageId,writable,planned}:{vessel:Ves
     });
     return ()=>{active=false};
   },[path,version,voyageId]);
+  useEffect(()=>{const update=()=>refresh(n=>n+1);window.addEventListener('observation-received',update);
+    return ()=>window.removeEventListener('observation-received',update);},[]);
   async function submit(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data=draft;
@@ -56,6 +59,12 @@ export function VesselLog({vessel,session,voyageId,writable,planned}:{vessel:Ves
       foodPortions:Number(data.foodPortions)};
     setBusy(true);setStatus('');
     try {
+      const profile=remembered();
+      if(voyageId && profile?.captain && profile.username===session.username && profile.vessel===vessel.id){
+        await enqueue(profile,'Check-in',payload,voyageId);
+        try{clearCheckin(draftKey,snapshot.current);snapshot.current=null;}catch{}
+        setDraft(blankCheckin());setStatus('Saved to your Report outbox. It will send when connected.');return;
+      }
       const res = await sessionPost('/api/v1/maritime/'+path+(voyageId?'?voyageId='+voyageId:''),session,payload);
       if(res.status===401){location.assign('/login');return}
       if(res.status===409) throw new Error('Refresh the log. Check that the voyage is active, the observation follows departure, and an earlier submission with different details was not already recorded.');

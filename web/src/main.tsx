@@ -7,6 +7,8 @@ import {MarineMap} from './MarineMap';
 
 import {MedicalStock} from './MedicalStock';
 import {FoodForecast} from './FoodForecast';
+import {ReportOutbox,startSync} from './ReportOutbox';
+import {forget,identify,prepare,remembered,sync,watchAccount,type Profile} from './outbox';
 import {FoodStock} from './FoodStock';
 import {DispatchBoard} from './DispatchBoard';
 import {ManagerOverview} from './ManagerOverview';
@@ -29,6 +31,9 @@ function Fleet() {
     window.addEventListener('hashchange', change);
     return () => window.removeEventListener('hashchange', change);
   }, []);
+  const [profile,setProfile]=useState<Profile|null>(null);
+  const [offline,setOffline]=useState(false);
+  const [outboxError,setOutboxError]=useState('');
   const [session, setSession] = useState<Session | null>(null);
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [harbors, setHarbors] = useState<Harbor[]>([]);
@@ -44,11 +49,22 @@ function Fleet() {
   async function load() {
     setLoadError('');
     try {
-      const identity = await fetch('/api/v1/session');
-      if (identity.status === 401) { window.location.assign('/login'); return; }
+      let identity:Response;
+      try{identity=await fetch('/api/v1/session',{cache:'no-store',signal:AbortSignal.timeout(10000)});}
+      catch(e){const saved=remembered();if(saved){setSession(null);setProfile(saved);setOffline(true);return;}throw e;}
+      setOffline(false);
+      if (identity.status === 401) { forget();window.location.assign('/login'); return; }
       if (!identity.ok) throw new Error('Session unavailable');
       const account:Session = await identity.json();
       setSession(account);
+      try{
+        identify(account.username);
+        if(account.shipboard){
+          setProfile(remembered());
+          if('serviceWorker' in navigator)void navigator.serviceWorker.register('/outbox-worker.js').catch(()=>setOutboxError('Offline reload could not be prepared. Reconnect and reload this page.'));
+          void prepare(account.username).then(p=>{setProfile(p);void sync(p).catch(()=>{});}).catch(()=>setOutboxError('Could not prepare the Outbox. Reconnect and refresh.'));
+        }else setProfile(null);
+      }catch{setOutboxError('Device storage is unavailable.');}
       if (account.fleetManager) return;
       const [fleet, ports] = await Promise.all([request<Vessel[]>('vessels'), account.shipboard ? Promise.resolve([]) : request<Harbor[]>('harbors')]);
       setVessels(fleet);
@@ -58,7 +74,21 @@ function Fleet() {
       setLoadError('The fleet could not be loaded. Check the connection and try again.');
     }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    const reconnect=()=>void load();
+    window.addEventListener('online',reconnect);window.addEventListener('storage',watchAccount);
+    window.addEventListener('pageshow',restore);
+    function restore(e:PageTransitionEvent){if(e.persisted)location.reload();}
+    const stop=startSync();
+    return ()=>{stop();window.removeEventListener('online',reconnect);window.removeEventListener('storage',watchAccount);window.removeEventListener('pageshow',restore);};
+  }, []);
+  useEffect(()=>{
+    if(!session?.shipboard)return;
+    const refreshProfile=()=>{void prepare(session.username).then(setProfile).catch(()=>{});};
+    window.addEventListener('voyage-updated',refreshProfile);
+    return ()=>window.removeEventListener('voyage-updated',refreshProfile);
+  },[session]);
   async function register(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!session?.canRegister) return;
@@ -88,6 +118,8 @@ function Fleet() {
       setBusy(false);
     }
   }
+  if(offline && profile)return <main><ReportOutbox profile={profile} offline/></main>;
+  const outboxPage=page==='#outbox' && session?.shipboard;
   const hazardPage = page === '#hazards' || page.startsWith('#hazards/');
   const medicalPage=page==='#medical-stock';
   const forecastPage=page==='#food-forecast';
@@ -103,7 +135,7 @@ function Fleet() {
   const incidentBoard=session && <FleetIncidentBoard session={session} reportId={page.split('/')[1]}/>;
   const ship = session?.shipboard;
   const inboxPage = session?.canManageVoyage && ['', '#', '#tasks'].includes(page);
-  const voyagePage = page.startsWith('#voyage') || (ship && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
+  const voyagePage = page.startsWith('#voyage') || (ship && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
   const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
     (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
   const metrics = [
@@ -112,7 +144,7 @@ function Fleet() {
     ['Represented harbors', new Set(vessels.map(v => v.homeHarbor)).size]
   ] as const;
   return <>
-    <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
+    <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" onSubmit={()=>forget()} action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
     <main>{session?.fleetManager ? <><nav className="viewNav" aria-label="Workspace">
       <a href="#fleet" aria-current={!stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
       <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>{dispatchLink}{stockLink}</nav>
@@ -121,6 +153,7 @@ function Fleet() {
         {!ship && <><a href="#fleet" aria-current={!stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
         {session.canManageVoyage && <a href="#tasks" aria-current={inboxPage ? 'page' : undefined}>Action inbox</a>}
+        {session.shipboard && <a href="#outbox" aria-current={outboxPage?'page':undefined}>Report outbox</a>}
         <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
         <a href="#crew" aria-current={page === '#crew' ? 'page' : undefined}>Crew roster</a>
         {session.canRegister && <a href="#overdue" aria-current={page==='#overdue'?'page':undefined}>Overdue arrivals</a>}
@@ -131,7 +164,8 @@ function Fleet() {
         {(session.canManageVoyage || session.canRegister) && <>{dispatchLink}{stockLink}</>}
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </nav>}
-      {stockPage && (session?.canRegister || session?.canManageVoyage) ? stockBoard : dispatchPage && (session?.canRegister || session?.canManageVoyage) ? dispatchBoard : incidentPage && (session?.canRegister || session?.canManageVoyage) ? incidentBoard : inboxPage ? <CaptainInbox/> : session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals session={session}/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={(session.canRegister || session.canManageVoyage) && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
+      {outboxPage ? <>{outboxError && <p role="alert">{outboxError}</p>}{profile && profile.username===session?.username?
+        <ReportOutbox profile={profile}/>:<p>Preparing this account’s Outbox…</p>}</> : stockPage && (session?.canRegister || session?.canManageVoyage) ? stockBoard : dispatchPage && (session?.canRegister || session?.canManageVoyage) ? dispatchBoard : incidentPage && (session?.canRegister || session?.canManageVoyage) ? incidentBoard : inboxPage ? <CaptainInbox/> : session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals session={session}/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={(session.canRegister || session.canManageVoyage) && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
         <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
         voyagePage ? (ready && session ?
         <VoyageLog key={page} vessels={vessels} session={session} initialId={ship ? vessels[0]?.id : page.split('/')[1]} initialRequest={page.split('/')[4]==='request' ? page.split('/')[5] : undefined} initialTrip={page.split('/')[2]==='trip' ? page.split('/')[3] : undefined} returnReport={page.split('/')[2]==='trip' ? undefined : page.split('/')[2]}/> :
