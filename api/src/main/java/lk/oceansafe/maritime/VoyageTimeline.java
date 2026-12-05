@@ -25,7 +25,14 @@ class VoyageTimeline {
         access.requireAccess(vesselId, actor);
         return new FleetController.Result<>(true, db.queryForList("""
             WITH trip AS (SELECT * FROM voyages WHERE vessel_id=? AND id=?),
-            followups AS (
+            warnings AS (
+                SELECT d.id AS delivery_id,h.id AS report_id,h.details,h.reviewed_at,h.reviewed_by,
+                       d.acknowledged_at,d.acknowledged_by
+                FROM trip JOIN warning_deliveries d ON d.recipient_id=trip.vessel_id
+                JOIN hazard_reports h ON h.id=d.report_id
+                WHERE h.decision='Issued'
+                  AND h.reviewed_at BETWEEN trip.departed_at AND COALESCE(trip.arrived_at,now())
+            ), followups AS (
                 SELECT r.* FROM position_requests r JOIN trip ON trip.id=r.voyage_id
             ), assistance AS (
                 SELECT a.* FROM voyage_assistance a JOIN trip ON trip.id=a.voyage_id
@@ -64,8 +71,17 @@ class VoyageTimeline {
                        CASE WHEN EXISTS(SELECT 1 FROM followups WHERE response_id IS NULL)
                             THEN ' · Voyage ended before a response.' ELSE '' END
                 FROM trip WHERE arrived_at IS NOT NULL
+            ), timeline AS (
+                SELECT events.*,CAST(NULL AS uuid) AS report_id,CAST(NULL AS uuid) AS delivery_id FROM events
+                UNION ALL
+                SELECT reviewed_at,9,CAST(delivery_id AS text),'Warning issued',reviewed_by,details,
+                       report_id,delivery_id FROM warnings
+                UNION ALL
+                SELECT acknowledged_at,10,CAST(delivery_id AS text),'Warning acknowledged',acknowledged_by,
+                       details,report_id,delivery_id FROM warnings WHERE acknowledged_at IS NOT NULL
             )
-            SELECT event_time, title, actor, detail FROM events ORDER BY event_time, step, source_id
+            SELECT event_time,title,actor,detail,report_id,delivery_id FROM timeline
+            ORDER BY event_time,step,source_id
             """, vesselId, tripId));
     }
 }

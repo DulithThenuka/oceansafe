@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {request} from './api';
 
-type TimelineEvent = {event_time:string; title:string; actor:string; detail:string};
+type TimelineEvent = {event_time:string; title:string; actor:string; detail:string; report_id:string|null; delivery_id:string|null};
 
 export function VoyageTimeline({path,revision}:{path:string;revision:number}) {
   const [events,setEvents] = useState<TimelineEvent[]|null>(null);
@@ -27,7 +27,9 @@ export function VoyageTimeline({path,revision}:{path:string;revision:number}) {
     {!failed && events===null && <p>Loading timeline…</p>}
     {!failed && events?.length===0 && <p>No events for this voyage.</p>}
     {events && events.length>0 && <ol>{events.map((event,index)=>
-      <li className="logRecord" key={index}><strong>{event.title}</strong>
+      <li className="logRecord" key={index}><strong>{event.report_id && event.delivery_id
+        ? <a href={'#hazards/'+event.report_id+'/delivery/'+event.delivery_id}>{event.title}</a>
+        : event.title}</strong>
         <p><time dateTime={event.event_time}>{new Date(event.event_time).toLocaleString()}</time> · {event.actor}</p>
         <p>{event.detail}</p></li>)}</ol>}
   </section>;
