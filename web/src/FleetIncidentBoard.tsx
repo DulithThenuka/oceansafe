@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import type {Session} from './main';
 import {sessionPost} from './sessionPost';
 
-type LinkedRequest={id:string;category:string;details:string;state:string;requested:string;linked:boolean};
+type LinkedRequest={dispatched:boolean;dispatchable:boolean;id:string;category:string;details:string;state:string;requested:string;linked:boolean};
 type Row={report_id:string;details:string;closed_at:string|null;outcome:string|null;opened_by:string;opened_at:string;
   delivery_id:string;vessel_id:string;vessel_name:string;version:number;captain_status:string|null;captain_note:string|null;
   captain_at:string|null;captain_by:string|null;officer:string|null;next_action:string|null;completed:boolean;
@@ -84,7 +84,8 @@ function VesselRow({row:r,session,busy,save}:{row:Row;session:Session;busy:boole
     {r.captain_at && <p>{r.captain_by} · {local(r.captain_at)}</p>}
     {r.next_action && <p>Shore follow-up · {r.officer} · {r.next_action}</p>}
     {r.delay!=null && <p>Accepted reroute · ETA change {r.delay>0?'+':''}{r.delay} min</p>}
-    {r.requests.filter(a=>a.linked).map(a=><p key={a.id}>Assistance · {a.category} · {a.state} · {a.details}</p>)}
+    {r.requests.filter(a=>a.linked).map(a=><p key={a.id}>Assistance · {a.category} · {a.state} · {a.details}
+      {(a.dispatched || (session.canRegister && a.dispatchable)) && <> · <a href={'#dispatch/'+a.id}>View dispatch</a></>}</p>)}
     {!r.closed_at && session.canManageVoyage && <details><summary>Update crew and vessel status</summary>
       <form onSubmit={e=>{e.preventDefault();void save(r.delivery_id+'/response',{version:r.version,status,note});}}>
         <label>Status<select value={status} onChange={e=>setStatus(e.target.value)}>

@@ -51,6 +51,8 @@ class FleetIncidents {
                    r.officer,r.next_action,r.completed,
                    (SELECT delta_minutes FROM voyage_route_decisions p WHERE p.delivery_id=d.id AND p.status='Accepted') AS delay,
                    COALESCE((SELECT json_agg(json_build_object('id',a.id,'category',a.category,'details',a.details,
+                       'dispatched',EXISTS(SELECT 1 FROM assistance_dispatch ad WHERE ad.request_id=a.id),
+                       'dispatchable',a.accepted_at IS NOT NULL AND a.delivered_at IS NULL,
                        'linked',l.request_id IS NOT NULL,'requested',a.requested_at,
                        'state',CASE WHEN a.confirmed_at IS NOT NULL THEN 'Received' WHEN a.delivered_at IS NOT NULL THEN 'Delivered'
                          WHEN a.accepted_at IS NOT NULL THEN 'Accepted' ELSE 'Requested' END) ORDER BY a.requested_at DESC)

@@ -24,7 +24,8 @@ class AssistanceController {
     FleetController.Result<List<Map<String,Object>>> list(@PathVariable UUID vesselId,@PathVariable UUID tripId,Authentication actor) {
         access.requireAccess(vesselId,actor);
         return new FleetController.Result<>(true,db.queryForList("""
-            SELECT a.* FROM voyage_assistance a JOIN voyages v ON v.id=a.voyage_id
+            SELECT a.*,EXISTS(SELECT 1 FROM assistance_dispatch d WHERE d.request_id=a.id AND d.state<>'Declined') AS dispatched
+            FROM voyage_assistance a JOIN voyages v ON v.id=a.voyage_id
             WHERE v.vessel_id=? AND v.id=? ORDER BY a.requested_at DESC,a.id
             """,vesselId,tripId));
     }
@@ -60,12 +61,15 @@ class AssistanceController {
 
     @PostMapping("/{id}/deliver")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deliver(@PathVariable UUID vesselId,@PathVariable UUID tripId,@PathVariable UUID id,@Valid @RequestBody Delivery delivery,Authentication actor) {
+    @Transactional
+    public void deliver(@PathVariable UUID vesselId,@PathVariable UUID tripId,@PathVariable UUID id,@Valid @RequestBody Delivery delivery,Authentication actor) {
         access.requireAccess(vesselId,actor);
+        db.queryForList("SELECT id FROM voyage_assistance WHERE id=? FOR UPDATE",UUID.class,id);
         String note=delivery.note().strip();
         int changed=db.update("""
             UPDATE voyage_assistance a SET delivered_by=?,delivery_note=?,delivered_at=COALESCE(delivered_at,now())
             FROM voyages v WHERE a.id=? AND a.voyage_id=v.id AND v.id=? AND v.vessel_id=?
+              AND NOT EXISTS(SELECT 1 FROM assistance_dispatch d WHERE d.request_id=a.id AND d.state<>'Declined')
               AND accepted_by=? AND (delivered_at IS NULL OR delivery_note=?)
             """,actor.getName(),note,id,tripId,vesselId,actor.getName(),note);
         if(changed==0) conflict();

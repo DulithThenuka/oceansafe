@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {request} from './api';
 import type {Session} from './main';
 
-type Item={id:string;category:string;details:string;requested_by:string;requested_at:string;
+type Item={dispatched:boolean;id:string;category:string;details:string;requested_by:string;requested_at:string;
   accepted_by:string|null;accepted_at:string|null;delivered_by:string|null;delivered_at:string|null;
   delivery_note:string|null;confirmed_by:string|null;confirmed_at:string|null};
 const when=(s:string)=>new Date(s).toLocaleString();
@@ -62,7 +62,9 @@ export function VoyageAssistance({path,active,session,initialRequest}:{path:stri
         {item.delivered_at && <p>Delivery recorded by {item.delivered_by} · {when(item.delivered_at)} · {item.delivery_note}</p>}
         {item.confirmed_at && <p>Receipt confirmed by {item.confirmed_by} · {when(item.confirmed_at)}</p>}
         {session.canRegister && !item.accepted_at && <button disabled={busy} onClick={()=>void post('/'+item.id+'/accept',{},'Request accepted.')}>Accept request</button>}
-        {item.accepted_by===session.username && !item.delivered_at && <form onSubmit={e=>{
+        {item.accepted_at && (item.dispatched || (session.canRegister && !item.delivered_at)) &&
+          <p><a href={'#dispatch/'+item.id}>{item.dispatched?'Track dispatch':'Assign support vessel'}</a></p>}
+        {!item.dispatched && item.accepted_by===session.username && !item.delivered_at && <form onSubmit={e=>{
           e.preventDefault();const note=String(new FormData(e.currentTarget).get('note')).trim();
           if(note)void post('/'+item.id+'/deliver',{note},'Delivery recorded.');else setNotice('Enter a delivery note.');
         }}><label>Delivery note<input name="note" required maxLength={500}/></label><button disabled={busy}>Record delivery</button></form>}

@@ -1,0 +1,115 @@
+package lk.oceansafe.maritime;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/v1/dispatch")
+class AssistanceDispatch {
+    private final JdbcTemplate db;
+    private final boolean reef,tide;
+    AssistanceDispatch(JdbcTemplate db,@Value("${ship.captain.password:}") String first,
+                       @Value("${ship.second.captain.password:}") String second){
+        this.db=db;reef=!first.isBlank();tide=!second.isBlank();
+    }
+    record Assignment(@NotNull UUID support,@NotBlank @Size(max=500) String supplies,
+                      @NotNull @Future Instant eta,@Min(0) int previousAttempt){}
+    record Action(@NotNull @Pattern(regexp="accept|decline|eta|handover") String action,
+                  @Min(0) int version,@Size(max=500) String note,Instant eta){}
+    private List<Map<String,Object>> supports(){
+        return db.queryForList("""
+            SELECT DISTINCT v.id,v.vessel_name FROM vessels v JOIN hazard_ship_accounts a ON a.vessel_id=v.id
+            WHERE v.status='ACTIVE' AND ((a.username='captain' AND ?) OR (a.username='captain2' AND ?))
+            ORDER BY v.vessel_name,v.id
+            """,reef,tide);
+    }
+
+    @GetMapping
+    Map<String,Object> board(Authentication actor){
+        boolean shore=VesselAccess.isShore(actor);
+        boolean fleet=shore || actor.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_FLEET_MANAGER"));
+        var rows=db.queryForList("""
+            SELECT a.id AS request_id,t.id AS voyage_id,t.vessel_id,v.vessel_name,a.category,a.details,
+                a.delivered_at,a.delivered_by,a.delivery_note,a.confirmed_at,a.confirmed_by,
+                d.id,d.support_id,s.vessel_name AS support_name,d.supplies,d.eta,d.state,d.attempt,d.version,
+                d.assigned_at,d.assigned_by,d.response_note,d.responded_by,d.responded_at,
+                COALESCE(d.support_id=own.vessel_id,false) AS is_support,
+                COALESCE(t.vessel_id=own.vessel_id,false) AS is_recipient,
+                CASE WHEN ? OR t.vessel_id=own.vessel_id THEN (
+                    SELECT string_agg(w.report_id::text,',' ORDER BY w.report_id) FROM incident_assistance l
+                    JOIN warning_deliveries w ON w.id=l.delivery_id WHERE l.request_id=a.id) END AS incidents
+            FROM voyage_assistance a JOIN voyages t ON t.id=a.voyage_id JOIN vessels v ON v.id=t.vessel_id
+            LEFT JOIN hazard_ship_accounts own ON own.username=?
+            LEFT JOIN LATERAL (SELECT * FROM assistance_dispatch x WHERE x.request_id=a.id
+                ORDER BY x.attempt DESC LIMIT 1) d ON true
+            LEFT JOIN vessels s ON s.id=d.support_id
+            WHERE a.accepted_at IS NOT NULL AND (d.id IS NOT NULL OR (? AND a.delivered_at IS NULL))
+              AND (? OR t.vessel_id=own.vessel_id OR d.support_id=own.vessel_id)
+            ORDER BY a.confirmed_at NULLS FIRST,d.eta NULLS LAST,a.requested_at,a.id
+            """,fleet,actor.getName(),shore,fleet);
+        return Map.of("rows",rows,"supports",shore?supports():List.of());
+    }
+    private void lock(UUID request){
+        if(db.queryForList("SELECT id FROM voyage_assistance WHERE id=? FOR UPDATE",UUID.class,request).isEmpty())
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+    private static void require(boolean condition){
+        if(!condition)throw new ResponseStatusException(HttpStatus.CONFLICT);
+    }
+    @PostMapping("/{request}/assign")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void assign(@PathVariable UUID request,@Valid @RequestBody Assignment form,Authentication actor){
+        lock(request);
+        require(supports().stream().anyMatch(s->form.support().equals(s.get("id"))));
+        require(db.update("""
+            INSERT INTO assistance_dispatch(request_id,attempt,support_id,supplies,eta,assigned_by)
+            SELECT a.id,?, ?,?,?,? FROM voyage_assistance a JOIN voyages t ON t.id=a.voyage_id
+            WHERE a.id=? AND t.vessel_id<>? AND a.accepted_at IS NOT NULL AND a.delivered_at IS NULL
+              AND (SELECT count(*) FROM assistance_dispatch WHERE request_id=a.id)=?
+            ON CONFLICT DO NOTHING
+            """,form.previousAttempt()+1,form.support(),form.supplies().strip(),Timestamp.from(form.eta()),actor.getName(),
+                request,form.support(),form.previousAttempt())==1);
+    }
+    @PostMapping("/{request}/{id}/action")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void act(@PathVariable UUID request,@PathVariable UUID id,@Valid @RequestBody Action form,Authentication actor){
+        lock(request);
+        var rows=db.queryForList("""
+            SELECT d.state FROM assistance_dispatch d JOIN hazard_ship_accounts own ON own.vessel_id=d.support_id
+            JOIN voyage_assistance a ON a.id=d.request_id
+            WHERE own.username=? AND d.id=? AND a.id=? AND d.version=? AND a.delivered_at IS NULL
+            """,actor.getName(),id,request,form.version());
+        require(!rows.isEmpty());
+        var state=rows.get(0).get("state");
+        switch(form.action()){
+            case "accept","decline" -> {
+                require("Assigned".equals(state));
+                if(form.action().equals("decline"))require(form.note()!=null && !form.note().isBlank());
+                db.update("UPDATE assistance_dispatch SET state=?,response_note=?,responded_by=?,responded_at=clock_timestamp(),version=version+1 WHERE id=?",
+                    form.action().equals("accept")?"Underway":"Declined",form.note(),actor.getName(),id);
+            }
+            case "eta" -> {
+                require("Underway".equals(state) && form.eta()!=null && form.eta().isAfter(Instant.now()));
+                db.update("UPDATE assistance_dispatch SET eta=?,version=version+1 WHERE id=?",Timestamp.from(form.eta()),id);
+            }
+            case "handover" -> {
+                require("Underway".equals(state) && form.note()!=null && !form.note().isBlank());
+                db.update("UPDATE voyage_assistance SET delivered_by=?,delivered_at=clock_timestamp(),delivery_note=? WHERE id=?",
+                    actor.getName(),form.note().strip(),request);
+                db.update("UPDATE assistance_dispatch SET state='Handed over',version=version+1 WHERE id=?",id);
+            }
+        }
+    }
+}

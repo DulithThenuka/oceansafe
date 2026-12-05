@@ -45,6 +45,7 @@ export function AssistanceInbox() {
         <p>{item.origin} → {item.destination} · {new Date(item.requested_at).toLocaleString()}</p>
         {item.confirmed_at && <><p>Delivered by {item.delivered_by} · {item.delivered_at && new Date(item.delivered_at).toLocaleString()} · {item.delivery_note}</p>
           <p>Receipt confirmed by {item.confirmed_by} · {new Date(item.confirmed_at).toLocaleString()}</p></>}
+        {item.accepted_at && !item.delivered_at && <p><a href={'#dispatch/'+item.id}>Manage dispatch</a></p>}
         <a href={`#voyage/${item.vessel_id}/trip/${item.voyage_id}`}>Open voyage</a>
       </article>)}</section></>;
 }
