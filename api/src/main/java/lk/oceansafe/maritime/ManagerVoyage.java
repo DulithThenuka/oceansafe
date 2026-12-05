@@ -1,0 +1,40 @@
+package lk.oceansafe.maritime;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+class ManagerVoyage {
+    private final JdbcTemplate db;
+    ManagerVoyage(JdbcTemplate db) { this.db=db; }
+
+    record Detail(Map<String,Object> voyage,List<Map<String,Object>> requests) {}
+
+    @GetMapping("/api/v1/manager/voyages/{id}")
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public Detail detail(@PathVariable UUID id) {
+        var voyages=db.queryForList("""
+            SELECT v.vessel_name,t.origin,t.destination,t.expected_at,t.arrived_at,s.due_at,
+                   c.latitude,c.longitude,c.observed_at
+            FROM voyages t JOIN vessels v ON v.id=t.vessel_id
+            LEFT JOIN active_checkin_schedules s ON s.id=t.id
+            LEFT JOIN vessel_checkins c ON c.id=(SELECT p.id FROM vessel_checkins p
+                WHERE p.voyage_id=t.id ORDER BY p.observed_at DESC,p.received_at DESC,p.id LIMIT 1)
+            WHERE t.id=?
+            """,id);
+        if(voyages.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var requests=db.queryForList("""
+            SELECT r.id,r.requested_at,r.requested_by,c.received_at,c.recorded_by
+            FROM position_requests r LEFT JOIN vessel_checkins c ON c.id=r.response_id AND c.voyage_id=r.voyage_id
+            WHERE r.voyage_id=? ORDER BY r.requested_at DESC,r.id
+            """,id);
+        return new Detail(voyages.get(0),requests);
+    }
+}

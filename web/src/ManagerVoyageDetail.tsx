@@ -1,0 +1,55 @@
+import {useEffect,useState} from 'react';
+
+type Detail={
+  voyage:{vessel_name:string;origin:string;destination:string;expected_at:string;arrived_at:string|null;
+    due_at:string|null;observed_at:string|null;latitude:number|null;longitude:number|null};
+  requests:{id:string;requested_at:string;requested_by:string;received_at:string|null;recorded_by:string|null}[];
+};
+const local=(s:string)=>new Date(s).toLocaleString();
+
+function waitTime(start:string,end:string) {
+  const seconds=Math.max(0,Math.floor((Date.parse(end)-Date.parse(start))/1000));
+  return seconds<60 ? seconds+' s' : Math.floor(seconds/60)+' min '+seconds%60+' s';
+}
+
+export function ManagerVoyageDetail({id,back}:{id:string;back:()=>void}) {
+  const [data,setData]=useState<Detail|null>(null);
+  const [error,setError]=useState('');
+  const [version,refresh]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    async function load(){
+      try{
+        const response=await fetch('/api/v1/manager/voyages/'+id,{signal:controller.signal,cache:'no-store'});
+        if(response.status===401){location.assign('/login');return;}
+        if(!response.ok)throw new Error('Could not load voyage details (HTTP '+response.status+').');
+        const detail:Detail=await response.json();
+        if(active){setData(detail);setError('');}
+      }catch(e){if(active)setError(controller.signal.aborted?'Voyage refresh timed out. Try again.':
+        e instanceof Error?e.message:'Could not load voyage details.');}
+      finally{clearTimeout(timeout);}
+    }
+    void load();
+    const timer=setTimeout(()=>refresh(v=>v+1),30000);
+    return ()=>{active=false;controller.abort();clearTimeout(timeout);clearTimeout(timer);};
+  },[id,version]);
+  const v=data?.voyage;
+  return <section className="panel"><button className="secondary" onClick={back}>Back to active voyages</button>
+    <div className="heading"><h2>{v?v.vessel_name:'Voyage details'}</h2>
+      <button className="secondary" onClick={()=>refresh(n=>n+1)}>Refresh voyage</button></div>
+    {error && <p role="alert">{error}</p>}{!data && !error && <p>Loading voyage…</p>}
+    {v && data && <><h3>{v.origin} → {v.destination}</h3>
+      <p>Latest ETA · {local(v.expected_at)}{v.arrived_at && ' · Arrived '+local(v.arrived_at)}</p>
+      <p>Last position · {v.observed_at?v.latitude+'°, '+v.longitude+'° · '+local(v.observed_at):'Awaiting first check-in'}</p>
+      <p>Next check-in · {v.arrived_at?'Voyage ended':v.due_at?local(v.due_at):'Scheduling off'}</p>
+      <h3>Recent position requests</h3>
+      {!data.requests.length && <p>No position updates requested on this voyage.</p>}
+      {data.requests.map(r=><article className="logRecord" key={r.id}>
+        <strong>Position update requested</strong><p>{local(r.requested_at)} · {r.requested_by}</p>
+        {r.received_at?<p>Responded by {r.recorded_by} · {local(r.received_at)} · Shore waited {waitTime(r.requested_at,r.received_at)}</p>:
+          <p>{v.arrived_at?'Voyage ended before a response.':'Awaiting response'}</p>}
+      </article>)}</>}
+  </section>;
+}

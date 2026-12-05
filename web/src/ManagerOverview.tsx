@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {ManagerVoyageDetail} from './ManagerVoyageDetail';
 import * as L from 'leaflet';
 
 type Vessel={vessel_name:string;registration_number:string;status:string;harbor:string;
@@ -12,8 +13,8 @@ type ActiveVoyage={id:string;vessel_name:string;destination:string;expected_at:s
 type Summary={vessels:Vessel[];incidents:Incident[];activeVoyages:ActiveVoyage[]};
 const time=(s:string)=>new Date(s).toLocaleString();
 
-function ActiveVoyages({voyages}:{voyages:ActiveVoyage[]}) {
-  const [pendingOnly,setPendingOnly]=useState(false);
+function ActiveVoyages({voyages,pendingOnly,setPendingOnly,open}:{voyages:ActiveVoyage[];pendingOnly:boolean;
+  setPendingOnly:(value:boolean)=>void;open:(id:string)=>void}) {
   const visible=pendingOnly ? voyages.filter(v=>v.awaiting_since!==null) : voyages;
   return <section aria-labelledby="activeVoyages"><div className="heading"><h2 id="activeVoyages">Active voyages</h2>
     <label>Show <select value={pendingOnly?'pending':'all'} onChange={e=>setPendingOnly(e.target.value==='pending')}>
@@ -22,7 +23,7 @@ function ActiveVoyages({voyages}:{voyages:ActiveVoyage[]}) {
     {visible.length===0 ? <p>{pendingOnly?'No active voyages are awaiting a response.':'No active voyages.'}</p> :
       <div className="scroll"><table aria-label="Active voyages"><thead><tr>
         {['Vessel','Destination','Latest ETA','Last position reported','Next check-in due','Shore request'].map(s=><th scope="col" key={s}>{s}</th>)}
-      </tr></thead><tbody>{visible.map(v=><tr key={v.id}><th scope="row">{v.vessel_name}</th>
+      </tr></thead><tbody>{visible.map(v=><tr key={v.id}><th scope="row">{v.vessel_name}<br/><button className="secondary" aria-label={'View voyage for '+v.vessel_name} onClick={()=>open(v.id)}>View voyage</button></th>
         <td>{v.destination}</td><td>{time(v.expected_at)}</td>
         <td>{v.last_position?time(v.last_position):'Awaiting first check-in'}</td>
         <td>{v.due_at?time(v.due_at):'Scheduling off'}</td>
@@ -59,6 +60,8 @@ function Positions({summary}:{summary:Summary}){
 }
 
 export function ManagerOverview(){
+  const [selected,setSelected]=useState<string|null>(null);
+  const [pendingOnly,setPendingOnly]=useState(false);
   const [data,setData]=useState<Summary|null>(null);
   const [version,refresh]=useState(0);
   const [error,setError]=useState('');
@@ -76,11 +79,14 @@ export function ManagerOverview(){
     void load();const timer=setTimeout(()=>refresh(v=>v+1),30000);
     return ()=>{controller.abort();clearTimeout(timer);};
   },[version]);
+  if(selected)return <ManagerVoyageDetail key={selected} id={selected} back={()=>{
+    setSelected(null);refresh(v=>v+1);
+  }}/>;
   return <><section className="hero"><p className="region">Fleet Manager · Read-only</p><h1>Fleet overview</h1>
     <p>Voyages, crew counts, supplies and reviewed incidents across the fleet.</p></section>
     <section className="panel"><div className="heading"><h2>Fleet status</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh overview</button></div>
     {error && <p role="alert">{error}</p>}{!data && !error && <p>Loading fleet…</p>}
-    {data && <><ActiveVoyages voyages={data.activeVoyages}/><Positions summary={data}/><p>Teal marks last reported vessel positions. Red marks issued warnings.</p>
+    {data && <><ActiveVoyages voyages={data.activeVoyages} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} open={setSelected}/><Positions summary={data}/><p>Teal marks last reported vessel positions. Red marks issued warnings.</p>
       {!data.vessels.length ? <p>No registered vessels.</p> : <div className="scroll"><table><thead><tr>
         {['Vessel','Latest voyage','Last position','Crew','Supplies'].map(s=><th key={s}>{s}</th>)}
       </tr></thead><tbody>{data.vessels.map(v=><tr key={v.registration_number}>
