@@ -13,7 +13,7 @@ import {VesselLog} from './VoyageLog';
 import {RouteEditor,type Waypoint} from './RouteEditor';
 
 type Revision={version:number;previous_eta:string;revised_eta:string;reason:string;revised_by:string;revised_at:string};
-type Trip={id:string;route_version:number;waypoints:Waypoint[];origin:string;destination:string;departed_at:string;expected_at:string;
+type Trip={id:string;route_version:number;reached_waypoint:number;waypoints:Waypoint[];origin:string;destination:string;departed_at:string;expected_at:string;
   arrived_at:string|null;opening_food:number;opening_medicine:string;eta_version:number;eta_revisions:Revision[]};
 type Crew={id:string;full_name:string;department:string;duty:string;signed_on_at:string;signed_off_at:string|null};
 const local=(value:string)=>new Date(value).toLocaleString();
@@ -45,6 +45,7 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
     try{
       const res=await sessionPost('/api/v1/maritime/'+path+suffix,session,payload);
       if(res.status===401){location.assign('/login');return false;}
+      if(res.status===409 && suffix.endsWith('/progress'))throw new Error('Voyage or route progress changed. Check the refreshed next waypoint.');
       if(res.status===409 && suffix.endsWith('/route'))throw new Error('The route changed or the voyage ended. Cancel your edits and reopen the latest route.');
       if(res.status===409 && suffix.endsWith('/eta')) throw new Error('Review the refreshed voyage. It must still be active and the revised ETA must be different and in the future.');
       if(res.status===409) throw new Error('Check voyage history. Departure must follow the last arrival and the vessel can have only one active voyage.');
@@ -86,8 +87,18 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
             <label>Reason for revision<input name="reason" required maxLength={500}/></label>
             <button disabled={busy}>Save revised ETA</button>
           </form></details>}
+        {trip.waypoints.length>0 && <section><h4>Route progress</h4>
+          <p>{trip.reached_waypoint?'Reached waypoint '+trip.reached_waypoint+' of '+trip.waypoints.length:'Progress unconfirmed'}</p>
+          {trip.reached_waypoint<trip.waypoints.length ? <p>Next: waypoint {trip.reached_waypoint+1} · {trip.waypoints[trip.reached_waypoint].latitude}°, {trip.waypoints[trip.reached_waypoint].longitude}°</p> : <p>Final waypoint reached.</p>}
+          {session.canManageVoyage && !trip.arrived_at && draft?.tripId!==trip.id && trip.reached_waypoint<trip.waypoints.length &&
+            <button disabled={busy} onClick={async()=>{
+              const waypoint=trip.reached_waypoint+1;
+              if(await save('/'+trip.id+'/route/progress',{version:trip.route_version,waypoint}))setMessage('Waypoint '+waypoint+' reached.');
+            }}>Mark waypoint {trip.reached_waypoint+1} reached</button>}
+        </section>}
         {session.canManageVoyage && !trip.arrived_at && (draft?.tripId===trip.id ?
           <section><RouteEditor points={draft.points} disabled={busy} change={points=>setDraft({...draft,points})}/>
+            {trip.reached_waypoint>0 && <p>Saving this edited route resets waypoint progress.</p>}
             <button disabled={busy || draft.points.length===1} onClick={async()=>{
               if(await save('/'+trip.id+'/route',{version:draft.version,waypoints:draft.points})){
                 setDraft(null);setMessage('Planned route saved.');

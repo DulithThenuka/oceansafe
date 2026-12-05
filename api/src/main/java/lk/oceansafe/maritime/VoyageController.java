@@ -45,7 +45,7 @@ class VoyageController {
     FleetController.Result<List<Map<String,Object>>> list(@PathVariable UUID vesselId,Authentication actor) {
         access.requireAccess(vesselId,actor);
         var trips=db.queryForList("""
-            SELECT id,origin,destination,departed_at,expected_at,arrived_at,opening_food,opening_medicine,eta_version,route_version
+            SELECT id,origin,destination,departed_at,expected_at,arrived_at,opening_food,opening_medicine,eta_version,route_version,reached_waypoint
             FROM voyages WHERE vessel_id=? ORDER BY departed_at DESC,id
             """,vesselId);
         var histories = new HashMap<Object,List<Map<String,Object>>>();
@@ -94,12 +94,28 @@ class VoyageController {
         access.requireAccess(vesselId,actor);
         access.lockVessel(vesselId);
         int updated=db.update("""
-            UPDATE voyages SET route_version=route_version+1
+            UPDATE voyages SET route_version=route_version+1,reached_waypoint=0
             WHERE id=? AND vessel_id=? AND route_version=? AND arrived_at IS NULL
             """,id,vesselId,change.version());
         if(updated==0)throw new ResponseStatusException(HttpStatus.CONFLICT);
         db.update("DELETE FROM voyage_waypoints WHERE voyage_id=?",id);
         writePoints(id,change.waypoints());
+    }
+
+    record Progress(@NotNull @PositiveOrZero Integer version,@NotNull @Min(1) @Max(100) Integer waypoint) {}
+
+    @PostMapping("/{id}/route/progress")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void progress(@PathVariable UUID vesselId,@PathVariable UUID id,@Valid @RequestBody Progress next,Authentication actor) {
+        access.requireAccess(vesselId,actor);
+        access.lockVessel(vesselId);
+        int changed=db.update("""
+            UPDATE voyages SET reached_waypoint=?,route_version=route_version+1
+            WHERE id=? AND vessel_id=? AND arrived_at IS NULL AND route_version=? AND reached_waypoint=?
+              AND EXISTS(SELECT 1 FROM voyage_waypoints WHERE voyage_id=? AND sequence_no=?)
+            """,next.waypoint(),id,vesselId,next.version(),next.waypoint()-1,id,next.waypoint());
+        if(changed==0)throw new ResponseStatusException(HttpStatus.CONFLICT);
     }
 
     record EtaChange(@NotNull @PositiveOrZero Integer version, @NotNull Instant expectedAt,

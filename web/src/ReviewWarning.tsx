@@ -1,4 +1,5 @@
 import {useRef, useState} from 'react';
+import {RouteMatches} from './RouteMatches';
 import type {Hazard} from './Hazards';
 
 export function ReviewWarning({report,busy,review}:{report:Hazard;busy:boolean;
@@ -32,7 +33,7 @@ export function ReviewWarning({report,busy,review}:{report:Hazard;busy:boolean;
     void review(decision,message,decision==='Issued' ? recipients : []);
   }
 
-  return <section aria-label="Shore review"><fieldset disabled={busy}><legend>Receiving vessels</legend>
+  return <section aria-label="Shore review"><RouteMatches key={report.id} reportId={report.id}/><fieldset disabled={busy}><legend>Receiving vessels</legend>
     <p>Select vessels within 25 nautical miles whose position was reported in the past six hours.</p>
     {!report.candidates.length && <p>No receiving captains configured for this report.</p>}
     {report.candidates.map(c=><div key={c.id}><label>
