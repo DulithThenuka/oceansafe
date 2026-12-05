@@ -71,6 +71,9 @@ class VoyageTimeline {
                        CASE WHEN EXISTS(SELECT 1 FROM followups WHERE response_id IS NULL)
                             THEN ' · Voyage ended before a response.' ELSE '' END
                 FROM trip WHERE arrived_at IS NOT NULL
+            ), checklist AS (
+                SELECT a.*,w.report_id,w.delivery_id
+                FROM warnings w JOIN warning_actions a ON a.warning_id=w.delivery_id
             ), timeline AS (
                 SELECT events.*,CAST(NULL AS uuid) AS report_id,CAST(NULL AS uuid) AS delivery_id FROM events
                 UNION ALL
@@ -79,6 +82,12 @@ class VoyageTimeline {
                 UNION ALL
                 SELECT acknowledged_at,10,CAST(delivery_id AS text),'Warning acknowledged',acknowledged_by,
                        details,report_id,delivery_id FROM warnings WHERE acknowledged_at IS NOT NULL
+                UNION ALL
+                SELECT assigned_at,11,CAST(id AS text),'Action assigned',assigned_by,description,
+                       report_id,delivery_id FROM checklist
+                UNION ALL
+                SELECT completed_at,12,CAST(id AS text),'Action completed',completed_by,description,
+                       report_id,delivery_id FROM checklist WHERE completed_at IS NOT NULL
             )
             SELECT event_time,title,actor,detail,report_id,delivery_id FROM timeline
             ORDER BY event_time,step,source_id
