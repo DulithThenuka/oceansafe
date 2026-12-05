@@ -7,9 +7,10 @@ export type TrackFix={latitude:number;longitude:number;observedAt:string};
 export type VoyageWarning={id:string;latitude:number;longitude:number;details:string;issued_at:string;acknowledged_at:string|null};
 
 // Rows are newest first, matching the check-in history and manager detail APIs.
-export function VoyageTrack({rows,warnings}:{rows:{entry:TrackFix}[];warnings?:VoyageWarning[]}) {
+export function VoyageTrack({rows,warnings,mapRequest}:{rows:{entry:TrackFix}[];warnings?:VoyageWarning[];mapRequest?:{id:string}}) {
   const element=useRef<HTMLDivElement>(null);
   const map=useRef<L.Map|null>(null);
+  const warningMarkers=useRef(new Map<string,L.CircleMarker>());
   const fitted=useRef<boolean|null>(null);
   useEffect(()=>{
     if(!element.current)return;
@@ -48,8 +49,9 @@ export function VoyageTrack({rows,warnings}:{rows:{entry:TrackFix}[];warnings?:V
       const status=document.createElement('p');
       status.textContent=warning.acknowledged_at?'Acknowledged · '+new Date(warning.acknowledged_at).toLocaleString():'Awaiting acknowledgment';
       popup.append(title,issued,status);
-      L.circleMarker(point,{radius:9,color:'#862d17',fillColor:'#f39240',fillOpacity:1})
+      const marker=L.circleMarker(point,{radius:9,color:'#862d17',fillColor:'#f39240',fillOpacity:1})
         .bindTooltip('Vessel warning').bindPopup(popup).addTo(layer);
+      warningMarkers.current.set(warning.id,marker);
       bounds.extend(point);
     }
     const overlayVisible=Boolean(warnings?.length);
@@ -57,7 +59,15 @@ export function VoyageTrack({rows,warnings}:{rows:{entry:TrackFix}[];warnings?:V
       view.fitBounds(bounds,{padding:[30,30],maxZoom:10});
       fitted.current=overlayVisible;
     }
-    return ()=>{layer.remove();};
+    return ()=>{warningMarkers.current.clear();layer.remove();};
   },[rows,warnings]);
+  useEffect(()=>{
+    if(!mapRequest)return;
+    const marker=warningMarkers.current.get(mapRequest.id);
+    if(!marker || !map.current)return;
+    element.current?.scrollIntoView({block:'center'});
+    map.current.setView(marker.getLatLng(),Math.max(map.current.getZoom(),10),{animate:false});
+    marker.openPopup();
+  },[mapRequest]);
   return <div ref={element} className="mapCanvas" aria-label={warnings?.length?"Reported positions and vessel warnings":"Reported vessel positions"}/>;
 }

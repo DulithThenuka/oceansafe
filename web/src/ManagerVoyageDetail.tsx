@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 
 import {VoyageTrack,type TrackFix,type VoyageWarning} from './VoyageTrack';
 
@@ -17,6 +17,8 @@ function waitTime(start:string,end:string) {
 
 export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boolean;back:()=>void}) {
   const [showWarnings,setShowWarnings]=useState(false);
+  const [pendingOnly,setPendingOnly]=useState(false);
+  const [mapRequest,setMapRequest]=useState<{id:string}>();
   const [data,setData]=useState<Detail|null>(null);
   const [error,setError]=useState('');
   const [version,refresh]=useState(0);
@@ -39,6 +41,9 @@ export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boo
     const timer=setTimeout(()=>refresh(v=>v+1),30000);
     return ()=>{active=false;controller.abort();clearTimeout(timeout);clearTimeout(timer);};
   },[id,version]);
+  const track=data?.track;
+  const rows=useMemo(()=>track?.map(entry=>({entry})) ?? [],[track]);
+  const visibleWarnings=data?.warnings.filter(w=>!pendingOnly || !w.acknowledged_at) ?? [];
   const v=data?.voyage;
   return <section className="panel"><button className="secondary" onClick={back}>{completed?'Back to completed voyages':'Back to active voyages'}</button>
     <div className="heading"><h2>{v?v.vessel_name:'Voyage details'}</h2>
@@ -49,11 +54,23 @@ export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boo
       <p>Last position · {v.observed_at?v.latitude+'°, '+v.longitude+'° · '+local(v.observed_at):'Awaiting first check-in'}</p>
       <p>Next check-in · {v.arrived_at?'Voyage ended':v.due_at?local(v.due_at):'Scheduling off'}</p>
       <h3>Track map</h3>
-      <label><input type="checkbox" checked={showWarnings} onChange={e=>setShowWarnings(e.target.checked)}/> Show warnings ({data.warnings.length})</label>
+      <label><input type="checkbox" checked={showWarnings} onChange={e=>{setShowWarnings(e.target.checked);setMapRequest(undefined);}}/> Show warnings ({data.warnings.length})</label>
       {data.track.length>0 ? <p>Reported track · {data.track.length} {data.track.length===1?'position':'positions'}</p> : <p>No positions reported for this voyage.</p>}
-      {showWarnings && !data.warnings.length && <p>No warnings issued to this vessel during this voyage.</p>}
       {(data.track.length>0 || (showWarnings && data.warnings.length>0)) &&
-        <VoyageTrack rows={data.track.map(entry=>({entry}))} warnings={showWarnings?data.warnings:undefined}/>}
+        <VoyageTrack rows={rows} mapRequest={mapRequest} warnings={showWarnings?data.warnings:undefined}/>}
+      <section aria-labelledby="voyageWarningLog"><div className="heading"><h3 id="voyageWarningLog">Voyage warning log</h3>
+        <label>Show<select value={pendingOnly?'pending':'all'} onChange={e=>setPendingOnly(e.target.value==='pending')}>
+          <option value="all">All warnings</option><option value="pending">Awaiting acknowledgment</option>
+        </select></label></div>
+        {visibleWarnings.length===0 ? <p>{data.warnings.length?'All voyage warnings have been acknowledged.':'No warnings issued to this vessel during this voyage.'}</p> :
+          <div className="scroll"><table aria-label="Voyage warning log"><thead><tr>
+            {['Hazard','Issued','Acknowledgment','Map'].map(h=><th key={h} scope="col">{h}</th>)}
+          </tr></thead><tbody>{visibleWarnings.map(w=><tr key={w.id}>
+            <th scope="row">{w.details}</th><td>{local(w.issued_at)}</td>
+            <td>{w.acknowledged_at?'Acknowledged · '+local(w.acknowledged_at):'Awaiting acknowledgment'}</td>
+            <td><button className="secondary" onClick={()=>{setShowWarnings(true);setMapRequest({id:w.id});}}>Show on map</button></td>
+          </tr>)}</tbody></table></div>}
+      </section>
       <h3>Recent position requests</h3>
       {!data.requests.length && <p>No position updates requested on this voyage.</p>}
       {data.requests.map(r=><article className="logRecord" key={r.id}>
