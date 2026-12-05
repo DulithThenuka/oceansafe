@@ -1,35 +1,13 @@
 import {blankCheckin,checkinDraftKey,clearCheckin,loadCheckin} from './checkinDraft';
-import {trackPoints} from './trackPoints';
+import {VoyageTrack} from './VoyageTrack';
 import {downloadVoyageLog, type Logged} from './voyageCsv';
 import {sessionPost} from './sessionPost';
 import {useEffect, useRef, useState} from 'react';
 import {TripHistory} from './TripHistory';
-import * as L from 'leaflet';
 import {request, type Vessel} from './api';
 import type {Session} from './main';
 
 const stamp = (value:string) => new Date(value).toISOString().replace('T',' ').slice(0,16) + ' UTC';
-
-function Track({rows}:{rows:Logged[]}) {
-  const element = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!element.current || !rows.length) return;
-    const map = L.map(element.current);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
-    }).addTo(map);
-    const points=trackPoints(rows);
-    const line = L.polyline(points,{color:'#087773',dashArray:'5 6'}).addTo(map);
-    points.forEach((point,i) => {
-      const latest = i === points.length-1;
-      L.circleMarker(point,{radius:latest?8:4,color:'#004c55',fillOpacity:1})
-        .bindTooltip((latest?'Latest report · ':'')+stamp(rows[points.length-1-i].entry.observedAt)).addTo(map);
-    });
-    map.fitBounds(line.getBounds(),{padding:[30,30],maxZoom:10});
-    return () => {map.remove();};
-  },[rows]);
-  return <div ref={element} className="mapCanvas" aria-label="Reported vessel positions"/>;
-}
 
 export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;session:Session;voyageId?:string;writable:boolean}) {
   const path = 'vessels/'+vessel.id+'/checkins';
@@ -97,7 +75,7 @@ export function VesselLog({vessel,session,voyageId,writable}:{vessel:Vessel;sess
       <p>{vessel.registrationNumber} · {vessel.homeHarbor}</p>{error && <p role="alert">{error}</p>}
       {rows === null ? (!error && <p>Loading check-ins…</p>) : rows.length === 0 ? <p>Awaiting first position report.</p> :
       <><p>Last reported position · {stamp(rows[0].entry.observedAt)} · {rows[0].entry.latitude}°, {rows[0].entry.longitude}°</p>
-        <Track rows={rows}/><p>Dashed lines connect reported positions in observation order. Movement between reports is unknown.</p>
+        <VoyageTrack key={vessel.id} rows={rows}/><p>Dashed lines connect reported positions in observation order. Movement between reports is unknown.</p>
         <div className="heading"><h2>Captain’s log</h2>
           {(session.canManageVoyage || session.canRegister) && <button type="button" className="secondary"
             onClick={()=>downloadVoyageLog(vessel,voyageId,rows)}>Download check-ins (CSV)</button>}

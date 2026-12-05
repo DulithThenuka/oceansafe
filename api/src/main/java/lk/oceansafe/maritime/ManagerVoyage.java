@@ -15,7 +15,7 @@ class ManagerVoyage {
     private final JdbcTemplate db;
     ManagerVoyage(JdbcTemplate db) { this.db=db; }
 
-    record Detail(Map<String,Object> voyage,List<Map<String,Object>> requests) {}
+    record Detail(Map<String,Object> voyage,List<Map<String,Object>> requests,List<Map<String,Object>> track) {}
 
     @GetMapping("/api/v1/manager/voyages/{id}")
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -26,7 +26,7 @@ class ManagerVoyage {
             FROM voyages t JOIN vessels v ON v.id=t.vessel_id
             LEFT JOIN active_checkin_schedules s ON s.id=t.id
             LEFT JOIN vessel_checkins c ON c.id=(SELECT p.id FROM vessel_checkins p
-                WHERE p.voyage_id=t.id ORDER BY p.observed_at DESC,p.received_at DESC,p.id LIMIT 1)
+                WHERE p.voyage_id=t.id ORDER BY p.observed_at DESC,p.received_at DESC,p.id DESC LIMIT 1)
             WHERE t.id=?
             """,id);
         if(voyages.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -35,6 +35,10 @@ class ManagerVoyage {
             FROM position_requests r LEFT JOIN vessel_checkins c ON c.id=r.response_id AND c.voyage_id=r.voyage_id
             WHERE r.voyage_id=? ORDER BY r.requested_at DESC,r.id
             """,id);
-        return new Detail(voyages.get(0),requests);
+        var track=db.queryForList("""
+            SELECT latitude,longitude,observed_at AS "observedAt" FROM vessel_checkins
+            WHERE voyage_id=? ORDER BY observed_at DESC,received_at DESC,id DESC
+            """,id);
+        return new Detail(voyages.get(0),requests,track);
     }
 }

@@ -1,6 +1,9 @@
 import {useEffect,useState} from 'react';
 
+import {VoyageTrack,type TrackFix} from './VoyageTrack';
+
 type Detail={
+  track:TrackFix[];
   voyage:{vessel_name:string;origin:string;destination:string;expected_at:string;arrived_at:string|null;
     due_at:string|null;observed_at:string|null;latitude:number|null;longitude:number|null};
   requests:{id:string;requested_at:string;requested_by:string;received_at:string|null;recorded_by:string|null}[];
@@ -44,6 +47,9 @@ export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boo
       <p>Latest ETA · {local(v.expected_at)}{v.arrived_at && ' · Arrived '+local(v.arrived_at)}</p>
       <p>Last position · {v.observed_at?v.latitude+'°, '+v.longitude+'° · '+local(v.observed_at):'Awaiting first check-in'}</p>
       <p>Next check-in · {v.arrived_at?'Voyage ended':v.due_at?local(v.due_at):'Scheduling off'}</p>
+      <h3>Track map</h3>
+      {data.track.length ? <><p>Reported track · {data.track.length} {data.track.length===1?'position':'positions'}</p>
+        <VoyageTrack rows={data.track.map(entry=>({entry}))}/></> : <p>No positions reported for this voyage.</p>}
       <h3>Recent position requests</h3>
       {!data.requests.length && <p>No position updates requested on this voyage.</p>}
       {data.requests.map(r=><article className="logRecord" key={r.id}>
