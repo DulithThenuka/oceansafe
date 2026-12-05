@@ -4,11 +4,13 @@ import {trackPoints} from './trackPoints';
 
 export type TrackFix={latitude:number;longitude:number;observedAt:string};
 
+export type VoyageWarning={id:string;latitude:number;longitude:number;details:string;issued_at:string;acknowledged_at:string|null};
+
 // Rows are newest first, matching the check-in history and manager detail APIs.
-export function VoyageTrack({rows}:{rows:{entry:TrackFix}[]}) {
+export function VoyageTrack({rows,warnings}:{rows:{entry:TrackFix}[];warnings?:VoyageWarning[]}) {
   const element=useRef<HTMLDivElement>(null);
   const map=useRef<L.Map|null>(null);
-  const fitted=useRef(false);
+  const fitted=useRef<boolean|null>(null);
   useEffect(()=>{
     if(!element.current)return;
     const view=L.map(element.current);
@@ -16,11 +18,11 @@ export function VoyageTrack({rows}:{rows:{entry:TrackFix}[]}) {
       attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
     }).addTo(view);
     map.current=view;
-    return ()=>{view.remove();map.current=null;fitted.current=false;};
+    return ()=>{view.remove();map.current=null;fitted.current=null;};
   },[]);
   useEffect(()=>{
     const view=map.current;
-    if(!view || !rows.length)return;
+    if(!view)return;
     const layer=L.layerGroup().addTo(view);
     const points=trackPoints(rows);
     if(points.length>1)L.polyline(points,{color:'#087773',dashArray:'5 6'}).bindTooltip('Reported track').addTo(layer);
@@ -33,11 +35,29 @@ export function VoyageTrack({rows}:{rows:{entry:TrackFix}[]}) {
         .bindTooltip(latest?'Latest report':new Date(fix.observedAt).toLocaleString())
         .bindPopup(popup).addTo(layer);
     });
-    if(!fitted.current){
-      view.fitBounds(L.latLngBounds(points),{padding:[30,30],maxZoom:10});
-      fitted.current=true;
+    const bounds=L.latLngBounds(points);
+    for(const warning of warnings ?? []){
+      const longitude=warning.longitude;
+      const anchor=points.at(-1)?.[1] ?? (bounds.isValid()?bounds.getCenter().lng:longitude);
+      const point:L.LatLngTuple=[warning.latitude,longitude+360*Math.round((anchor-longitude)/360)];
+      const popup=document.createElement('div');
+      const title=document.createElement('strong');
+      title.textContent=warning.details;
+      const issued=document.createElement('p');
+      issued.textContent='Issued · '+new Date(warning.issued_at).toLocaleString();
+      const status=document.createElement('p');
+      status.textContent=warning.acknowledged_at?'Acknowledged · '+new Date(warning.acknowledged_at).toLocaleString():'Awaiting acknowledgment';
+      popup.append(title,issued,status);
+      L.circleMarker(point,{radius:9,color:'#862d17',fillColor:'#f39240',fillOpacity:1})
+        .bindTooltip('Vessel warning').bindPopup(popup).addTo(layer);
+      bounds.extend(point);
+    }
+    const overlayVisible=Boolean(warnings?.length);
+    if(bounds.isValid() && fitted.current!==overlayVisible){
+      view.fitBounds(bounds,{padding:[30,30],maxZoom:10});
+      fitted.current=overlayVisible;
     }
     return ()=>{layer.remove();};
-  },[rows]);
-  return <div ref={element} className="mapCanvas" aria-label="Reported vessel positions"/>;
+  },[rows,warnings]);
+  return <div ref={element} className="mapCanvas" aria-label={warnings?.length?"Reported positions and vessel warnings":"Reported vessel positions"}/>;
 }

@@ -15,7 +15,8 @@ class ManagerVoyage {
     private final JdbcTemplate db;
     ManagerVoyage(JdbcTemplate db) { this.db=db; }
 
-    record Detail(Map<String,Object> voyage,List<Map<String,Object>> requests,List<Map<String,Object>> track) {}
+    record Detail(Map<String,Object> voyage,List<Map<String,Object>> requests,List<Map<String,Object>> track,
+                  List<Map<String,Object>> warnings) {}
 
     @GetMapping("/api/v1/manager/voyages/{id}")
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -39,6 +40,14 @@ class ManagerVoyage {
             SELECT latitude,longitude,observed_at AS "observedAt" FROM vessel_checkins
             WHERE voyage_id=? ORDER BY observed_at DESC,received_at DESC,id DESC
             """,id);
-        return new Detail(voyages.get(0),requests,track);
+        var warnings=db.queryForList("""
+            SELECT d.id,h.latitude,h.longitude,h.details,h.reviewed_at AS issued_at,d.acknowledged_at
+            FROM voyages t JOIN warning_deliveries d ON d.recipient_id=t.vessel_id
+            JOIN hazard_reports h ON h.id=d.report_id
+            WHERE t.id=? AND h.decision='Issued'
+              AND h.reviewed_at BETWEEN t.departed_at AND COALESCE(t.arrived_at,now())
+            ORDER BY h.reviewed_at,d.id
+            """,id);
+        return new Detail(voyages.get(0),requests,track,warnings);
     }
 }

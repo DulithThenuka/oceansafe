@@ -1,9 +1,9 @@
 import {useEffect,useState} from 'react';
 
-import {VoyageTrack,type TrackFix} from './VoyageTrack';
+import {VoyageTrack,type TrackFix,type VoyageWarning} from './VoyageTrack';
 
 type Detail={
-  track:TrackFix[];
+  track:TrackFix[];warnings:VoyageWarning[];
   voyage:{vessel_name:string;origin:string;destination:string;expected_at:string;arrived_at:string|null;
     due_at:string|null;observed_at:string|null;latitude:number|null;longitude:number|null};
   requests:{id:string;requested_at:string;requested_by:string;received_at:string|null;recorded_by:string|null}[];
@@ -16,6 +16,7 @@ function waitTime(start:string,end:string) {
 }
 
 export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boolean;back:()=>void}) {
+  const [showWarnings,setShowWarnings]=useState(false);
   const [data,setData]=useState<Detail|null>(null);
   const [error,setError]=useState('');
   const [version,refresh]=useState(0);
@@ -48,8 +49,11 @@ export function ManagerVoyageDetail({id,completed,back}:{id:string;completed:boo
       <p>Last position · {v.observed_at?v.latitude+'°, '+v.longitude+'° · '+local(v.observed_at):'Awaiting first check-in'}</p>
       <p>Next check-in · {v.arrived_at?'Voyage ended':v.due_at?local(v.due_at):'Scheduling off'}</p>
       <h3>Track map</h3>
-      {data.track.length ? <><p>Reported track · {data.track.length} {data.track.length===1?'position':'positions'}</p>
-        <VoyageTrack rows={data.track.map(entry=>({entry}))}/></> : <p>No positions reported for this voyage.</p>}
+      <label><input type="checkbox" checked={showWarnings} onChange={e=>setShowWarnings(e.target.checked)}/> Show warnings ({data.warnings.length})</label>
+      {data.track.length>0 ? <p>Reported track · {data.track.length} {data.track.length===1?'position':'positions'}</p> : <p>No positions reported for this voyage.</p>}
+      {showWarnings && !data.warnings.length && <p>No warnings issued to this vessel during this voyage.</p>}
+      {(data.track.length>0 || (showWarnings && data.warnings.length>0)) &&
+        <VoyageTrack rows={data.track.map(entry=>({entry}))} warnings={showWarnings?data.warnings:undefined}/>}
       <h3>Recent position requests</h3>
       {!data.requests.length && <p>No position updates requested on this voyage.</p>}
       {data.requests.map(r=><article className="logRecord" key={r.id}>
