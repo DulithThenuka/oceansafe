@@ -7,8 +7,29 @@ type Vessel={vessel_name:string;registration_number:string;status:string;harbor:
   expected_at:string|null;arrived_at:string|null;food_portions:number|null;supply_at:string|null;medical_requests:number};
 type Incident={id:string;source:string;recipient:string|null;latitude:number;longitude:number;
   observed_at:string;decision:string;closed_at:string|null;acknowledged_at:string|null;open_actions:number};
-type Summary={vessels:Vessel[];incidents:Incident[]};
+type ActiveVoyage={id:string;vessel_name:string;destination:string;expected_at:string;
+  last_position:string|null;due_at:string|null;awaiting_since:string|null};
+type Summary={vessels:Vessel[];incidents:Incident[];activeVoyages:ActiveVoyage[]};
 const time=(s:string)=>new Date(s).toLocaleString();
+
+function ActiveVoyages({voyages}:{voyages:ActiveVoyage[]}) {
+  const [pendingOnly,setPendingOnly]=useState(false);
+  const visible=pendingOnly ? voyages.filter(v=>v.awaiting_since!==null) : voyages;
+  return <section aria-labelledby="activeVoyages"><div className="heading"><h2 id="activeVoyages">Active voyages</h2>
+    <label>Show <select value={pendingOnly?'pending':'all'} onChange={e=>setPendingOnly(e.target.value==='pending')}>
+      <option value="all">All active voyages</option><option value="pending">Awaiting response</option>
+    </select></label></div>
+    {visible.length===0 ? <p>{pendingOnly?'No active voyages are awaiting a response.':'No active voyages.'}</p> :
+      <div className="scroll"><table aria-label="Active voyages"><thead><tr>
+        {['Vessel','Destination','Latest ETA','Last position reported','Next check-in due','Shore request'].map(s=><th scope="col" key={s}>{s}</th>)}
+      </tr></thead><tbody>{visible.map(v=><tr key={v.id}><th scope="row">{v.vessel_name}</th>
+        <td>{v.destination}</td><td>{time(v.expected_at)}</td>
+        <td>{v.last_position?time(v.last_position):'Awaiting first check-in'}</td>
+        <td>{v.due_at?time(v.due_at):'Scheduling off'}</td>
+        <td>{v.awaiting_since?'Awaiting response since '+time(v.awaiting_since):'No pending request'}</td>
+      </tr>)}</tbody></table></div>}
+  </section>;
+}
 
 function Positions({summary}:{summary:Summary}){
   const canvas=useRef<HTMLDivElement>(null);
@@ -59,7 +80,7 @@ export function ManagerOverview(){
     <p>Voyages, crew counts, supplies and reviewed incidents across the fleet.</p></section>
     <section className="panel"><div className="heading"><h2>Fleet status</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh overview</button></div>
     {error && <p role="alert">{error}</p>}{!data && !error && <p>Loading fleet…</p>}
-    {data && <><Positions summary={data}/><p>Teal marks last reported vessel positions. Red marks issued warnings.</p>
+    {data && <><ActiveVoyages voyages={data.activeVoyages}/><Positions summary={data}/><p>Teal marks last reported vessel positions. Red marks issued warnings.</p>
       {!data.vessels.length ? <p>No registered vessels.</p> : <div className="scroll"><table><thead><tr>
         {['Vessel','Latest voyage','Last position','Crew','Supplies'].map(s=><th key={s}>{s}</th>)}
       </tr></thead><tbody>{data.vessels.map(v=><tr key={v.registration_number}>

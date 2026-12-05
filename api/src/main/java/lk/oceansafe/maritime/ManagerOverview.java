@@ -11,7 +11,8 @@ class ManagerOverview {
     private final JdbcTemplate db;
     ManagerOverview(JdbcTemplate db) { this.db = db; }
 
-    record Overview(List<Map<String,Object>> vessels, List<Map<String,Object>> incidents) {}
+    record Overview(List<Map<String,Object>> vessels, List<Map<String,Object>> incidents,
+                    List<Map<String,Object>> activeVoyages) {}
 
     @GetMapping("/api/v1/manager/overview")
     Overview overview() {
@@ -41,6 +42,13 @@ class ManagerOverview {
             LEFT JOIN vessels target ON target.id=d.recipient_id
             WHERE h.decision IS NOT NULL ORDER BY h.reviewed_at DESC,h.id
             """);
-        return new Overview(vessels,incidents);
+        var activeVoyages = db.queryForList("""
+            SELECT s.id,s.vessel_name,t.destination,t.expected_at,s.last_position,s.due_at,
+                   r.requested_at AS awaiting_since
+            FROM active_checkin_schedules s JOIN voyages t ON t.id=s.id
+            LEFT JOIN position_requests r ON r.voyage_id=s.id AND r.response_id IS NULL
+            ORDER BY r.requested_at ASC NULLS LAST,lower(s.vessel_name),s.id
+            """);
+        return new Overview(vessels,incidents,activeVoyages);
     }
 }

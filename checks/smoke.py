@@ -59,7 +59,8 @@ assert viewer_id["fleetManager"] and not viewer_id["canRegister"]
 manager_path = "/api/v1/manager/overview"
 assert call(client(), manager_path)[0] == 401
 status, summary = call(viewer, manager_path)
-assert status == 200 and set(summary) == {"vessels", "incidents"}
+assert status == 200 and set(summary) == {"vessels", "incidents", "activeVoyages"}
+assert isinstance(summary["activeVoyages"], list)
 assert call(viewer, manager_path, {}, viewer_id)[0] == 403
 officer, officer_id = login("officer")
 assert call(officer, manager_path)[0] == 403
