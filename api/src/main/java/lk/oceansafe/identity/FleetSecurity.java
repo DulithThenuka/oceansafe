@@ -102,6 +102,9 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/positions",
                 "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.GET,"/api/v1/searches","/api/v1/searches/*").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
+            .requestMatchers(HttpMethod.POST,"/api/v1/searches","/api/v1/searches/*/assign","/api/v1/searches/*/close").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.POST,"/api/v1/searches/*/accept","/api/v1/searches/*/decline","/api/v1/searches/*/report").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET,"/api/v1/watch").hasAnyRole("MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.POST,"/api/v1/watch","/api/v1/watch/*/accept").hasRole("MARITIME_AUTHORITY")
             .requestMatchers("/api/**").denyAll()

@@ -92,6 +92,16 @@ export function MissedCheckins({session}:{session:Session}) {
   const history=useScheduleRows<FollowUp>('position-requests');
   const [sending,setSending]=useState<string|null>(null);
   const [notice,setNotice]=useState('');
+  async function openSearch(row:Missed){
+    setSending(row.id);setNotice('');
+    try {
+      const response=await sessionPost('/api/v1/searches',session,{voyage:row.id,dueAt:row.due_at},AbortSignal.timeout(15000));
+      if(response.status===401){location.assign('/login');return;}
+      if(!response.ok)throw Error(response.status===409?'This missed check-in changed or already has a case. Open Search and rescue to review it.':'Could not open the search case.');
+      location.hash='#search/'+await response.json();
+    }catch(e){setNotice(e instanceof Error?e.message:'Could not open the search case.');}
+    finally{setSending(null);refresh();}
+  }
   async function followUp(row:Missed){
     if(sending)return;
     setSending(row.id);setNotice('');
@@ -117,6 +127,7 @@ export function MissedCheckins({session}:{session:Session}) {
       <p>Check-in due {local(row.due_at)} · {Math.max(0,Math.floor((Date.now()-Date.parse(row.due_at))/60000))} min overdue</p>
       <p>{row.last_position?'Last reported position · '+local(row.last_position):'No position reported since departure.'}</p>
       <a href={'#voyage/'+row.vessel_id+'/trip/'+row.id}>Open voyage log</a>
+      <button className="secondary" disabled={sending!==null} onClick={()=>void openSearch(row)}>Open search case</button>
       {pending ? <p>Requested by {pending.requested_by} · {local(pending.requested_at)}</p> :
         <button className="secondary" disabled={sending!==null || !history.rows} onClick={()=>void followUp(row)}>
           {sending===row.id?'Sending…':'Request position update'}</button>}

@@ -65,7 +65,7 @@ export function WatchBoard({session}:{session:Session}){
     {board && <><section className="panel"><h2>Open work by vessel</h2>
     {board.work.length===0 && <p>No pending warnings, overdue check-ins or outstanding assistance.</p>}
     {board.work.map((w,i)=><div key={w.key}>{board.work[i-1]?.vessel!==w.vessel && <h3>{w.vessel}</h3>}
-      {session.canRegister || w.link.startsWith('#dispatch/')?<a href={w.link}>{w.detail}</a>:<span>{w.detail}</span>}</div>)}</section>
+      {session.canRegister || w.link.startsWith('#dispatch/') || w.link.startsWith('#search/')?<a href={w.link}>{w.detail}</a>:<span>{w.detail}</span>}</div>)}</section>
     {latest && <section className="panel"><h2>Changes since publication</h2>
     {board.changes.map((c,i)=><p key={i}><strong>{c.vessel}</strong> · {c.before && c.after?c.before+' → '+c.after:
       c.before?'Cleared · '+c.before:'New · '+c.after}</p>)}
