@@ -17,7 +17,7 @@ class AssistanceController {
     private final VesselAccess access;
     AssistanceController(JdbcTemplate db, VesselAccess access) { this.db=db; this.access=access; }
     record Submission(@NotNull UUID id, @NotNull @Pattern(regexp="Food|Medical supplies|Repairs|Other support") String category,
-                      @NotBlank @Size(max=1000) String details) {}
+                      @NotBlank @Size(max=1000) String details,@Positive Integer portions) {}
     record Delivery(@NotBlank @Size(max=500) String note) {}
 
     @GetMapping
@@ -36,16 +36,17 @@ class AssistanceController {
     public void submit(@PathVariable UUID vesselId,@PathVariable UUID tripId,@Valid @RequestBody Submission s,Authentication actor) {
         access.requireAccess(vesselId,actor);
         access.lockVessel(vesselId);
+        if(s.portions()!=null && !"Food".equals(s.category()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         String details=s.details().strip();
         int changed=db.update("""
-            INSERT INTO voyage_assistance(id,voyage_id,category,details,requested_by)
-            SELECT ?,id,?,?,? FROM voyages WHERE vessel_id=? AND id=? AND arrived_at IS NULL
+            INSERT INTO voyage_assistance(id,voyage_id,category,details,requested_by,requested_portions)
+            SELECT ?,id,?,?,?,? FROM voyages WHERE vessel_id=? AND id=? AND arrived_at IS NULL
             ON CONFLICT(id) DO NOTHING
-            """,s.id(),s.category(),details,actor.getName(),vesselId,tripId);
+            """,s.id(),s.category(),details,actor.getName(),s.portions(),vesselId,tripId);
         if(changed==0 && !Boolean.TRUE.equals(db.queryForObject("""
             SELECT EXISTS(SELECT 1 FROM voyage_assistance a JOIN voyages v ON v.id=a.voyage_id
-                WHERE a.id=? AND v.id=? AND v.vessel_id=? AND a.category=? AND a.details=? AND a.requested_by=?)
-            """,Boolean.class,s.id(),tripId,vesselId,s.category(),details,actor.getName()))) conflict();
+                WHERE a.id=? AND v.id=? AND v.vessel_id=? AND a.category=? AND a.details=? AND a.requested_by=? AND a.requested_portions IS NOT DISTINCT FROM ?)
+            """,Boolean.class,s.id(),tripId,vesselId,s.category(),details,actor.getName(),s.portions()))) conflict();
     }
 
     @PostMapping("/{id}/accept")
@@ -77,10 +78,13 @@ class AssistanceController {
 
     @PostMapping("/{id}/confirm")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void confirm(@PathVariable UUID vesselId,@PathVariable UUID tripId,@PathVariable UUID id,Authentication actor) {
+    @Transactional
+    public void confirm(@PathVariable UUID vesselId,@PathVariable UUID tripId,@PathVariable UUID id,Authentication actor) {
         access.requireAccess(vesselId,actor);
+        db.queryForList("SELECT id FROM voyage_assistance WHERE id=? FOR UPDATE",UUID.class,id);
+        access.lockVessel(vesselId);
         int changed=db.update("""
-            UPDATE voyage_assistance a SET confirmed_by=COALESCE(confirmed_by,?),confirmed_at=COALESCE(confirmed_at,now())
+            UPDATE voyage_assistance a SET confirmed_by=COALESCE(confirmed_by,?),confirmed_at=COALESCE(confirmed_at,clock_timestamp())
             FROM voyages v WHERE a.id=? AND a.voyage_id=v.id AND v.id=? AND v.vessel_id=? AND delivered_at IS NOT NULL
             """,actor.getName(),id,tripId,vesselId);
         if(changed==0) conflict();

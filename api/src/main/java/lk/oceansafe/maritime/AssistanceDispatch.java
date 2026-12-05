@@ -23,12 +23,12 @@ class AssistanceDispatch {
         this.db=db;reef=!first.isBlank();tide=!second.isBlank();
     }
     record Assignment(@NotNull UUID support,@NotBlank @Size(max=500) String supplies,
-                      @NotNull @Future Instant eta,@Min(0) int previousAttempt){}
+                      @NotNull @Future Instant eta,@Min(0) int previousAttempt,@Positive Integer portions){}
     record Action(@NotNull @Pattern(regexp="accept|decline|eta|handover") String action,
                   @Min(0) int version,@Size(max=500) String note,Instant eta){}
     private List<Map<String,Object>> supports(){
         return db.queryForList("""
-            SELECT DISTINCT v.id,v.vessel_name FROM vessels v JOIN hazard_ship_accounts a ON a.vessel_id=v.id
+            SELECT DISTINCT v.id,v.vessel_name,stock.available FROM vessels v JOIN vessel_food_stock stock ON stock.id=v.id JOIN hazard_ship_accounts a ON a.vessel_id=v.id
             WHERE v.status='ACTIVE' AND ((a.username='captain' AND ?) OR (a.username='captain2' AND ?))
             ORDER BY v.vessel_name,v.id
             """,reef,tide);
@@ -39,7 +39,7 @@ class AssistanceDispatch {
         boolean shore=VesselAccess.isShore(actor);
         boolean fleet=shore || actor.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_FLEET_MANAGER"));
         var rows=db.queryForList("""
-            SELECT a.id AS request_id,t.id AS voyage_id,t.vessel_id,v.vessel_name,a.category,a.details,
+            SELECT a.id AS request_id,t.id AS voyage_id,t.vessel_id,v.vessel_name,a.category,a.details,a.requested_portions,d.food_portions,
                 a.delivered_at,a.delivered_by,a.delivery_note,a.confirmed_at,a.confirmed_by,
                 d.id,d.support_id,s.vessel_name AS support_name,d.supplies,d.eta,d.state,d.attempt,d.version,
                 d.assigned_at,d.assigned_by,d.response_note,d.responded_by,d.responded_at,
@@ -72,14 +72,20 @@ class AssistanceDispatch {
     public void assign(@PathVariable UUID request,@Valid @RequestBody Assignment form,Authentication actor){
         lock(request);
         require(supports().stream().anyMatch(s->form.support().equals(s.get("id"))));
+        db.queryForObject("SELECT id FROM vessels WHERE id=? FOR UPDATE",UUID.class,form.support());
         require(db.update("""
-            INSERT INTO assistance_dispatch(request_id,attempt,support_id,supplies,eta,assigned_by)
-            SELECT a.id,?, ?,?,?,? FROM voyage_assistance a JOIN voyages t ON t.id=a.voyage_id
-            WHERE a.id=? AND t.vessel_id<>? AND a.accepted_at IS NOT NULL AND a.delivered_at IS NULL
+            INSERT INTO assistance_dispatch(request_id,attempt,support_id,supplies,eta,assigned_by,food_portions)
+            SELECT a.id,?,stock.id,?,?,?,qty.portions FROM voyage_assistance a JOIN voyages t ON t.id=a.voyage_id
+            JOIN vessel_food_stock stock ON stock.id=? AND stock.id<>t.vessel_id
+            CROSS JOIN (SELECT ?::integer AS portions) qty
+            WHERE a.id=? AND a.accepted_at IS NOT NULL AND a.delivered_at IS NULL
+              AND ((a.category='Food' AND qty.portions>0 AND (a.requested_portions IS NULL OR a.requested_portions=qty.portions)
+                       AND stock.available>=qty.portions)
+                   OR (a.category<>'Food' AND qty.portions IS NULL))
               AND (SELECT count(*) FROM assistance_dispatch WHERE request_id=a.id)=?
             ON CONFLICT DO NOTHING
-            """,form.previousAttempt()+1,form.support(),form.supplies().strip(),Timestamp.from(form.eta()),actor.getName(),
-                request,form.support(),form.previousAttempt())==1);
+            """,form.previousAttempt()+1,form.supplies().strip(),Timestamp.from(form.eta()),actor.getName(),
+                form.support(),form.portions(),request,form.previousAttempt())==1);
     }
     @PostMapping("/{request}/{id}/action")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -87,7 +93,7 @@ class AssistanceDispatch {
     public void act(@PathVariable UUID request,@PathVariable UUID id,@Valid @RequestBody Action form,Authentication actor){
         lock(request);
         var rows=db.queryForList("""
-            SELECT d.state FROM assistance_dispatch d JOIN hazard_ship_accounts own ON own.vessel_id=d.support_id
+            SELECT d.state,d.food_portions,d.support_id FROM assistance_dispatch d JOIN hazard_ship_accounts own ON own.vessel_id=d.support_id
             JOIN voyage_assistance a ON a.id=d.request_id
             WHERE own.username=? AND d.id=? AND a.id=? AND d.version=? AND a.delivered_at IS NULL
             """,actor.getName(),id,request,form.version());
@@ -106,6 +112,13 @@ class AssistanceDispatch {
             }
             case "handover" -> {
                 require("Underway".equals(state) && form.note()!=null && !form.note().isBlank());
+                var dispatch=rows.get(0);
+                if(dispatch.get("food_portions")!=null){
+                    var vessel=dispatch.get("support_id");
+                    db.queryForObject("SELECT id FROM vessels WHERE id=? FOR UPDATE",UUID.class,vessel);
+                    require(Boolean.TRUE.equals(db.queryForObject("SELECT aboard>=? FROM vessel_food_stock WHERE id=?",
+                        Boolean.class,dispatch.get("food_portions"),vessel)));
+                }
                 db.update("UPDATE voyage_assistance SET delivered_by=?,delivered_at=clock_timestamp(),delivery_note=? WHERE id=?",
                     actor.getName(),form.note().strip(),request);
                 db.update("UPDATE assistance_dispatch SET state='Handed over',version=version+1 WHERE id=?",id);

@@ -62,6 +62,8 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.POST, assistance+"/*/accept",assistance+"/*/deliver").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/session").authenticated()
             .requestMatchers(HttpMethod.GET, "/api/v1/manager/overview", "/api/v1/manager/voyages/*", "/api/v1/manager/completed-voyages").hasRole("FLEET_MANAGER")
+            .requestMatchers(HttpMethod.GET, "/api/v1/food-stock").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
+            .requestMatchers(HttpMethod.POST, "/api/v1/food-stock/*").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.GET, "/api/v1/dispatch").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.POST, "/api/v1/dispatch/*/assign").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.POST, "/api/v1/dispatch/*/*/action").hasRole("SHIP_CAPTAIN")
