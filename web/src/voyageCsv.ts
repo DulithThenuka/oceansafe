@@ -18,12 +18,16 @@ export function downloadVoyageLog(vessel:Vessel, voyageId:string|undefined, rows
     new Date(entry.observedAt).toISOString(),new Date(receivedAt).toISOString(),
     entry.latitude,entry.longitude,entry.peopleOnBoard,entry.foodPortions,entry.medicalStores,entry.logEntry,recordedBy,signedCrewCount
   ]);
+  const registration = vessel.registrationNumber.replace(/[^a-zA-Z0-9_-]/g,'_');
+  downloadCsv('OceanSafe-'+registration+'-'+(voyageId ?? 'outside-voyages')+'-checkins.csv',header,records);
+}
+
+export function downloadCsv(filename:string,header:string[],records:(string|number)[][]) {
   const csv = [header,...records].map(record=>record.map(csvCell).join(',')).join('\r\n')+'\r\n';
   const url = URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  const registration = vessel.registrationNumber.replace(/[^a-zA-Z0-9_-]/g,'_');
-  link.download = 'OceanSafe-'+registration+'-'+(voyageId ?? 'outside-voyages')+'-checkins.csv';
+  link.download = filename;
   document.body.appendChild(link);
   try { link.click(); }
   finally { link.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),1000); }

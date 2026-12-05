@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {downloadCsv} from './voyageCsv';
 import {comparison,duration} from './ArrivalSummary';
 
 type Trip={id:string;vessel_id:string;vessel_name:string;registration_number:string;origin:string;
@@ -53,6 +54,18 @@ export function CompletedVoyages({revision,vessel,choose,open,filter,change}:{re
     return group==='late'?arrivalDifference(t)>0:group==='unanswered'?t.requests>t.answered:true;
   }
   const visible=invalid?undefined:selected?.filter(t=>matches(t,filter.group));
+  function exportVisible() {
+    if(!visible?.length)return;
+    const header=['Voyage ID','Vessel','Registration','Departure port','Destination','Departed (UTC)',
+      'Final ETA (UTC)','Actual arrival (UTC)','Duration','Arrival vs. final ETA','Answered requests','Unanswered requests'];
+    const records=visible.map(t=>[
+      t.id,t.vessel_name,t.registration_number,t.origin,t.destination,new Date(t.departed_at).toISOString(),
+      new Date(t.expected_at).toISOString(),new Date(t.arrived_at).toISOString(),
+      duration(Date.parse(t.arrived_at)-Date.parse(t.departed_at)),comparison(Date.parse(t.arrived_at),t.expected_at),
+      t.answered,t.requests-t.answered
+    ]);
+    downloadCsv('OceanSafe-completed-voyages-'+filter.group+'.csv',header,records);
+  }
   function drill(group:HistoryFilter['group']){
     const matching=selected?.filter(t=>matches(t,group));
     change({...filter,group});
@@ -79,6 +92,7 @@ export function CompletedVoyages({revision,vessel,choose,open,filter,change}:{re
     </section>}
     {failed && <p role="alert">Could not load completed voyages. Select Refresh overview to retry.</p>}
     {!failed && !trips && <p>Loading completed voyages…</p>}
+    <button className="secondary" disabled={!visible?.length} onClick={exportVisible}>Export CSV</button>
     {visible?.length===0 && <p>No completed voyages for this selection.</p>}
     {visible && visible.length>0 && <div className="scroll"><table aria-label="Completed voyages"><thead><tr>
       {['Vessel','Route','Actual arrival','Duration','Arrival vs. final ETA'].map(s=><th key={s} scope="col">{s}</th>)}
