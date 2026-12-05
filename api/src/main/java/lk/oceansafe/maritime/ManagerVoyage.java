@@ -41,11 +41,11 @@ class ManagerVoyage {
             WHERE voyage_id=? ORDER BY observed_at DESC,received_at DESC,id DESC
             """,id);
         var warnings=db.queryForList("""
-            SELECT d.id,h.latitude,h.longitude,h.details,h.reviewed_at AS issued_at,d.acknowledged_at
+            SELECT d.id,h.latitude,h.longitude,d.route_start,d.route_end,d.distance_nm,h.details,h.reviewed_at AS issued_at,d.acknowledged_at
             FROM voyages t JOIN warning_deliveries d ON d.recipient_id=t.vessel_id
             JOIN hazard_reports h ON h.id=d.report_id
             WHERE t.id=? AND h.decision='Issued'
-              AND h.reviewed_at BETWEEN t.departed_at AND COALESCE(t.arrived_at,now())
+              AND (d.route_voyage_id=t.id OR (d.route_voyage_id IS NULL AND h.reviewed_at BETWEEN t.departed_at AND COALESCE(t.arrived_at,now())))
             ORDER BY h.reviewed_at,d.id
             """,id);
         var waypoints=db.queryForList("""

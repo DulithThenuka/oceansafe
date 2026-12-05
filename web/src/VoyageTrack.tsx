@@ -6,7 +6,7 @@ import {routeLine,type Waypoint} from './RouteEditor';
 
 export type TrackFix={latitude:number;longitude:number;observedAt:string};
 
-export type VoyageWarning={id:string;latitude:number;longitude:number;details:string;issued_at:string;acknowledged_at:string|null};
+export type VoyageWarning={route_start:number|null;route_end:number|null;distance_nm:number;id:string;latitude:number;longitude:number;details:string;issued_at:string;acknowledged_at:string|null};
 
 // Rows are newest first, matching the check-in history and manager detail APIs.
 export function VoyageTrack({rows,warnings,mapRequest,planned}:{planned?:Waypoint[];rows:{entry:TrackFix}[];warnings?:VoyageWarning[];mapRequest?:{id:string}}) {

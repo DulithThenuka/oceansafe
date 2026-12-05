@@ -21,7 +21,9 @@ class CaptainTasks {
             WITH own AS (SELECT vessel_id FROM hazard_ship_accounts WHERE username=?),
             warnings AS (
                 SELECT d.id AS delivery_id, d.report_id, d.recipient_id AS vessel_id,
-                       d.acknowledged_at, h.details, h.reviewed_at
+                       d.acknowledged_at, h.details || CASE WHEN d.route_start IS NULL THEN '' ELSE
+                           ' · ' || round(d.distance_nm::numeric,2) || ' NM from planned route between waypoints '
+                           || d.route_start || ' and ' || d.route_end END AS details, h.reviewed_at
                 FROM own JOIN warning_deliveries d ON d.recipient_id=own.vessel_id
                 JOIN hazard_reports h ON h.id=d.report_id
                 WHERE h.decision='Issued' AND h.closed_at IS NULL

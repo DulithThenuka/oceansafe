@@ -9,7 +9,7 @@ import type {Session} from './main';
 export type Hazard = {usgs_event_id?:string|null;closed_at:string|null;closed_by:string|null;outcome:string|null;id:string;source:string;details:string;latitude:number;longitude:number;
   observed_at:string;reviewed_at:string|null;decision:'Issued'|'Dismissed'|null;review_note:string|null;
   candidates:{id:string;name:string;fix:string|null;miles:number|null;recent:boolean|null}[];
-  deliveries:{id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
+  deliveries:{routeStart:number|null;routeEnd:number|null;id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
 const endpoint='/api/v1/hazards';
 function newDraft(){return {id:crypto.randomUUID(), observedAt:'', latitude:'', longitude:'', details:''};}
 function restoreDraft(draftKey:string){
@@ -49,7 +49,15 @@ export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?
     try{
       const res=await sessionPost(endpoint+path,session,body);
       if(res.status===401){location.assign('/login');return false;}
-      if(res.status===409)await load();
+      if(res.status===409){
+        const conflict=await res.clone().json().catch(()=>null);
+        await load();
+        if(Array.isArray(conflict?.changed)){
+          const names=rows.flatMap(r=>r.candidates).filter(c=>conflict.changed.includes(c.id)).map(c=>c.name);
+          throw new Error('Selection changed for '+[...new Set(names.length?names:conflict.changed)].join(', ')+'. Review the refreshed routes and select again.');
+        }
+        if(conflict?.reviewed)throw new Error('This report has already been reviewed.');
+      }
       if(!res.ok)throw new Error(res.status===409?'The report or vessel position has changed. Refresh and review it again.':'Could not save. Check the fields and your session.');
       setNotice(message);await load();return true;
     }catch(e){setNotice(e instanceof TypeError?'Connection unavailable. Try again when connected.':String(e instanceof Error?e.message:e));return false;}
@@ -100,11 +108,11 @@ export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?
         target="_blank" rel="noopener noreferrer">USGS event {r.usgs_event_id}</a></p>}
       {r.review_note && <p>Shore review · {r.review_note}</p>}
       {session.canRegister && !r.decision && <ReviewWarning report={r} busy={busy}
-        review={(decision,note,recipients)=>post('/'+r.id+'/review',{decision,note,recipients},'Review recorded.')}/>}
+        issueRoute={body=>post('/'+r.id+'/route-warning',body,'Route warning issued.')} review={(decision,note,recipients)=>post('/'+r.id+'/review',{decision,note,recipients},'Review recorded.')}/>}
       {session.canRegister && r.decision==='Issued' && <p>{r.deliveries.filter(d=>d.acknowledged).length} of {r.deliveries.length} vessels acknowledged</p>}
       {deliveryId && !r.deliveries.some(d=>d.id===deliveryId) && <p>This warning delivery is unavailable.</p>}
       {r.deliveries.filter(d=>!deliveryId || d.id===deliveryId).map(d=><section className="panel" key={d.id}><h3>{d.name}</h3>
-        <p>{d.miles.toFixed(1)} NM at issue · {d.acknowledged?'Acknowledged '+time(d.acknowledged):'Awaiting captain acknowledgment'}</p>
+        <p>{d.miles.toFixed(d.routeStart==null?1:2)} NM {d.routeStart!=null && <>from planned route between waypoints {d.routeStart} and {d.routeEnd} </>}at issue · {d.acknowledged?'Acknowledged '+time(d.acknowledged):'Awaiting captain acknowledgment'}</p>
         {session.canManageVoyage && !d.acknowledged && <button disabled={busy} onClick={()=>void post('/'+d.id+'/acknowledge',{},'Warning acknowledged.')}>Acknowledge warning</button>}
         {(session.canRegister || session.canManageVoyage) && <><WarningChecklist reportId={d.id} actions={d.actions}
           acknowledged={Boolean(d.acknowledged)} officer={session.canRegister && !r.closed_at} captain={session.canManageVoyage && !r.closed_at} busy={busy} post={post}/>

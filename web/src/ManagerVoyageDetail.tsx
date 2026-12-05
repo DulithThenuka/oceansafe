@@ -78,7 +78,7 @@ export function ManagerVoyageDetail({id,completed,initialPending,back}:{id:strin
           <div className="scroll"><table aria-label="Voyage warning log"><thead><tr>
             {['Hazard','Issued','Acknowledgment','Map'].map(h=><th key={h} scope="col">{h}</th>)}
           </tr></thead><tbody>{visibleWarnings.map(w=><tr key={w.id}>
-            <th scope="row">{w.details}</th><td>{local(w.issued_at)}</td>
+            <th scope="row">{w.details}{w.route_start!=null && <p>{w.distance_nm.toFixed(2)} NM from planned route between waypoints {w.route_start} and {w.route_end} at issue</p>}</th><td>{local(w.issued_at)}</td>
             <td>{w.acknowledged_at?'Acknowledged · '+local(w.acknowledged_at):'Awaiting acknowledgment'}</td>
             <td><button className="secondary" onClick={()=>{setShowWarnings(true);setMapRequest({id:w.id});}}>Show on map</button></td>
           </tr>)}</tbody></table></div>}
