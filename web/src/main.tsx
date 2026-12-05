@@ -7,6 +7,7 @@ import {MarineMap} from './MarineMap';
 
 import {ManagerOverview} from './ManagerOverview';
 import {CrewRoster} from './CrewRoster';
+import {FleetIncidentBoard} from './FleetIncidentBoard';
 import {Hazards} from './Hazards';
 import {OverdueArrivals} from './OverdueArrivals';
 import {FleetSupplies} from './FleetSupplies';
@@ -84,9 +85,11 @@ function Fleet() {
     }
   }
   const hazardPage = page === '#hazards' || page.startsWith('#hazards/');
+  const incidentPage=page==='#incidents' || page.startsWith('#incidents/');
+  const incidentBoard=session && <FleetIncidentBoard session={session} reportId={page.split('/')[1]}/>;
   const ship = session?.shipboard;
   const inboxPage = session?.canManageVoyage && ['', '#', '#tasks'].includes(page);
-  const voyagePage = page.startsWith('#voyage') || (ship && !inboxPage && !hazardPage && page !== '#crew');
+  const voyagePage = page.startsWith('#voyage') || (ship && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
   const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
     (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
   const metrics = [
@@ -96,9 +99,12 @@ function Fleet() {
   ] as const;
   return <>
     <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
-    <main>{session?.fleetManager ? <ManagerOverview/> : <>
+    <main>{session?.fleetManager ? <><nav className="viewNav" aria-label="Workspace">
+      <a href="#fleet" aria-current={!incidentPage?'page':undefined}>Fleet overview</a>
+      <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a></nav>
+      {incidentPage?incidentBoard:<ManagerOverview/>}</> : <>
       {session && <nav className="viewNav" aria-label="Workspace">
-        {!ship && <><a href="#fleet" aria-current={page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
+        {!ship && <><a href="#fleet" aria-current={!incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
         {session.canManageVoyage && <a href="#tasks" aria-current={inboxPage ? 'page' : undefined}>Action inbox</a>}
         <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
@@ -107,9 +113,10 @@ function Fleet() {
         {session.canRegister && <a href="#supplies" aria-current={page==='#supplies'?'page':undefined}>Fleet supplies</a>}
         {session.canRegister && <a href="#assistance" aria-current={page==='#assistance'?'page':undefined}>Assistance inbox</a>}
         {session.canRegister && <a href="#follow-up" aria-current={page==='#follow-up'?'page':undefined}>Warning follow-up</a>}
+        {(session.canManageVoyage || session.canRegister) && <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>}
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </nav>}
-      {inboxPage ? <CaptainInbox/> : session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals session={session}/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={(session.canRegister || session.canManageVoyage) && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
+      {incidentPage && (session?.canRegister || session?.canManageVoyage) ? incidentBoard : inboxPage ? <CaptainInbox/> : session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals session={session}/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={(session.canRegister || session.canManageVoyage) && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
         <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
         voyagePage ? (ready && session ?
         <VoyageLog key={page} vessels={vessels} session={session} initialId={ship ? vessels[0]?.id : page.split('/')[1]} initialRequest={page.split('/')[4]==='request' ? page.split('/')[5] : undefined} initialTrip={page.split('/')[2]==='trip' ? page.split('/')[3] : undefined} returnReport={page.split('/')[2]==='trip' ? undefined : page.split('/')[2]}/> :

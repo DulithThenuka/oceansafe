@@ -39,6 +39,8 @@ class IncidentClosure {
               AND (closed_at IS NULL OR (closed_by=? AND outcome=?))
               AND EXISTS(SELECT 1 FROM warning_deliveries d WHERE d.report_id=h.id)
               AND NOT EXISTS(SELECT 1 FROM warning_deliveries d WHERE d.report_id=h.id AND d.acknowledged_at IS NULL)
+              AND NOT EXISTS(SELECT 1 FROM incident_responses r JOIN warning_deliveries d ON d.id=r.delivery_id
+                             WHERE d.report_id=h.id AND NOT r.completed)
               AND NOT EXISTS(SELECT 1 FROM warning_actions a JOIN warning_deliveries d ON d.id=a.warning_id
                              WHERE d.report_id=h.id AND a.completed_at IS NULL)
             """,actor.getName(),outcome,id,actor.getName(),outcome);

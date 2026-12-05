@@ -67,6 +67,7 @@ class HazardController {
                      FROM hazard_candidates c WHERE c.report_id=h.id AND ?
                      AND ((c.username='captain' AND ?) OR (c.username='captain2' AND ?))), '[]')::text AS candidates,
                    COALESCE((SELECT json_agg(json_build_object('id',d.id,'name',v.vessel_name,'miles',d.distance_nm,
+                       'followUpComplete',(SELECT completed FROM incident_responses WHERE delivery_id=d.id),
                        'routeStart',d.route_start,'routeEnd',d.route_end,
                        'acknowledged',d.acknowledged_at,'actions',COALESCE((SELECT json_agg(json_build_object(
                            'id',w.id,'description',w.description,'assignedBy',w.assigned_by,

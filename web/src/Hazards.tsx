@@ -10,7 +10,7 @@ import type {Session} from './main';
 export type Hazard = {usgs_event_id?:string|null;closed_at:string|null;closed_by:string|null;outcome:string|null;id:string;source:string;details:string;latitude:number;longitude:number;
   observed_at:string;reviewed_at:string|null;decision:'Issued'|'Dismissed'|null;review_note:string|null;
   candidates:{id:string;name:string;fix:string|null;miles:number|null;recent:boolean|null}[];
-  deliveries:{routeStart:number|null;routeEnd:number|null;id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
+  deliveries:{followUpComplete:boolean|null;routeStart:number|null;routeEnd:number|null;id:string;name:string;miles:number;acknowledged:string|null;actions:WarningAction[]}[]};
 const endpoint='/api/v1/hazards';
 function newDraft(){return {id:crypto.randomUUID(), observedAt:'', latitude:'', longitude:'', details:''};}
 function restoreDraft(draftKey:string){
@@ -111,6 +111,18 @@ export function Hazards({session,reportId,deliveryId}:{session:Session;reportId?
       {session.canRegister && !r.decision && <ReviewWarning report={r} busy={busy}
         issueRoute={body=>post('/'+r.id+'/route-warning',body,'Route warning issued.')} review={(decision,note,recipients)=>post('/'+r.id+'/review',{decision,note,recipients},'Review recorded.')}/>}
       {session.canRegister && r.decision==='Issued' && <p>{r.deliveries.filter(d=>d.acknowledged).length} of {r.deliveries.length} vessels acknowledged</p>}
+      {r.deliveries.some(d=>d.followUpComplete!=null) && (session.canRegister || session.canManageVoyage) &&
+        <p><a href={'#incidents/'+r.id}>View fleet incident</a></p>}
+      {session.canRegister && !r.closed_at && r.decision==='Issued' && r.deliveries.length>=2 &&
+        r.deliveries.every(d=>d.followUpComplete==null) && <button disabled={busy} onClick={async()=>{
+          setBusy(true);
+          try{
+            const response=await sessionPost('/api/v1/incidents/'+r.id+'/open',session,{},AbortSignal.timeout(15000));
+            if(response.status===401){location.assign('/login');return;}
+            if(!response.ok)throw Error('Could not open this incident. Refresh the report and try again.');
+            location.hash='incidents/'+r.id;
+          }catch(e){setNotice(e instanceof Error?e.message:'Could not open incident.');}finally{setBusy(false);}
+        }}>Open incident</button>}
       {deliveryId && !r.deliveries.some(d=>d.id===deliveryId) && <p>This warning delivery is unavailable.</p>}
       {r.deliveries.filter(d=>!deliveryId || d.id===deliveryId).map(d=><section className="panel" key={d.id}><h3>{d.name}</h3>
         <p>{d.miles.toFixed(d.routeStart==null?1:2)} NM {d.routeStart!=null && <>from planned route between waypoints {d.routeStart} and {d.routeEnd} </>}at issue · {d.acknowledged?'Acknowledged '+time(d.acknowledged):'Awaiting captain acknowledgment'}</p>
@@ -130,8 +142,10 @@ function CloseIncident({report,busy,close}:{report:Hazard;busy:boolean;close:(ou
   const [outcome,setOutcome]=useState('');
   const waiting=report.deliveries.filter(d=>!d.acknowledged).map(d=>d.name);
   const unfinished=report.deliveries.filter(d=>d.actions.some(a=>!a.completedAt)).map(d=>d.name);
-  const ready=report.deliveries.length>0 && !waiting.length && !unfinished.length;
+  const openFollowUps=report.deliveries.filter(d=>d.followUpComplete===false).map(d=>d.name);
+  const ready=!openFollowUps.length && report.deliveries.length>0 && !waiting.length && !unfinished.length;
   return <section className="warningChecklist"><h4>Incident closure</h4>
+    {openFollowUps.length>0 && <p>Open incident follow-up · {openFollowUps.join(', ')}</p>}
     {waiting.length>0 && <p>Awaiting acknowledgment · {waiting.join(', ')}</p>}
     {unfinished.length>0 && <p>Open checklist actions · {unfinished.join(', ')}</p>}
     {ready && <form onSubmit={e=>{e.preventDefault();void close(outcome.trim());}}>
