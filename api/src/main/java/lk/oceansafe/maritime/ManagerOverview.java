@@ -18,8 +18,12 @@ class ManagerOverview {
     List<Map<String,Object>> completed() {
         return db.queryForList("""
             SELECT t.id,t.vessel_id,v.vessel_name,v.registration_number,t.origin,t.destination,
-                   t.departed_at,t.arrived_at,t.expected_at,stats.requests,stats.answered,stats.wait_seconds
+                   t.departed_at,t.arrived_at,t.expected_at,stats.requests,stats.answered,stats.wait_seconds,
+                   CASE WHEN p.reviewed_at IS NOT NULL THEN 'Reviewed' WHEN p.submitted_at IS NOT NULL THEN 'Awaiting shore review'
+                        ELSE 'Awaiting captain report' END AS review_status,
+                   (SELECT count(*) FROM post_voyage_actions a WHERE a.voyage_id=t.id AND a.closed_at IS NULL) AS open_followups
             FROM voyages t JOIN vessels v ON v.id=t.vessel_id
+            LEFT JOIN post_voyage_reports p ON p.voyage_id=t.id
             CROSS JOIN LATERAL (
                 SELECT count(*) AS requests,count(c.id) AS answered,
                        coalesce(sum(extract(epoch FROM (c.received_at-r.requested_at))),0) AS wait_seconds

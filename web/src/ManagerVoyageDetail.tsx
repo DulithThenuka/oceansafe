@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 
+import {PostVoyage} from './PostVoyage';
 import {VoyageTrack,type TrackFix,type VoyageWarning} from './VoyageTrack';
 
 import type {Waypoint} from './RouteEditor';
@@ -69,6 +70,7 @@ export function ManagerVoyageDetail({id,completed,initialPending,back}:{id:strin
         <strong>{p.status}</strong><p>{p.submitted_by} · {p.reason}</p>
         <p>ETA {local(p.original_eta)} → {local(p.proposed_eta)} ({p.delta_minutes>0?'+':''}{p.delta_minutes} min)</p>
         {p.review_note && <p>{p.reviewed_by} · {p.review_note}</p>}</article>)}</section>}
+      {v.arrived_at && <PostVoyage key={id} id={id}/>}
       <h3>Track map</h3>
       <label><input type="checkbox" checked={showWarnings} onChange={e=>{setShowWarnings(e.target.checked);setMapRequest(undefined);}}/> Show warnings ({data.warnings.length})</label>
       {data.track.length>0 ? <p>Reported track · {data.track.length} {data.track.length===1?'position':'positions'}</p> : <p>No positions reported for this voyage.</p>}

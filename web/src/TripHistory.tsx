@@ -3,6 +3,7 @@ import {DepartureCheck} from './DepartureCheck';
 import {VoyageTimeline} from './VoyageTimeline';
 import {ArrivalSummary} from './ArrivalSummary';
 import {CrewNotices} from './CrewNotices';
+import {PostVoyage} from './PostVoyage';
 import {sessionPost} from './sessionPost';
 import {useEffect,useRef,useState} from 'react';
 import {request,type Vessel} from './api';
@@ -123,6 +124,7 @@ export function TripHistory({vessel,session,initialTrip,initialRequest}:{vessel:
             return true;
           }}/></details>}
     </>}</section>
+    {trip?.arrived_at && (session.canManageVoyage || session.canRegister) && <PostVoyage key={trip.id} id={trip.id} session={session}/>}
     {trip && (session.canManageVoyage || session.canRegister) && <VoyageTimeline key={trip.id} path={path+'/'+trip.id+'/timeline'} revision={version}/>}
     {trip && !trip.arrived_at && (session.canManageVoyage || session.canRegister) &&
       <CheckinSchedule key={trip.id} path={path+'/'+trip.id+'/checkin-schedule'} session={session}/>}

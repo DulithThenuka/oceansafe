@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {downloadCsv} from './voyageCsv';
 import {comparison,duration} from './ArrivalSummary';
 
-type Trip={id:string;vessel_id:string;vessel_name:string;registration_number:string;origin:string;
+type Trip={review_status:string;open_followups:number;id:string;vessel_id:string;vessel_name:string;registration_number:string;origin:string;
   destination:string;departed_at:string;arrived_at:string;expected_at:string;requests:number;answered:number;wait_seconds:number};
 
 export type HistoryFilter={from:string;to:string;group:'all'|'late'|'unanswered'};
@@ -95,12 +95,13 @@ export function CompletedVoyages({revision,vessel,choose,open,filter,change}:{re
     <button className="secondary" disabled={!visible?.length} onClick={exportVisible}>Export CSV</button>
     {visible?.length===0 && <p>No completed voyages for this selection.</p>}
     {visible && visible.length>0 && <div className="scroll"><table aria-label="Completed voyages"><thead><tr>
-      {['Vessel','Route','Actual arrival','Duration','Arrival vs. final ETA'].map(s=><th key={s} scope="col">{s}</th>)}
+      {['Vessel','Route','Actual arrival','Duration','Arrival vs. final ETA','Post-voyage review'].map(s=><th key={s} scope="col">{s}</th>)}
     </tr></thead><tbody>{visible.map(t=><tr key={t.id}><th scope="row">{t.vessel_name}<br/>
       <button className="secondary" onClick={()=>open(t.id)}>View voyage</button></th>
       <td>{t.origin} → {t.destination}</td><td>{new Date(t.arrived_at).toLocaleString()}</td>
       <td>{duration(Date.parse(t.arrived_at)-Date.parse(t.departed_at))}</td>
       <td>{comparison(Date.parse(t.arrived_at),t.expected_at)}</td>
+      <td>{t.review_status} · {t.open_followups} open</td>
     </tr>)}</tbody></table></div>}
   </section>;
 }
