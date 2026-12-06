@@ -9,7 +9,7 @@ type Vessel={vessel_name:string;registration_number:string;status:string;harbor:
   expected_at:string|null;arrived_at:string|null;food_portions:number|null;supply_at:string|null;medical_requests:number};
 type Incident={id:string;source:string;recipient:string|null;latitude:number;longitude:number;
   observed_at:string;decision:string;closed_at:string|null;acknowledged_at:string|null;open_actions:number};
-type ActiveVoyage={id:string;vessel_name:string;destination:string;expected_at:string;
+type ActiveVoyage={route_warnings:number;last_route_delta:number|null;id:string;vessel_name:string;destination:string;expected_at:string;
   last_position:string|null;due_at:string|null;awaiting_since:string|null;pending_count:number;oldest_warning:string|null};
 type Summary={vessels:Vessel[];incidents:Incident[];activeVoyages:ActiveVoyage[]};
 const time=(s:string)=>new Date(s).toLocaleString();
@@ -25,7 +25,9 @@ function ActiveVoyages({voyages,pendingOnly,setPendingOnly,open}:{voyages:Active
       <div className="scroll"><table aria-label="Active voyages"><thead><tr>
         {['Vessel','Destination','Latest ETA','Last position reported','Next check-in due','Shore request','Warning acknowledgments'].map(s=><th scope="col" key={s}>{s}</th>)}
       </tr></thead><tbody>{visible.map(v=><tr key={v.id}><th scope="row">{v.vessel_name}<br/><button className="secondary" aria-label={'View voyage for '+v.vessel_name} onClick={()=>open(v.id)}>View voyage</button></th>
-        <td>{v.destination}</td><td>{time(v.expected_at)}</td>
+        <td>{v.destination}</td><td>{time(v.expected_at)}
+          {v.route_warnings>0 && <div>{v.route_warnings} open route warning(s)</div>}
+          {v.last_route_delta!=null && <div>Last approved reroute · {v.last_route_delta>0?'+':''}{v.last_route_delta} min</div>}</td>
         <td>{v.last_position?time(v.last_position):'Awaiting first check-in'}</td>
         <td>{v.due_at?time(v.due_at):'Scheduling off'}</td>
         <td>{v.awaiting_since?'Awaiting response since '+time(v.awaiting_since):'No pending request'}</td>

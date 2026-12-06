@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import * as L from 'leaflet';
+import {HazardLegs} from './HazardLegs';
 import type {Hazard} from './Hazards';
 
 import {matchesStatus,type HazardFilter} from './hazardFilters';
@@ -28,6 +29,7 @@ export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
     return ()=>{abort.abort();clearTimeout(timer);};
   },[version]);
 
+  const [assessed,setAssessed]=useState<string|null>(null);
   const visible=useMemo(()=>(reports || []).filter(r=>matchesStatus(r,filter)),[reports,filter]);
 
   useEffect(()=>{
@@ -55,6 +57,7 @@ export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
     return ()=>{layer.remove();lookup.clear();};
   },[map,visible]);
 
+  const selected=visible.find(r=>r.id===assessed && !r.decision);
   function locate(report:Hazard){
     map.current?.setView([report.latitude,report.longitude],10);
     markers.current.get(report.id)?.openPopup();
@@ -66,12 +69,13 @@ export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
       <option value="Current">Awaiting review and issued</option><option value="Pending">Awaiting review</option>
       <option value="Issued">Warning issued</option><option value="Dismissed">Dismissed</option><option value="Closed">Closed</option><option value="All">All reports</option>
     </select></label>
+    {selected && <HazardLegs key={selected.id} report={selected} map={map}/>}
     {error && <p role="alert">{error}</p>}{!reports && !error && <p>Loading reports…</p>}
     {reports && !visible.length && <p>No reports match this filter.</p>}
     {!!visible.length && <div className="scroll"><table><thead><tr><th>Report source</th><th>Observation</th><th>Review status</th><th>Location</th></tr></thead>
       <tbody>{visible.map(r=><tr key={r.id}><th scope="row">{r.source}</th><td><a href={reportLink(r.id)}>{r.details}</a><br/>
         <small>{new Date(r.observed_at).toLocaleString()}</small></td><td>{status(r)}</td><td>
         <button className="secondary" onClick={()=>locate(r)}>{r.latitude.toFixed(4)}°, {r.longitude.toFixed(4)}°</button>
-      </td></tr>)}</tbody></table></div>}
+        {!r.decision && <button className="secondary" aria-pressed={r.id===assessed} onClick={()=>setAssessed(r.id===assessed?null:r.id)}>Assess routes</button>}</td></tr>)}</tbody></table></div>}
   </section>;
 }

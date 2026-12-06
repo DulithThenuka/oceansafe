@@ -69,6 +69,10 @@ class ManagerOverview {
                 GROUP BY trip.id
             )
             SELECT s.id,s.vessel_name,t.destination,t.expected_at,s.last_position,s.due_at,
+                   (SELECT count(*) FROM warning_deliveries w JOIN hazard_reports h ON h.id=w.report_id
+                    WHERE w.route_voyage_id=t.id AND h.closed_at IS NULL) AS route_warnings,
+                   (SELECT delta_minutes FROM voyage_route_decisions p WHERE p.voyage_id=t.id AND p.status='Accepted'
+                    ORDER BY reviewed_at DESC,id LIMIT 1) AS last_route_delta,
                    r.requested_at AS awaiting_since,coalesce(p.total,0) AS pending_count,p.oldest AS oldest_warning
             FROM active_checkin_schedules s JOIN voyages t ON t.id=s.id
             LEFT JOIN pending p ON p.id=s.id

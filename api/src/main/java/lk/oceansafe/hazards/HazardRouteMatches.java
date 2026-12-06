@@ -55,6 +55,7 @@ class HazardRouteMatches {
             SELECT voyage_id,vessel_id,vessel_name,route_version,reached_waypoint,start_no,end_no,
                    EXISTS(SELECT 1 FROM hazard_ship_accounts a WHERE a.vessel_id=matches.vessel_id
                      AND ((a.username='captain' AND ?) OR (a.username='captain2' AND ?))) AS receiving,
+                   ST_Y(p1) AS start_lat,ST_X(p1) AS start_lon,ST_Y(p2) AS end_lat,ST_X(p2) AS end_lon,
                    metres/1852 AS miles,ST_Y(point) AS latitude,ST_X(point) AS longitude
             FROM matches ORDER BY metres,vessel_name,voyage_id
             """,reportId,firstEnabled,secondEnabled);
