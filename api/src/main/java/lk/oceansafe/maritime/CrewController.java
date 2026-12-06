@@ -31,8 +31,10 @@ class CrewController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void board(@PathVariable UUID vesselId,@Valid @RequestBody Assignment a,Authentication actor) {
+    @org.springframework.transaction.annotation.Transactional
+    public void board(@PathVariable UUID vesselId,@Valid @RequestBody Assignment a,Authentication actor) {
         access.requireAccess(vesselId, actor);
+        access.lockVessel(vesselId);
         int count = db.update("""
             INSERT INTO crew_assignments(id,vessel_id,full_name,department,duty,signed_on_by)
             SELECT ?,id,?,?,?,? FROM vessels WHERE id=? ON CONFLICT(id) DO NOTHING
@@ -46,8 +48,10 @@ class CrewController {
 
     @PostMapping("/{id}/sign-off")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void signOff(@PathVariable UUID vesselId,@PathVariable UUID id,Authentication actor) {
+    @org.springframework.transaction.annotation.Transactional
+    public void signOff(@PathVariable UUID vesselId,@PathVariable UUID id,Authentication actor) {
         access.requireAccess(vesselId, actor);
+        access.lockVessel(vesselId);
         int count = db.update("""
             UPDATE crew_assignments SET signed_off_at=COALESCE(signed_off_at,now()),
                 signed_off_by=COALESCE(signed_off_by,?) WHERE vessel_id=? AND id=?

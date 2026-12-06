@@ -63,6 +63,7 @@ export function DepartureCheck({homePort,crewCount,lastArrival,busy,message,star
     if(await start({...fields,waypoints,departedAt:new Date(fields.departedAt).toISOString(),
       expectedAt:new Date(fields.expectedAt).toISOString(),openingFood:Number(fields.openingFood)}))setSaved(true);
   }}>
+    <p><a href="#readiness">Prepare voyage for shore review</a></p>
     <h3>Pre-departure check</h3><p>Currently signed-on crew: {crewCount}</p>
     <label>Departure port<input {...input('origin')} maxLength={120}/></label>{hint('origin')}
     <label>Destination<input {...input('destination')} maxLength={120}/></label>{hint('destination')}

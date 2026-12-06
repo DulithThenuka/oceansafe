@@ -102,6 +102,10 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/positions",
                 "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.GET,"/api/v1/readiness").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
+            .requestMatchers(HttpMethod.GET,"/api/v1/readiness/*/hazards").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.POST,"/api/v1/readiness/draft","/api/v1/readiness/*/depart","/api/v1/readiness/*/revise").hasRole("SHIP_CAPTAIN")
+            .requestMatchers(HttpMethod.POST,"/api/v1/readiness/*/approve","/api/v1/readiness/*/return").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET,"/api/v1/searches","/api/v1/searches/*").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.POST,"/api/v1/searches","/api/v1/searches/*/assign","/api/v1/searches/*/close").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.POST,"/api/v1/searches/*/accept","/api/v1/searches/*/decline","/api/v1/searches/*/report").hasRole("SHIP_CAPTAIN")
