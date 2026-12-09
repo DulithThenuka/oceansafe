@@ -3,7 +3,7 @@ import type {Session} from './main';
 import {sessionPost} from './sessionPost';
 import {comparison} from './ArrivalSummary';
 
-type Action={id:string;description:string;owner:string|null;due_on:string|null;closed_at:string|null;outcome:string|null};
+type Action={id:string;repair_id:string|null;description:string;owner:string|null;due_on:string|null;closed_at:string|null;outcome:string|null};
 type Report={explanation:string;submitted_by:string;submitted_at:string;reviewed_at:string|null;reviewed_by:string|null;review_note:string|null};
 type Trip={vessel_name:string;origin:string;destination:string;departed_at:string;arrived_at:string;expected_at:string;original_eta:string};
 type Detail={trip:Trip;evidence:{kind:string;stamp:string;description:string}[];reports:Report[];actions:Action[]};
@@ -49,15 +49,16 @@ export default function ReviewBody({id,session}:{id:string;session?:Session}){
   }
   function review(e:FormEvent<HTMLFormElement>){
     const f=fields(e);
-    const existing=(data?.actions??[]).map(a=>({id:a.id,owner:text(f,'owner'+a.id),due:text(f,'due'+a.id)}));
-    const added=extras.map(key=>({description:text(f,'description'+key),owner:text(f,'owner'+key),due:text(f,'due'+key)}));
+    const existing=(data?.actions??[]).map(a=>({id:a.id,owner:text(f,'owner'+a.id),due:text(f,'due'+a.id),repair:f.has('repair'+a.id)}));
+    const added=extras.map(key=>({description:text(f,'description'+key),owner:text(f,'owner'+key),due:text(f,'due'+key),repair:f.has('repair'+key)}));
     void save('/review',{note:text(f,'note'),actions:[...existing,...added]});
   }
   function assignment(key:string){
     return <><label>Owner<select name={'owner'+key} required defaultValue="">
       <option value="" disabled>Select owner</option><option value="captain">{report?.submitted_by} (captain)</option>
       <option value="officer">{session?.username} (shore officer)</option></select></label>
-      <label>Due date<input name={'due'+key} type="date" required/></label></>;
+      <label>Due date<input name={'due'+key} type="date" required/></label>
+      <label><input type="checkbox" name={'repair'+key}/> Create repair task</label></>;
   }
   return <><div className="heading"><h2>Post-voyage review</h2><button className="secondary" disabled={disabled}
     onClick={()=>{setError('');refresh(n=>n+1);}}>Refresh review</button></div>
@@ -82,7 +83,9 @@ export default function ReviewBody({id,session}:{id:string;session?:Session}){
     </fieldset></form>:<><h3>Follow-ups</h3>{!data.actions.length && <p>No follow-ups recorded.</p>}
       {data.actions.map(a=><article key={a.id}><strong>{a.description}</strong><p>{a.owner?a.owner+' · Due '+a.due_on:'Awaiting assignment'}
         {a.closed_at?' · Completed '+local(a.closed_at):' · Open'}</p>{a.outcome && <p>{a.outcome}</p>}
-        {session && a.owner===session.username && !a.closed_at && <form onSubmit={e=>void save('/actions/'+a.id+'/complete',{outcome:text(fields(e),'outcome')})}>
+        {a.repair_id && <a href={'#repairs/'+a.repair_id}>View repair task</a>}
+        {session?.canRegister && !a.closed_at && !a.repair_id && <button disabled={disabled} onClick={()=>void save('/actions/'+a.id+'/repair',{})}>Create repair task</button>}
+        {session && a.owner===session.username && !a.closed_at && !a.repair_id && <form onSubmit={e=>void save('/actions/'+a.id+'/complete',{outcome:text(fields(e),'outcome')})}>
         <label>Outcome<input required maxLength={500} name="outcome"/></label><button disabled={disabled}>Complete follow-up</button></form>}</article>)}</>}</>}
     </>}</>;
 }

@@ -60,7 +60,12 @@ class VoyageReadiness {
             ORDER BY e.plan_id,e.version
             """,!ship,actor.getName());
         var crew=ship?db.queryForObject("SELECT crew::text FROM readiness_rosters WHERE id=?",String.class,own(actor)):"[]";
-        return Map.of("rows",rows,"events",events,"crew",crew);
+        var repairs=db.queryForList("""
+            SELECT id,vessel_id,description,status,overdue FROM repair_register WHERE verified_at IS NULL
+              AND (? OR vessel_id=(SELECT vessel_id FROM hazard_ship_accounts WHERE username=?))
+            ORDER BY overdue DESC,due_on,id
+            """,!ship,actor.getName());
+        return Map.of("rows",rows,"events",events,"crew",crew,"repairs",repairs);
     }
     @GetMapping("/{id}/hazards")
     List<Map<String,Object>> hazards(@PathVariable UUID id){

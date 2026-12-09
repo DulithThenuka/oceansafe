@@ -16,10 +16,11 @@ import org.springframework.web.server.ResponseStatusException;
 class PostVoyageReview {
     private final JdbcTemplate db;
     private final VesselAccess access;
-    PostVoyageReview(JdbcTemplate db,VesselAccess access){this.db=db;this.access=access;}
+    private final VesselRepairs repairs;
+    PostVoyageReview(JdbcTemplate db,VesselAccess access,VesselRepairs repairs){this.db=db;this.access=access;this.repairs=repairs;}
     record Report(@NotBlank @Size(max=2000) String explanation,
                   @NotNull @Size(max=30) List<@NotBlank @Size(max=500) String> flags){}
-    record Assignment(UUID id,@Size(max=500) String description,@NotNull @Pattern(regexp="captain|officer") String owner,@NotNull LocalDate due){}
+    record Assignment(UUID id,@Size(max=500) String description,@NotNull @Pattern(regexp="captain|officer") String owner,@NotNull LocalDate due,boolean repair){}
     record Review(@Size(max=1000) String note,@NotNull @Size(max=60) List<@NotNull @Valid Assignment> actions){}
     record Completion(@NotBlank @Size(max=500) String outcome){}
 
@@ -74,17 +75,26 @@ class PostVoyageReview {
         require(!authors.isEmpty());
         for(var a:r.actions()){
             String owner=a.owner().equals("captain")?authors.get(0):actor.getName();
-            if(a.id()==null){
+            UUID actionId=a.id();
+            if(actionId==null){
                 if(a.description()==null || a.description().isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-                db.update("INSERT INTO post_voyage_actions(voyage_id,description,owner,due_on) VALUES(?,?,?,?)",
-                    id,a.description().strip(),owner,a.due());
+                actionId=UUID.randomUUID();
+                db.update("INSERT INTO post_voyage_actions(id,voyage_id,description,owner,due_on) VALUES(?,?,?,?,?)",
+                    actionId,id,a.description().strip(),owner,a.due());
             }else require(db.update("UPDATE post_voyage_actions SET owner=?,due_on=? WHERE id=? AND voyage_id=? AND owner IS NULL",
-                owner,a.due(),a.id(),id)==1);
+                owner,a.due(),actionId,id)==1);
+            if(a.repair())repairs.convert(id,actionId,actor);
         }
         require(db.update("""
             UPDATE post_voyage_reports SET reviewed_by=?,reviewed_at=clock_timestamp(),review_note=?
             WHERE voyage_id=? AND NOT EXISTS(SELECT 1 FROM post_voyage_actions WHERE voyage_id=? AND owner IS NULL)
             """,actor.getName(),r.note(),id,id)==1);
+    }
+    @PostMapping("/actions/{task}/repair")
+    @Transactional
+    public void convert(@PathVariable UUID id,@PathVariable UUID task,Authentication actor){
+        voyage(id,actor);
+        repairs.convert(id,task,actor);
     }
     @PostMapping("/actions/{task}/complete")
     @Transactional
@@ -92,7 +102,7 @@ class PostVoyageReview {
         voyage(id,actor);
         require(db.update("""
             UPDATE post_voyage_actions SET closed_at=clock_timestamp(),outcome=?
-            WHERE id=? AND voyage_id=? AND owner=? AND closed_at IS NULL
+            WHERE id=? AND voyage_id=? AND owner=? AND closed_at IS NULL AND repair_id IS NULL
             """,c.outcome().strip(),task,id,actor.getName())==1);
     }
 }

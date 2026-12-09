@@ -6,10 +6,11 @@ import {VoyageTrack} from './VoyageTrack';
 
 type Plan={origin:string;destination:string;eta:string|null;food:number|null;medicine:string;hours:number|null;points:Waypoint[]};
 type Crew={id:string;name:string;duty:string};
+type Repair={vessel_id:string;id:string;description:string;status:string;overdue:boolean};
 type Row={id:string;vessel_name:string;status:string;version:number;details:string;roster:string;roster_current:boolean;crew_count:number;
   at_sea:boolean;vessel_id:string;voyage_id:string|null;arrived_at:string|null};
 type Entry={plan_id:string;version:number;activity:string;actor:string;recorded_at:string;note:string};
-type Board={rows:Row[];events:Entry[];crew:string};
+type Board={repairs:Repair[];rows:Row[];events:Entry[];crew:string};
 type Save=(path:string,body:unknown)=>Promise<void>;
 const base='/api/v1/readiness';
 const blank:Plan={origin:'',destination:'',eta:null,food:null,medicine:'',hours:null,points:[]};
@@ -67,7 +68,11 @@ function NearRoute({id,onReady}:{id:string;onReady:(ready:boolean)=>void}){
     rows.length?rows.map(h=><p key={h.id}>{h.details} · Waypoints {h.leg} → {Number(h.leg)+1} · {h.miles.toFixed(1)} NM</p>):<p>No open reports match the saved route.</p>}
     <button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh hazards</button></section>;
 }
-function PlanDetail({row,history,session,busy,save}:{row:Row;history:Entry[];session:Session;busy:boolean;save:Save}){
+function OpenRepairs({rows}:{rows:Repair[]}){
+  return <><h3>Open vessel repairs</h3>{rows.length?<ul>{rows.map(r=><li key={r.id}>
+    <a href={'#repairs/'+r.id}>{r.description}</a> · {r.status}{r.overdue && ' · Overdue'}</li>)}</ul>:<p>No open repairs recorded.</p>}</>;
+}
+function PlanDetail({row,repairs,history,session,busy,save}:{row:Row;repairs:Repair[];history:Entry[];session:Session;busy:boolean;save:Save}){
   const [note,setNote]=useState('');
   const [ready,setReady]=useState(false);
   const p:Plan=JSON.parse(row.details),crew:Crew[]=JSON.parse(row.roster);
@@ -78,6 +83,7 @@ function PlanDetail({row,history,session,busy,save}:{row:Row;history:Entry[];ses
     <p>{p.origin||'Departure pending'} → {p.destination||'Destination pending'} · ETA {p.eta?local(p.eta):'pending'}</p>
     <p>Food portions · {p.food??'pending'} · Medical supplies · {p.medicine||'pending'} · Check-in interval · {p.hours?p.hours+' h':'pending'}</p>
     <p>Crew on saved plan · {session.fleetManager?row.crew_count+' signed on':crew.map(c=>c.name+' ('+c.duty+')').join(', ')||'None recorded'}</p>
+    {!row.voyage_id && <OpenRepairs rows={repairs}/>}
     {p.points.length>0 && <VoyageTrack rows={[]} planned={p.points}/>}
     {(pending || approved) && !valid && <p role="alert">The roster or ETA has changed. The captain must revise and resubmit.</p>}
     {session.canRegister && pending && <><NearRoute id={row.id} onReady={setReady}/>
@@ -125,7 +131,8 @@ export function Readiness({session}:{session:Session}){
     <button className="secondary" disabled={busy||loading} onClick={()=>{setError('');refresh(n=>n+1);}}>Refresh plans</button></div>
     {error && <p role="alert">{error}</p>}{(loading || notice) && <p role="status">{loading?'Loading plans…':notice}</p>}
     {data && (data.rows.length?<label>Plan<select value={row?.id} onChange={e=>select(e.target.value)}>{data.rows.map(r=><option key={r.id} value={r.id}>{r.vessel_name} · {JSON.parse(r.details).destination||'Draft'} · {r.arrived_at?'Arrived':r.status==='Departed'?'Underway':r.status}</option>)}</select></label>:<p>No saved voyage plans yet.</p>)}</section>
-    {row && data && <PlanDetail key={row.id+'/'+row.version} row={row} session={session} save={save} busy={busy||loading} history={data.events.filter(e=>e.plan_id===row.id)}/>}
+    {row && data && <PlanDetail key={row.id+'/'+row.version} row={row} repairs={data.repairs.filter(r=>r.vessel_id===row.vessel_id)} session={session} save={save} busy={busy||loading} history={data.events.filter(e=>e.plan_id===row.id)}/>}
+    {session.canManageVoyage && data && !open && <section className="panel"><OpenRepairs rows={data.repairs}/></section>}
     {session.canManageVoyage && data && (!open || (row===open && ['Preparing','Changes requested'].includes(open.status))) &&
       <Editor key={open?open.id+'/'+open.version:'new'} row={open} crew={JSON.parse(data.crew)} save={save} busy={busy||loading}/>}</>;
 }
