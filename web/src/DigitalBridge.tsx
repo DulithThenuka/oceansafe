@@ -16,7 +16,8 @@ type State={trip?:Trip;rows:Logged[];schedule?:Schedule;reportError?:boolean;sch
 const local=(date:string)=>new Date(date).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
 const duration=(value:number)=>{
   const minutes=Math.ceil(Math.abs(value)/60000);
-  return (minutes>=60?Math.floor(minutes/60)+'h ':'')+minutes%60+'m';
+  const days=Math.floor(minutes/1440),hours=Math.floor(minutes/60)%24;
+  return [days?days+(days===1?' day':' days'):'',hours?hours+'h':'',!days?minutes%60+'m':''].filter(Boolean).join(' ');
 };
 
 export function DigitalBridge({vessel,session}:{vessel:Vessel;session:Session}){
@@ -95,6 +96,11 @@ export function DigitalBridge({vessel,session}:{vessel:Vessel;session:Session}){
         data&&!failed&&<a className="dbMain" href="#readiness">Prepare voyage <ArrowUpRight/></a>}
       </div>
     </div>
+    {trip&&due!==null&&due<=0&&!offline&&!failed&&<div className="dsUrgent" role="alert">
+      <TriangleAlert/><div><strong>Check-in overdue by {duration(due)}</strong>
+      <small>Due {local(schedule!.due_at!)} · Local time</small></div>
+      <a href={link+'/checkin'}>Submit position <ArrowUpRight/></a>
+    </div>}
     {(offline||failed)&&<div role="alert" className="dbBanner">{offline?'Offline. Use the report outbox.':'Voyage refresh failed. Try refreshing the bridge.'}
       {data&&' Last successful update '+new Date(data.refreshed).toLocaleString()+'.'}</div>}
     {data?.reportError&&<div role="alert" className="dbBanner">Check-in history unavailable. Refresh the bridge to retry.</div>}
@@ -108,7 +114,7 @@ export function DigitalBridge({vessel,session}:{vessel:Vessel;session:Session}){
       <div className="dbColumn">
         {trip&&data?<BridgeMap key={trip.id} plan={trip.waypoints||[]} rows={rows} at={at} seek={seek} unavailable={!!data.reportError}/>:
           <section className="dbCard dbPort"><div><small>Home harbor · {vessel.homeHarbor}</small>
-            <h2>{failed?'Voyage unavailable':loading?'Loading voyage…':'No active voyage'}</h2>
+            <h2 className={loading?'dsLoading':undefined}>{failed?'Voyage unavailable':loading?'Loading voyage…':'No active voyage'}</h2>
             {data&&!failed&&<a href="#readiness"><ClipboardCheck/> Review departure readiness <ArrowUpRight/></a>}</div></section>}
         {trip&&<section className="dbCard dbReadings">
           <div className="dbBetween"><h2>{at?'Earlier report':'Latest report'}</h2>{report&&<small>{local(report.observedAt)}</small>}</div>
@@ -118,7 +124,9 @@ export function DigitalBridge({vessel,session}:{vessel:Vessel;session:Session}){
             <div><HeartPulse/> Medical stores<p>{report.medicalStores||'No notes'}</p></div>
           </div>
           <details key={report.id}><summary>Captain’s log entry</summary><p>{report.logEntry||'No entry'}</p></details></>:
-          <p>{data?.reportError?'Report data unavailable.':'The first check-in will add crew and supply figures.'}</p>}
+          data?.reportError?<p>Report data unavailable.</p>:<div className="dsFirst">
+            <ClipboardCheck/><p>Record your first position to start the voyage track and report crew and supplies.</p>
+            {!failed&&<a href={offline?'#outbox':link+'/checkin'}>{offline?'Report outbox':'First check-in'} <ArrowUpRight/></a>}</div>}
         </section>}
         <section className="dbCard dbLinks"><h2>On board</h2><div>{shortcuts.map(({title,href,Icon})=>
           <a key={href} href={href}><Icon/>{title}<ChevronRight/></a>)}</div></section>

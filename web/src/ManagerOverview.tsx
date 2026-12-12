@@ -44,7 +44,7 @@ function Positions({summary}:{summary:Summary}){
   const fitted=useRef(false);
   useEffect(()=>{
     if(!canvas.current)return;
-    const view=L.map(canvas.current).setView([7,80],6);
+    const view=L.map(canvas.current,{zoomAnimation:false}).setView([7,80],6);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(view);
     map.current=view;return ()=>{view.remove();map.current=null;};
   },[]);

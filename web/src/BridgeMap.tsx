@@ -11,7 +11,7 @@ type Point={latitude:number;longitude:number};
 type Coast={overviewCoast:(map:L.Map,failed:()=>void)=>()=>void};
 const coast=import.meta.glob<Coast>('./OverviewCoast.ts',{eager:true})['./OverviewCoast.ts'];
 const stamp=(value:string)=>new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
-const fitOptions:L.FitBoundsOptions={paddingTopLeft:[50,82],paddingBottomRight:[50,55],maxZoom:10};
+const fitOptions:L.FitBoundsOptions={paddingTopLeft:[50,82],paddingBottomRight:[50,55],maxZoom:10,animate:false};
 
 export function BridgeMap({rows,plan,at,seek,unavailable}:{unavailable:boolean;rows:Logged[];plan:Point[];at:number;seek:(id:string|null)=>void}){
   const canvas=useRef<HTMLDivElement>(null);
@@ -34,7 +34,7 @@ export function BridgeMap({rows,plan,at,seek,unavailable}:{unavailable:boolean;r
 
   useEffect(()=>{
     if(!canvas.current)return;
-    const view=L.map(canvas.current,{zoomControl:false,minZoom:2,maxZoom:19,scrollWheelZoom:false,attributionControl:true}).setView([7.8,80.8],7);
+    const view=L.map(canvas.current,{zoomControl:false,minZoom:0,zoomSnap:0.25,zoomAnimation:false,maxZoom:19,scrollWheelZoom:false,attributionControl:true}).setView([7.8,80.8],7);
     map.current=view;
     view.createPane('mcLand').style.zIndex='240';
     L.control.zoom({position:'bottomleft'}).addTo(view);

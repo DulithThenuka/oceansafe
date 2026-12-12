@@ -20,7 +20,7 @@ import {Readiness} from './Readiness';
 import {SearchBoard} from './SearchBoard';
 import {WatchBoard} from './WatchBoard';
 import {DispatchBoard} from './DispatchBoard';
-import {ManagerOverview} from './ManagerOverview';
+import {ManagerOverview} from './FleetCommand';
 import {CrewRoster} from './CrewRoster';
 import {FleetIncidentBoard} from './FleetIncidentBoard';
 import {Hazards} from './Hazards';

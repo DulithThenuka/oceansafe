@@ -1,0 +1,83 @@
+:root{--ds-lime:#d3ff6c;--ds-ice:#c2d5cc;--ds-line:#ffffff1f;--ds-amber:#ffbf82;--ds-red:#ff9d89;--ds-ink:#0d1b16;--ds-ring:#e0ff94}
+body:has(.helm){--muted:var(--ds-ice);--ice:var(--ds-ice)}
+body:has(.helm) :focus-visible{outline:3px solid var(--ds-ring);outline-offset:3px}
+body:has(.helm) :is(.panel,.hero) :is(input,textarea,select):not([type=radio],[type=checkbox],[type=range]){
+ border:1px solid #9fc3b057;border-radius:11px;background-color:#07150fdd;color:#f7fff9;padding:.78rem .88rem;font-size:1rem;line-height:1.45;min-height:44px}
+body:has(.helm) .panel :is(input,textarea)::placeholder{color:#a7beb3}
+body:has(.helm) .panel :is(input,textarea,select):user-invalid{border-color:var(--ds-red)}
+body:has(.helm) .panel :is(label,th,small){font-size:.93rem}
+body:has(.helm) .panel :is(td,th){padding:.95rem 1rem;font-variant-numeric:tabular-nums;border-color:var(--ds-line)}
+body:has(.helm) .panel tbody tr:hover{background:#caff6210}
+body:has(.helm) .panel .scroll{border-radius:.85rem;scrollbar-color:#517363 #10251b}
+body:has(.helm) .panel button:not(.leaflet-control){min-height:40px}
+body:has(.helm) .panel [role=alert]:not(:empty),.dsAlerts [role=alert]{padding:.85rem 1rem;border-radius:.8rem;border:1px solid #f1947161;background:#341e18;color:#ffd4be}
+body:has(.helm) .panel button:disabled{opacity:.62;cursor:not-allowed}
+body:has(.helm) .panel button:active:enabled{transform:scale(.98)}
+body:has(.helm) .panel [role=status]:not(:empty){color:#daff97;background:#24381b;border-radius:10px;padding:.8rem 1rem}
+body:has(.helm) :is(.osStudio,.digitalBridge,.fc) small{color:var(--ds-ice);font-size:max(.86rem,13px)}
+body:has(.helm) :is(.osStudio,.digitalBridge,.fc) :is(time,strong){font-variant-numeric:tabular-nums}
+body .helm .dsBell,body .helm .displayToggle{display:grid;place-items:center;background:#ffffff0a;border:1px solid var(--ds-line);border-radius:50%;width:42px;height:42px;padding:0;flex:none;margin-left:0}
+body .helm .dsBell{position:relative;margin-left:auto}
+.dsBell svg,.dsAlerts svg{height:19px;width:19px;flex:none}
+.dsBell b{position:absolute;right:-5px;top:-4px;min-width:19px;height:19px;line-height:17px;background:var(--ds-amber);color:#281b0a;font-size:12px;border:1px solid #102016;border-radius:20px;padding:0 4px}
+body .helm .dsAlerts{margin:0 0 0 auto;max-height:100dvh;height:100dvh;width:min(430px,100%);max-width:100%;border-radius:20px 0 0 20px;padding:1.55rem;background:linear-gradient(160deg,#1b3328,#0b1713 55%);border:1px solid var(--ds-line);color:white;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.dsFlex,.dsItem,.dsClear,.dsUrgent,.dsFirst,.dsChoice,.dsUrgent a,.dsFirst a{display:flex;align-items:center;gap:.75rem}
+.dsFlex h2{margin:0 auto 0 0;font-size:1.6rem;letter-spacing:-.04em}
+.dsAlerts .dsFlex button,.dsChoice button{display:grid;place-items:center;padding:.6rem;min-width:38px;height:38px}
+.dsAlerts p{font-size:.98rem;margin:.6rem 0 .2rem}
+.dsAlerts small,.dsItem small{font-size:.86rem;color:var(--ds-ice);display:block}
+.dsAlerts>small{margin-bottom:1.5rem}
+.dsItem{padding:1.1rem .35rem;border-top:1px solid var(--ds-line);align-items:flex-start;color:#d9e9e1;text-decoration:none;font-size:.95rem}
+.dsItem>span{flex:1;min-width:0}
+.dsItem strong{display:block;font-size:1.06rem;color:white;margin-bottom:.3rem}
+.dsItem small{margin-top:.5rem}
+.dsItem>svg:first-child,.dsClear svg{color:var(--ds-lime)}
+.dsItem.warning :is(strong,svg:first-child){color:var(--ds-red)}
+.dsItem.late :is(strong,svg:first-child){color:var(--ds-amber)}
+.dsClear{padding:1rem;border:1px dashed #cfff6559;border-radius:14px}
+.dsItem:hover,.dsFlex button:hover,body .helm .dsBell:hover,.dsChoice button:hover{background:#ffffff10}
+body .jump{width:min(520px,94vw);border-radius:20px;background:#0f201afc;max-height:80dvh;scrollbar-width:thin}
+.jump>div:first-child{z-index:1;border-bottom:1px solid var(--ds-line)}
+.dsChoice{gap:.25rem}
+.dsChoice>a{min-width:0;flex:1}
+.dsChoice a span{white-space:normal}
+.dsChoice button[aria-pressed=true] svg{color:var(--ds-lime);fill:currentColor}
+.dsChoice button[aria-pressed=false]{color:#b0c6bc}
+.dsGroup{font-size:.73rem;color:#b6cfc0;font-weight:650;text-transform:uppercase;letter-spacing:.13em;margin:1rem .85rem .38rem}
+.rail:not(:hover,:focus-within) .dsGroup{font-size:0;line-height:0;margin:.36rem .45rem;border-bottom:1px solid var(--ds-line)}
+body .rail:is(:hover,:focus-within){width:max(255px,17rem)}
+body .rail:is(:hover,:focus-within) a{white-space:normal}
+.dsUrgent{margin:0 0 1.15rem;border:1px solid #ff96606b;background:linear-gradient(105deg,#4b291dee,#251d16f5);border-radius:1.2rem;padding:1.1rem 1.4rem;color:#fff4df;gap:1rem}
+.dsUrgent>svg.lucide{width:2rem;height:2rem;color:var(--ds-amber)}
+.dsUrgent strong{display:block;letter-spacing:-.015em;font-size:1.2rem}
+body .digitalBridge .dsUrgent small{color:#f4cfb6}
+.dsUrgent a,.dsFirst a{margin-left:auto;color:#231707;background:#ffcd93;border-radius:2rem;padding:.7rem 1.1rem;font-weight:650;flex:none}
+.dsFirst{padding:1rem;margin-top:.85rem;background:#c9ff6708;border:1px dashed #cff56f42;border-radius:14px;color:#d2e4d9;flex-wrap:wrap}
+.dsFirst p{flex:1;min-width:12rem}
+.dsFirst a{background:var(--ds-lime);color:#10210c}
+.dsFirst>svg.lucide{color:var(--ds-lime);width:1.5rem;height:1.5rem}
+.digitalBridge .dbBehind{border-color:#ffb07c75}
+.digitalBridge .dbPort:has(.dsLoading){background:linear-gradient(105deg,#10251d 32%,#264638 50%,#10251d 68%) 0 0/260% 100%}
+@media(min-width:801px){
+ body:has(.digitalBridge) main,body:has(.fc) main,body:has(.osStudio) main{padding-left:max(118px,7.85rem)}
+ body .dbTitle h1{font-size:clamp(2.25rem,3.55vw,4.15rem)}
+}
+@media(max-width:800px){
+ body .helm .dsBell,body .helm .displayToggle{height:36px;width:36px}
+ body .helm .identity{margin:0;gap:0}
+ body .helm .menuButton,body .helm .identity button{padding:.48rem}
+ body .helm .wordmark{font-size:19px;gap:6px}
+ .dsUrgent{flex-wrap:wrap;gap:.65rem;padding:1rem}
+ .dsUrgent>div{min-width:0;flex:1}
+ .dsUrgent a{width:100%;justify-content:center}
+ body:has(.helm) .panel :is(input,select,textarea){font-size:16px}
+}
+@media(max-width:465px){body .helm .identity b{display:none}body .helm{gap:4px;padding-inline:8px}}
+@media(max-width:350px){body .helm .wordmark svg{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.osLite) .dsAlerts[open]{animation:dsSlide .2s ease-out}
+ html:not(.osLite) .dbPort:has(.dsLoading){animation:dsLoad 1.6s linear infinite}
+ html:not(.osLite) .dsItem{transition:background .15s}
+}
+@keyframes dsSlide{from{transform:translateX(25%);opacity:.3}}
+@keyframes dsLoad{to{background-position:100% 0}}
