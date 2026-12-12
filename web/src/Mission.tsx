@@ -6,6 +6,8 @@ import {overviewCoast} from './OverviewCoast';
 import * as T from 'three';
 import {createShip} from './vesselModel';
 import './mission.css';
+import Environment from './Environment';
+import {CloudSun} from 'lucide-react';
 
 type Point=[number,number];
 type Issue={title:string;link:string;urgent:boolean};
@@ -113,6 +115,7 @@ function Model({kind}:{kind:string}){
 }
 
 export default function Mission({manager=false}:{manager?:boolean}){
+ const [weather,openWeather]=useState(false);
  const [fleet,set]=useState<Boat[]>(),[error,fail]=useState(false),[busy,load]=useState(true),[tick,refresh]=useState(0);
  const [id,select]=useState(''),[focus,center]=useState(0),[query,search]=useState(''),[urgent,filter]=useState(false);
  useEffect(()=>{
@@ -135,13 +138,17 @@ export default function Mission({manager=false}:{manager?:boolean}){
  const rows=fleet?.filter(x=>(x.name+' '+x.reg).toLowerCase().includes(query.trim().toLowerCase()));
  const cases=new Set(alerts.filter(i=>i.urgent).map(i=>i.link)).size;
  const list=alerts.filter(i=>!urgent||i.urgent);
+ if(weather&&fleet&&b)return <div className="ms">
+  {error&&<p role="alert">Fleet update failed. Using the previous route.</p>}
+  <Environment fleet={fleet} vessel={b} pick={pick} close={()=>openWeather(false)}/>
+ </div>;
  return <div className="ms">
   <header><div><small><RadioTower/> Fleet operations</small><h1>Mission control</h1></div>
    <div>{b&&<span>{busy?'Updating…':'Updated '+time(b.sampled)}</span>}<button title="Refresh fleet" aria-label="Refresh fleet" disabled={busy} onClick={()=>refresh(t=>t+1)}><RefreshCw/></button></div>
   </header>
   {error&&<p role="alert">Fleet update failed. {fleet?'Showing an older snapshot. ':''}Retry with Refresh fleet.</p>}
   {!b||!fleet?(!error&&<p>{busy?'Loading fleet…':'No registered vessels.'}</p>):<>
-   <div className="msStats"><span><Ship/>{fleet.length} vessels</span><span><Route/>{fleet.filter(x=>x.destination).length} underway</span>
+   <div className="msStats"><button className="wxLaunch" onClick={()=>openWeather(true)}><CloudSun/>Environment</button><span><Ship/>{fleet.length} vessels</span><span><Route/>{fleet.filter(x=>x.destination).length} underway</span>
     <span><Siren/>{cases} open {cases===1?'case':'cases'}</span><span><TriangleAlert/>{alerts.length} alerts</span></div>
    <div className="msGrid">
     <FleetMap boats={fleet} current={b} pick={pick} focus={focus}/>
