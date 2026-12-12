@@ -1,0 +1,35 @@
+.vi .viOrbit.vtWet{inset:0}
+.viHUD .vtModes{display:flex;gap:.35rem;pointer-events:auto;background:#061511ac;border-radius:3rem;padding:.28rem}
+.viHUD .vtModes button{font-size:.84rem;padding:.55rem .8rem;min-height:36px;border:none}
+.vi .viHUD>span,.viStage .viTools small{background:#071913bf;border:1px solid #ffffff1a;padding:.65rem .85rem;border-radius:3rem;font-size:.84rem}
+.vi .viPin[data-fault=true]{background:#ff984f;color:#200f00;border:2px solid #ffe4c1;box-shadow:0 0 0 6px #ff74272e,0 0 0 11px #ff712518}
+.vtStrip,.vtTop,.vtJob form,.vtCols,.vtAdd{display:flex;align-items:center;gap:.85rem}
+.vtStrip{justify-content:space-between;margin:.8rem .3rem;color:#d3e2db;font-size:.86rem;flex-wrap:wrap}
+.vi .vtStrip a{font-size:.89rem}
+.vi .viTabs button{grid-template-columns:auto 1fr;align-items:center;gap:.3rem .55rem;padding:.94rem}
+.vi .viTabs button span{grid-area:1/2}
+.vi .viTabs button svg{color:#ffab67;grid-area:1/3}
+.vi .viTabs button[aria-pressed=true] svg{color:#683308}
+.vtRegister{scroll-margin-top:6.3rem;border:var(--edge);border-radius:1.4rem;background:linear-gradient(110deg,#142920f7,#0e1c18fc);padding:1.6rem;margin-bottom:1rem}
+.vtTop{flex-wrap:wrap;margin-bottom:.7rem}
+.vtTop h2{font-weight:550;font-size:1.6rem;letter-spacing:-.04em;margin-right:auto}
+.vtTop button:last-child:not(:nth-child(2)),.vtAdd button{background:var(--acid);color:#14220c}
+.vtTop button:last-child:not(:nth-child(2)):hover:enabled,.vtAdd button:hover:enabled{background:#ebffab}
+.vtRegister small{color:#bcd0c5;display:block;font-size:.85rem;margin-top:.2rem}
+.vi .vtRegister p{font-size:.95rem;color:#ccddd2;margin:.8rem 0}
+.vtCols{align-items:start;gap:2.1rem}
+.vtCols>div{flex:1;min-width:0}
+.vtCols h3{font-size:1rem;font-weight:520;color:#c3d5ca}
+.vi .vtItem,.vtJob{border:0;border-top:var(--edge);width:100%;padding:1rem .3rem;border-radius:0;background:none;justify-content:start;text-align:left}
+.vtItem span{margin-right:auto}
+.vtItem b{color:#ffb97f;font-weight:500}
+.vtJob form{margin-top:.6rem}
+.vtJob form button,.vtAdd button{flex:none}
+.vtRegister :is(select,input){min-width:0;width:100%;border:var(--edge);background:#071610;color:white;border-radius:10px;min-height:42px;font-size:.95rem;padding:.6rem}
+.vtAdd{margin:1rem 0;padding:1.2rem;border-radius:1rem;background:#ffffff08;align-items:end}
+.vtAdd label{flex:1;min-width:0}
+.vtAdd :is(select,input){margin-top:.35rem}
+@media(max-width:1190px){.vi .viTabs{grid-template-columns:repeat(3,1fr)}.vi .viHUD{flex-wrap:wrap;gap:.4rem;padding:.65rem}.vi .viHUD>span{padding:.5rem}}
+@media(max-width:970px){.vtStrip{order:1}.vtRegister{order:3;margin-top:1rem}.vtCols,.vtAdd{display:grid;grid-template-columns:100%;gap:.75rem}.vtRegister{padding:1rem}.vi .viTabs{margin:.2rem 0 .8rem}.vi .viTabs button{padding:.65rem .45rem;gap:.25rem}.vi .viTabs button span{grid-area:2/1/3/4}.vtRegister :is(select,input){font-size:16px}}
+@media(max-width:590px){.vi .viHUD{justify-content:center}.viHUD .vtModes{gap:0}.viHUD .vtModes button{font-size:.8rem;padding:.55rem .58rem}.vi .viHUD>span{position:absolute;top:4rem;left:1rem;font-size:.73rem}.vtStrip{gap:.45rem}.vi .viStage{height:405px}.vi .viHUD>span{pointer-events:none}.vtTop h2{font-size:1.25rem}.vtTop{gap:.4rem}}
+@media(max-width:390px){.vtModes svg{display:none}.vi .viHUD>span{top:3.9rem}.vi .viTabs button{font-size:.78rem}}

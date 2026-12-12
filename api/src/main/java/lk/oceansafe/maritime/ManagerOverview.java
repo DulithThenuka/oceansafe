@@ -38,7 +38,7 @@ class ManagerOverview {
     @GetMapping("/api/v1/manager/overview")
     Overview overview() {
         var vessels = db.queryForList("""
-            SELECT v.id AS vessel_id,v.vessel_name,v.registration_number,v.status,h.name AS harbor,
+            SELECT v.id AS vessel_id,v.vessel_name,v.registration_number,v.vessel_type,v.status,h.name AS harbor,
                    c.latitude,c.longitude,c.observed_at,c.people_on_board,
                    (SELECT count(*) FROM crew_assignments a WHERE a.vessel_id=v.id AND a.signed_off_at IS NULL) AS roster_count,
                    t.origin,t.destination,t.departed_at,t.expected_at,t.arrived_at,

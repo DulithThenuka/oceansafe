@@ -102,6 +102,8 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.POST, "/api/v1/maritime/vessels").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/maritime/positions",
                 "/api/v1/maritime/harbors", "/api/v1/gis/zones").hasRole("MARITIME_AUTHORITY")
+            .requestMatchers(HttpMethod.GET,"/api/v1/equipment/*").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
+            .requestMatchers(HttpMethod.POST,"/api/v1/equipment/*","/api/v1/equipment/*/link").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET,"/api/v1/repairs").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.POST,"/api/v1/repairs/report").hasRole("SHIP_CAPTAIN")
             .requestMatchers(HttpMethod.POST,"/api/v1/repairs/*/assign","/api/v1/repairs/*/verify","/api/v1/post-voyage/*/actions/*/repair").hasRole("MARITIME_AUTHORITY")
@@ -123,7 +125,7 @@ class FleetSecurity {
             .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.defaultAuthenticationEntryPointFor(
                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), new AntPathRequestMatcher("/api/**")))
-            .formLogin(form -> form.defaultSuccessUrl("/", true).permitAll())
+            .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", true).permitAll())
             .logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll())
             .csrf(Customizer.withDefaults()).build();
     }

@@ -3,11 +3,11 @@ import {ArrowUpRight,Box,Compass,Cog,HeartPulse,RefreshCw,Users,Utensils,Wrench}
 import {request,type Vessel} from './api';
 import type {Session} from './main';
 import type {Logged} from './voyageCsv';
-import {ShipStage} from './ShipStage';
+import {TwinRecords} from './TwinRecords';
 import {sections} from './vesselModel';
 import './vesselCenter.css';
 
-type Summary={vessel_id:string;vessel_name:string;registration_number:string;harbor:string;status:string;roster_count:number;
+type Summary={vessel_id:string;vessel_type:string;vessel_name:string;registration_number:string;harbor:string;status:string;roster_count:number;
  latitude:number|null;longitude:number|null;observed_at:string|null;people_on_board:number|null};
 type Repair={id:string;vessel_id:string;description:string;status:string;overdue:boolean;due_on:string|null};
 type Food={id:string;aboard:number;available:number;reserved:number;in_transit:number;at:string|null};
@@ -67,7 +67,7 @@ function Inspector({v,summary,n,tick,refresh}:{v:Vessel;summary?:Summary;n:numbe
   <div className="viRecords" key={n} aria-live="polite">
    {failed?<p role="alert">Could not refresh this section. Check the connection and retry.</p>:loading?<p>Loading records…</p>:<>
     {n===0&&<>
-      <p>Explore the twin propulsion units on the aft deck. Engine telemetry and inspection results are unavailable.</p>
+      <p>Engine telemetry is unavailable. Review manually linked equipment and repairs below.</p>
       <div className="viPair"><Metric label="Registry status" value={v.status}/><Metric label="Open vessel repairs" value={open?.length}/></div>
       <p>Repair counts cover the entire vessel. Select Maintenance to review each record.</p>
     </>}
@@ -103,18 +103,17 @@ export default function VesselCenter({session,vessels,ready,error}:{session:Sess
  function inspect(i:number){pick(i);reveal(".viInspect")}
  const manager=useData<{vessels:Summary[]}>(session.fleetManager?'/manager/overview':'',tick);
  const rows=session.fleetManager?manager.data?.vessels:vessels;
- const fleet:Vessel[]=session.fleetManager?(manager.data?.vessels||[]).filter(r=>r.vessel_id).map(r=>({id:r.vessel_id,vesselName:r.vessel_name,registrationNumber:r.registration_number,homeHarbor:r.harbor,status:r.status,vesselType:''})):vessels;
+ const fleet:Vessel[]=session.fleetManager?(manager.data?.vessels||[]).filter(r=>r.vessel_id).map(r=>({id:r.vessel_id,vesselName:r.vessel_name,registrationNumber:r.registration_number,homeHarbor:r.harbor,status:r.status,vesselType:r.vessel_type})):vessels;
  const v=fleet.find(row=>row.id===id)??fleet[0];
  if(manager.error||(!session.fleetManager&&error&&!ready))return <section className="panel">Fleet unavailable. <button onClick={()=>session.fleetManager?refresh():location.reload()}>Retry</button></section>;
  if(!v)return <section className="panel">{session.fleetManager?!rows?'Loading fleet…':rows.length?'Rebuild the OceanSafe API to load vessel IDs.':'No registered vessels.':ready?'No assigned vessel.':'Loading vessels…'}</section>;
  return <div className="vi">
   <div className="viHead">
-   <div><span className="viKicker"><Box/> Vessel intelligence</span><h1>{v.vesselName}</h1><p>{v.registrationNumber}　·　{v.homeHarbor}</p></div>
+   <div><span className="viKicker"><Box/> Digital twin 2.0</span><h1>{v.vesselName}</h1><p>{v.registrationNumber}　·　{v.homeHarbor}</p></div>
    {fleet.length>1&&<label>Vessel<select value={v.id} onChange={e=>choose(e.target.value)}>{fleet.map(r=><option key={r.id} value={r.id}>{r.vesselName} · {r.registrationNumber}</option>)}</select></label>}
   </div>
-  <div className="viGrid"><ShipStage selected={n} pick={inspect}/>
-   <Inspector key={v.id} v={v} summary={manager.data?.vessels.find(r=>r.vessel_id===v.id)} n={n} tick={tick} refresh={refresh}/></div>
-  <div className="viTabs">{sections.map((section,i)=>{const Icon=icons[i];return <button key={section} aria-pressed={i===n} onClick={()=>inspect(i)}><Icon/><span>{section}</span><small>0{i+1}</small></button>})}</div>
-  <p className="viNote">Illustrative layout shared by all vessels. Section locations are schematic. Records follow the selected registration.</p>
+  <TwinRecords key={v.id} kind={v.vesselType} session={session} id={v.id} n={n} inspect={inspect} refresh={refresh} tick={tick}>
+   <Inspector key={v.id} v={v} summary={manager.data?.vessels.find(r=>r.vessel_id===v.id)} n={n} tick={tick} refresh={refresh}/></TwinRecords>
+  <p className="viNote">Illustrative vessel layout and water. Orange indicates linked open repairs. No hardware sensors connected.</p>
  </div>
 }
