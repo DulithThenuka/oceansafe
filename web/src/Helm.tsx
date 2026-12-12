@@ -1,5 +1,5 @@
 import {Children,Fragment,isValidElement,useEffect,useRef,useState,type ReactNode,type ReactElement} from 'react';
-import {Anchor, Bell, BookOpen, Boxes, CircleAlert, ClipboardCheck, Clock, Grid2X2, Inbox, LifeBuoy, LogOut, Map, Menu, PackageOpen, Pill, Search, Send, Ship, ShipWheel, TriangleAlert, Truck, Users, Utensils, Waves, Wrench, X} from 'lucide-react';
+import {RadioTower,Anchor, Bell, BookOpen, Boxes, CircleAlert, ClipboardCheck, Clock, Grid2X2, Inbox, LifeBuoy, LogOut, Map, Menu, PackageOpen, Pill, Search, Send, Ship, ShipWheel, TriangleAlert, Truck, Users, Utensils, Waves, Wrench, X} from 'lucide-react';
 import type {Session} from './main';
 import {Appearance} from './Appearance';
 import {WatchAlerts} from './WatchAlerts';
@@ -8,7 +8,7 @@ import './designSystem.css';
 import {forget} from './outbox';
 
 const icons:Record<string,typeof Ship>={
-  'vessel-3d':Boxes,ship:ShipWheel, dashboard:Ship, fleet:Grid2X2,map:Map,tasks:Inbox,outbox:Send,voyage:BookOpen,crew:Users,search:LifeBuoy,
+  mission:RadioTower,'vessel-3d':Boxes,ship:ShipWheel, dashboard:Ship, fleet:Grid2X2,map:Map,tasks:Inbox,outbox:Send,voyage:BookOpen,crew:Users,search:LifeBuoy,
   readiness:ClipboardCheck,repairs:Wrench,watch:Clock,overdue:Bell,supplies:Boxes,assistance:PackageOpen,
   'follow-up':CircleAlert,incidents:TriangleAlert,dispatch:Truck,'food-stock':Utensils,
   'medical-stock':Pill,'food-forecast':Anchor,hazards:TriangleAlert

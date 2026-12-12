@@ -97,8 +97,8 @@ function Inspector({v,summary,n,tick,refresh}:{v:Vessel;summary?:Summary;n:numbe
   <a className="viGo" href={link}>{['View maintenance',summary?'Fleet overview':'Crew roster','Food inventory','Medical inventory',summary?'Fleet overview':'Voyage log','Maintenance board'][n]}<ArrowUpRight/></a>
  </aside>
 }
-export default function VesselCenter({session,vessels,ready,error}:{session:Session;vessels:Vessel[];ready:boolean;error:string}){
- const [id,choose]=useState(''),[n,pick]=useState(4),[tick,reload]=useState(0);
+export default function VesselCenter({session,vessels,ready,error,initial}:{initial?:string;session:Session;vessels:Vessel[];ready:boolean;error:string}){
+ const [id,choose]=useState(initial??''),[n,pick]=useState(4),[tick,reload]=useState(0);
  const refresh=()=>reload(t=>t+1);
  function inspect(i:number){pick(i);reveal(".viInspect")}
  const manager=useData<{vessels:Summary[]}>(session.fleetManager?'/manager/overview':'',tick);
