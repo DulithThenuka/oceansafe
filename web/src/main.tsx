@@ -3,6 +3,11 @@ import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Harbor, Vessel, kinds, request} from './api';
 import './style.css';
+import '@fontsource-variable/dm-sans';
+import './night.css';
+import {ShipHome} from './ShipHome';
+import {Helm} from './Helm';
+import {FleetScene,ManagerDashboard} from './FleetScene';
 import {MarineMap} from './MarineMap';
 
 import {MedicalStock} from './MedicalStock';
@@ -150,24 +155,21 @@ function Fleet() {
   const incidentPage=page==='#incidents' || page.startsWith('#incidents/');
   const incidentBoard=session && <FleetIncidentBoard session={session} reportId={page.split('/')[1]}/>;
   const ship = session?.shipboard;
-  const inboxPage = session?.canManageVoyage && ['', '#', '#tasks'].includes(page);
-  const voyagePage = page.startsWith('#voyage') || (ship && !repairsPage && !readinessPage && !searchPage && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
+  const homePage = ship && ['', '#', '#ship'].includes(page);
+  const inboxPage = session?.canManageVoyage && page==='#tasks';
+  const voyagePage = page.startsWith('#voyage') || (ship && !homePage && !repairsPage && !readinessPage && !searchPage && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
   const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
     (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
-  const metrics = [
-    ['Registered vessels', vessels.length],
-    ['Active vessels', vessels.filter(v => v.status === 'ACTIVE').length],
-    ['Represented harbors', new Set(vessels.map(v => v.homeHarbor)).size]
-  ] as const;
   return <>
-    <header><div className="bar"><strong className="brand"><span aria-hidden="true">≋</span> OceanSafe</strong>{session && <form className="account" onSubmit={()=>forget()} action="/logout" method="post"><span>{session.username}</span><input type="hidden" name="_csrf" value={session.csrfToken}/><button className="secondary">Sign out</button></form>}</div></header>
-    <main>{session?.fleetManager ? <><nav className="viewNav" aria-label="Workspace">
-      <a href="#fleet" aria-current={!repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
-      <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>{dispatchLink}{stockLink}{watchLink}{searchLink}{readinessLink}{repairsLink}</nav>
-      {repairsPage?repairsBoard:readinessPage?readinessBoard:searchPage?searchBoard:watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:<ManagerOverview/>}</> : <>
-      {session && <nav className="viewNav" aria-label="Workspace">
+    <main>{session?.fleetManager ? <><Helm session={session}>
+      <a href="#dashboard" aria-current={page==='#dashboard'?'page':undefined}>Fleet dashboard</a>
+      <a href="#fleet" aria-current={page!=='#dashboard' && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
+      <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>{dispatchLink}{stockLink}{watchLink}{searchLink}{readinessLink}{repairsLink}</Helm>
+      {repairsPage?repairsBoard:readinessPage?readinessBoard:searchPage?searchBoard:watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:page==='#dashboard'?<ManagerDashboard/>:<ManagerOverview/>}</> : <>
+      {session && <Helm session={session}>
         {!ship && <><a href="#fleet" aria-current={!repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
+        {ship && <a href="#ship" aria-current={homePage?'page':undefined}>{session.canManageVoyage?'Digital bridge':'Vessel home'}</a>}
         {session.canManageVoyage && <a href="#tasks" aria-current={inboxPage ? 'page' : undefined}>Action inbox</a>}
         {session.shipboard && <a href="#outbox" aria-current={outboxPage?'page':undefined}>Report outbox</a>}
         <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
@@ -183,19 +185,20 @@ function Fleet() {
         {(session.canManageVoyage || session.canRegister) && <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>}
         {(session.canManageVoyage || session.canRegister) && <>{dispatchLink}{stockLink}</>}
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
-      </nav>}
-      {repairsPage && (session?.canRegister || session?.canManageVoyage) ? repairsBoard : readinessPage && (session?.canRegister || session?.canManageVoyage) ? readinessBoard : searchPage && (session?.canRegister || session?.canManageVoyage) ? searchBoard : watchPage && session?.canRegister ? watchBoard : outboxPage ? <>{outboxError && <p role="alert">{outboxError}</p>}{profile && profile.username===session?.username?
+      </Helm>}
+      {homePage && session ? (ready&&vessels[0]?<ShipHome key={session.username+vessels[0].id} session={session} vessel={vessels[0]}/>:
+        <section className="panel">{loadError|| (ready?'No vessel assigned.':'Loading vessel…')}
+          {(ready||loadError)&&<button onClick={load}>Retry</button>}</section>) :
+      repairsPage && (session?.canRegister || session?.canManageVoyage) ? repairsBoard : readinessPage && (session?.canRegister || session?.canManageVoyage) ? readinessBoard : searchPage && (session?.canRegister || session?.canManageVoyage) ? searchBoard : watchPage && session?.canRegister ? watchBoard : outboxPage ? <>{outboxError && <p role="alert">{outboxError}</p>}{profile && profile.username===session?.username?
         <ReportOutbox profile={profile}/>:<p>Preparing this account’s Outbox…</p>}</> : stockPage && (session?.canRegister || session?.canManageVoyage) ? stockBoard : dispatchPage && (session?.canRegister || session?.canManageVoyage) ? dispatchBoard : incidentPage && (session?.canRegister || session?.canManageVoyage) ? incidentBoard : inboxPage ? <CaptainInbox/> : session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals session={session}/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={(session.canRegister || session.canManageVoyage) && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
         <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
         voyagePage ? (ready && session ?
         <VoyageLog key={page} vessels={vessels} session={session} initialId={ship ? vessels[0]?.id : page.split('/')[1]} initialRequest={page.split('/')[4]==='request' ? page.split('/')[5] : undefined} initialTrip={page.split('/')[2]==='trip' ? page.split('/')[3] : undefined} returnReport={page.split('/')[2]==='trip' ? undefined : page.split('/')[2]}/> :
         <p>{loadError || 'Loading fleet…'}</p>) : page === '#map' && session?.canRegister ? <MarineMap session={session}/> : <>
-      <section className="hero"><p className="region">SRI LANKA · COASTAL OPERATIONS</p><h1>Fleet registry</h1><p>Vessel registrations across Sri Lankan home harbors.</p>
-        {session?.canRegister && <button disabled={!ready} onClick={() => {setFormError(''); dialog.current?.showModal();}}>Register vessel</button>}
-      </section>
-      <section className="metrics" aria-label="Fleet totals">{metrics.map(([label,value]) =>
-        <div key={label}><span>{label}</span><strong>{ready ? value : '—'}</strong></div>)}</section>
-      <section className="panel"><div className="heading"><h2>Vessel directory</h2><span className="edition">Portfolio demo</span></div>
+      {ready&&session&&<FleetScene rows={vessels} selected={harbor}
+        filter={port=>{setHarbor(port);setQuery('');document.getElementById('directory')?.scrollIntoView();}}
+        register={session.canRegister?()=>{setFormError('');dialog.current?.showModal();}:undefined}/>}
+      <section id="directory" className="panel"><div className="heading"><h2>Vessel directory</h2><span className="edition">Portfolio demo</span></div>
         <div className="filters"><label>Search vessels<input type="search" placeholder="Vessel name or registration" value={query} onChange={e=>setQuery(e.target.value)}/></label>
         <label>Home harbor<select value={harbor} onChange={e=>setHarbor(e.target.value)}><option value="">All harbors</option>{harbors.map(h=><option key={h.id}>{h.name}</option>)}</select></label></div>
         <div role="status">{notice}</div>

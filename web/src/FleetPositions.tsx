@@ -1,3 +1,4 @@
+import {ArrowUpRight,LocateFixed,RefreshCw,Route,Search} from 'lucide-react';
 import {VoyageTrackLayer} from './VoyageTrackLayer';
 import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import * as L from 'leaflet';
@@ -8,21 +9,31 @@ type Freshness=keyof typeof labels;
 type Position = {id:string; vesselName:string; registrationNumber:string; latitude:number|null;
   longitude:number|null; observedAt:string|null; freshness:Freshness};
 
-export function FleetPositions({map}:{map:RefObject<L.Map | null>}) {
+export function FleetPositions({map,onOpen,onCounts,viewing}:{map:RefObject<L.Map|null>;onOpen:()=>void;viewing:boolean;
+  onCounts:(data:{total:number;reported:number;recent:number;loaded:boolean;failed:boolean})=>void}) {
+  const reveal=useRef(onOpen);reveal.current=onOpen;
+  const [query,search]=useState('');
+  const [updated,stamp]=useState('');
+  const [focused,focus]=useState('');
+  const [note,message]=useState('');
+  const list=useRef<HTMLDivElement>(null);
   const [fleet,setFleet]=useState<Position[]|null>(null);
   const [error,setError]=useState('');
   const [version,refresh]=useState(0);
   const [selected,setSelected]=useState<Position|null>(null);
   const [filter,setFilter]=useState<'all'|Freshness>('all');
-  const visible=useMemo(()=>fleet?.filter(v=>filter==='all' || v.freshness===filter),[fleet,filter]);
+  const visible=useMemo(()=>fleet?.filter(v=>(filter==='all'||v.freshness===filter)&&
+    (v.vesselName+' '+v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase())),[fleet,filter,query]);
   const firstView=useRef(true);
 
   useEffect(()=>{
     const abort=new AbortController();
-    request<Position[]>('positions',{signal:abort.signal}).then(data=>{
-      if(!abort.signal.aborted){setFleet(data);setError('');}
-    }).catch(()=>{if(!abort.signal.aborted)setError('Could not refresh vessel positions.');});
-    return ()=>abort.abort();
+    const timeout=setTimeout(()=>abort.abort(),15000);
+    let active=true;
+    request<Position[]>('positions',{signal:abort.signal,cache:'no-store'}).then(data=>{
+      if(!abort.signal.aborted){setFleet(data);setError('');stamp(new Date().toLocaleTimeString());}
+    }).catch(()=>{if(active)setError('Could not refresh vessel positions.');}).finally(()=>clearTimeout(timeout));
+    return ()=>{active=false;abort.abort();clearTimeout(timeout);};
   },[version]);
   useEffect(()=>{
     const timer=setInterval(()=>refresh(v=>v+1),30000);
@@ -30,62 +41,78 @@ export function FleetPositions({map}:{map:RefObject<L.Map | null>}) {
   },[]);
 
   useEffect(()=>{
+    onCounts({total:fleet?.length??0,reported:fleet?.filter(isPositioned).length??0,
+      recent:fleet?.filter(v=>v.freshness==='recent'&&isPositioned(v)).length??0,
+      loaded:fleet!==null,failed:!!error});
+  },[fleet,error,onCounts]);
+
+  function locate(v:Position){
+    if(!isPositioned(v))return;
+    focus(v.id);message('');
+    map.current?.setView([v.latitude!,v.longitude!],10);
+  }
+  useEffect(()=>{
     const view=map.current;
-    if(!view || !visible)return;
+    if(!view)return;
     const layer=L.layerGroup().addTo(view);
     const bounds=L.latLngBounds([]);
-    for(const v of visible){
-      if(v.latitude===null || v.longitude===null || !v.observedAt)continue;
-      const point=L.latLng(v.latitude,v.longitude);
+    for(const v of visible||[]){
+      if(!isPositioned(v))continue;
+      const point=L.latLng(v.latitude!,v.longitude!);
       bounds.extend(point);
-      const popup=document.createElement('div');
-      const title=document.createElement('strong');
-      title.textContent=v.vesselName+' · '+v.registrationNumber;
-      const stamp=document.createElement('p');
-      stamp.textContent=labels[v.freshness]+' · Last reported '+new Date(v.observedAt).toLocaleString();
-      const link=document.createElement('a');
-      link.href='#voyage/'+v.id;
-      link.textContent='Open voyage log';
-      const track=document.createElement('button');
-      track.type='button';
-      track.textContent='Show voyage track';
-      track.onclick=()=>setSelected(v);
-      popup.append(title,stamp,link,track);
-      L.circleMarker(point,{radius:7,color:'#053e48',fillColor:v.freshness==='recent'?'#16a49d':'#b86a17',fillOpacity:1,
-        weight:2,pane:'markerPane'}).bindPopup(popup).addTo(layer);
+      const icon=L.divIcon({className:'mcPin '+(v.freshness==='recent'?'mcFresh':'mcOld')+(focused===v.id?' mcPicked':''),
+        iconSize:[30,30],iconAnchor:[15,15],html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V7h14v5M9 7V4h6v3M12 10l10 4-4 6H6l-4-6zM12 10v10"/></svg>'});
+      const label=document.createElement('span');
+      label.textContent=v.vesselName+' · '+labels[v.freshness];
+      L.marker(point,{icon,title:v.vesselName,alt:v.vesselName,riseOnHover:true,zIndexOffset:focused===v.id?200:0})
+        .bindTooltip(label,{direction:'top',offset:[0,-13]})
+        .on('click',()=>{
+          focus(v.id);reveal.current();message('');
+          requestAnimationFrame(()=>list.current?.querySelector('.mcChosen')?.scrollIntoView({block:'nearest'}));
+        }).addTo(layer);
     }
-    if(firstView.current && bounds.isValid()){
-      view.fitBounds(bounds,{padding:[32,32],maxZoom:10});
-      firstView.current=false;
+    function fit(){
+      if(bounds.isValid()){
+        view!.fitBounds(bounds,{paddingTopLeft:[48,112],paddingBottomRight:[48,65],maxZoom:10});
+        message('');
+      }else{reveal.current();message('No reported positions match this view.');}
     }
-    return ()=>{layer.remove();};
-  },[map,visible]);
+    view.on('fitfleet',fit);
+    if(firstView.current&&bounds.isValid()){fit();firstView.current=false;}
+    return ()=>{view.off('fitfleet',fit);layer.remove();};
+  },[map,visible,focused]);
 
-  return <section aria-label="Fleet positions"><div className="heading"><h2>Fleet positions</h2>
-    <button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh positions</button></div>
-    <p>Positions come from vessel check-ins. This view refreshes every 30 seconds.</p>
-    <label>Position freshness<select value={filter} onChange={e=>{
-      firstView.current=true;setSelected(null);setFilter(e.target.value as typeof filter);
+  return <section aria-label="Fleet positions">
+    <div className="heading"><h2>Fleet positions</h2>
+      <button className="secondary" title="Refresh positions" aria-label="Refresh positions" onClick={()=>refresh(v=>v+1)}><RefreshCw/></button></div>
+    <p className="mcSub">{updated?'Updated '+updated+' · ':''}Checks every 30 seconds</p>
+    <label className="mcFind"><Search/><input type="search" placeholder="Vessel or registration" aria-label="Find a vessel" value={query}
+      onChange={e=>{search(e.target.value);message('');setSelected(null);}}/></label>
+    <label><select aria-label="Position freshness" value={filter} onChange={e=>{
+      firstView.current=true;setSelected(null);setFilter(e.target.value as typeof filter);message('');focus('');
     }}>
       <option value="all">All vessels</option>
       {Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
     </select></label>
-    {filter==='unreported' && <p>Vessels awaiting their first check-in have no position to plot.</p>}
-    {error && <p role="alert">{error}</p>}
-    {!fleet && !error && <p>Loading fleet…</p>}
-    {fleet && (fleet.length===0 ? <p>No vessels registered.</p> : !visible?.length ? <p>No vessels match this filter.</p> :
-      <div className="scroll"><table><thead><tr><th>Vessel</th><th>Last reported position</th><th>Freshness</th><th>Observed at (local time)</th><th>History</th></tr></thead>
-        <tbody>{visible.map(v=><tr key={v.id}><th scope="row">{v.vesselName}<br/><small>{v.registrationNumber}</small></th>
-          <td>{v.latitude!==null && v.longitude!==null ?
-            <button className="secondary" onClick={()=>map.current?.setView([v.latitude!,v.longitude!],10)}>
-              {v.latitude.toFixed(4)}°, {v.longitude.toFixed(4)}°
-            </button> : 'Awaiting first check-in'}</td>
-          <td>{labels[v.freshness]}</td>
-          <td>{v.observedAt ? new Date(v.observedAt).toLocaleString() : '—'}</td>
-          <td><button className="secondary" onClick={()=>setSelected(v)}>Show voyage track</button>{' '}
-            <a href={'#voyage/'+v.id}>Voyage log</a></td>
-        </tr>)}</tbody></table></div>)}
-    {selected && visible?.some(v=>v.id===selected.id) && <VoyageTrackLayer key={selected.id} id={selected.id} name={selected.vesselName}
-      map={map} version={version} close={()=>setSelected(null)}/>}
+    {note&&<p role="status">{note}</p>}
+    {error&&<p role="alert">{error}</p>}
+    {!fleet&&!error&&<p>Loading fleet…</p>}
+    {selected&&visible?.some(v=>v.id===selected.id)&&<VoyageTrackLayer key={selected.id} id={selected.id} name={selected.vesselName}
+      map={map} version={version} viewing={viewing} close={()=>setSelected(null)}/>}
+    {fleet&&!visible?.length&&<p>{fleet.length?'No matching vessels.':'No vessels registered.'}</p>}
+    <div ref={list} className="mcList">
+      {visible?.map(v=><article className={focused===v.id?'mcChosen':''} key={v.id}>
+        <div className="mcBetween"><strong>{v.vesselName}</strong><small>{v.registrationNumber}</small></div>
+        <span className={'mcFlag '+v.freshness}>{labels[v.freshness]}</span>
+        {isPositioned(v)&&<>
+          <button className="mcLocate" onClick={()=>locate(v)}><LocateFixed/>{v.latitude!.toFixed(4)}°, {v.longitude!.toFixed(4)}°</button>
+          <time dateTime={v.observedAt!}>Observed {new Date(v.observedAt!).toLocaleString()}</time>
+        </>}
+        <div className="mcBetween"><button className="secondary" onClick={()=>{
+          setSelected(v);focus(v.id);list.current?.closest('.mcBody')?.scrollTo(0,0);
+        }}><Route/> Voyage track</button><a href={'#voyage/'+v.id}>Voyage log <ArrowUpRight/></a></div>
+      </article>)}
+    </div>
   </section>;
 }
+function isPositioned(v:Position){return v.latitude!=null&&v.longitude!=null&&!!v.observedAt;}

@@ -1,0 +1,126 @@
+/* One scale for the dashboard, header and rail. A wide window never adds side gutters. */
+:root{--studio-size:15px;--ice:#b9cbbf;--highlight:#d4ff67;--surface-line:#ffffff19}
+@media(min-width:1300px){
+  :root{--studio-size:clamp(15px,min(.95vw,1.73vh),34px);font-size:var(--studio-size)}
+  :root[data-size=compact]{font-size:clamp(15px,min(.82vw,1.49vh),30px)}
+  :root[data-size=large]{font-size:clamp(16px,min(1.05vw,1.92vh),38px)}
+  body main{padding:6.2rem 2rem 4rem 6.93rem;max-width:108rem}
+  body:has(.osStudio) main{width:100%;max-width:none}
+  html{scroll-padding-top:5.8rem}
+  body .helm{padding:.93rem 2rem;gap:1.6rem}
+  body .wordmark{font-size:1.47rem;letter-spacing:-.055em;gap:.65rem}
+  body .wordmark svg{width:2.15rem;height:2.15rem;padding:.4rem}
+  body .helm .finder{width:min(26rem,35vw);padding:.67rem 1rem;font-size:.95rem;gap:.7rem;border-radius:3rem}
+  body .helm .finder kbd{font-size:.8rem}
+  body .helm .identity{font-size:.94rem;gap:.7rem}
+  body .identity b{width:2.45rem;height:2.45rem}
+  body .helm button svg,body .rail svg,body .jump svg{width:1.25rem;height:1.25rem}
+  body .rail{left:1.3rem;top:6.2rem;max-height:calc(100dvh - 7.7rem);width:4.15rem;padding:.53rem}
+  body .rail:is(:hover,:focus-within){width:16.75rem}
+  body .rail :is(a,button),body .jump a{gap:1.06rem;font-size:.95rem;padding:.72rem .8rem;border-radius:.9rem;margin:.14rem 0}
+  body .rail button{margin-bottom:.55rem}
+  body dialog{width:min(33rem,92vw);padding:1.6rem}
+  body .panel{padding:1.5rem 1.7rem}
+  body .panel h2{font-size:1.42rem}
+  body .panel :is(td,th){padding:.95rem .85rem}
+  body .panel :is(select,input:not([type=checkbox],[type=radio])){padding:.75rem}
+  body .panel :is(.edition,footer,.number){font-size:.93rem}
+  .osStats .osStems i{min-height:.5rem}
+}
+@media(min-width:961px){
+ body:has(.osStudio) .osStudio.scene{
+   height:max(44.34rem,calc(100svh - 7.47rem));
+   min-height:0;--low:clamp(14.6rem,28svh,20rem)
+ }
+ .osStudio .osStage .osSpot{left:45%;top:56%}
+ .osStudio #osDetails{right:0;max-width:42%;top:22%;max-height:78%}
+ .osStudio .osRoster{min-height:0}
+}
+@media(min-width:1500px){
+ .osStudio .osList button{padding:.72rem .64rem}
+ .osStudio .osChart .osBars span{width:min(1.15rem,1vw)}
+ .osStudio .osMixContent svg{max-height:11.7rem}
+ .osStudio .osTools:is(div)>*{font-size:.95rem}
+ .osStudio .osCaption{font-size:.79rem}
+ .osStudio .osStems i{height:1.3rem}
+}
+body .helm .displayToggle{margin-left:auto;display:grid;place-items:center;border-radius:50%;width:2.65rem;height:2.65rem;padding:0;background:#ffffff0d;border:1px solid var(--surface-line)}
+body .helm .displayToggle:hover{color:var(--highlight);background:#132b20}
+body .helm .identity{margin-left:0}
+body .helm .osPrefs{background:#0c1914;color:#eef5ec;padding:1.65rem;border:1px solid var(--surface-line);width:min(28rem,93vw);border-radius:1.65rem}
+.osPrefs h2{font-weight:520;letter-spacing:-.04em}
+.osPrefs p,.navCaption{color:var(--ice);font-size:.83rem;letter-spacing:.04em;margin:1.3rem 0 .65rem}
+.navCaption{margin:.85rem}
+.osPrefs .sizes{display:flex;gap:.5rem}
+body .osPrefs :is(.sizes button,.graphics){flex:1;border:1px solid var(--surface-line);border-radius:.9rem;padding:.8rem;background:#ffffff05;font-size:.94rem}
+body .osPrefs button[aria-pressed=true]{color:var(--highlight);background:#d4ff6710;border-color:#c8f87b80}
+.osPrefs .graphics{display:flex;align-items:center;gap:.9rem;text-align:left;width:100%;margin-bottom:.55rem}
+.osPrefs .graphics span{flex:1}
+.osPrefs small{display:block;color:var(--ice);font-weight:400;line-height:1.5}
+.osPrefs>small{margin-top:1rem}
+.osStudio .osList span,.osStudio .chartCaption{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.osStudio .osList span small{margin-top:.1rem}
+.osStudio .osList button{transition:background .22s,color .2s}
+.osStudio .osList button[aria-pressed=true]{background:#d6ff6910}
+.osStudio .osList button:hover{background:#deff891a}
+.osStudio .osStats .osStems{width:auto}
+.osStudio .osBars button{min-width:1.7rem}
+.osStudio .osHarbors button{min-width:4.4rem}
+.osStudio .osBars small{font-size:.72rem}
+.osStudio .osControls button{border-radius:50%}
+.osStudio .osControls [aria-pressed=true]{box-shadow:inset 0 0 0 1px #d5ff7024}
+.osStudio .osGlass{box-shadow:0 .6rem 2rem #030b0729,inset 0 1px #ffffff04}
+.osStudio .emptyReports{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:1rem;margin:auto 0;font-size:.94rem;overflow-wrap:anywhere}
+.osStudio .emptyReports>svg{width:2.8rem;height:2.8rem;padding:.65rem;border-radius:50%;background:#b7e9690f;color:#c7f078}
+.osStudio .emptyReports small{display:block;max-height:2.9em;overflow:hidden}
+.osStudio .emptyReports a{display:flex;align-items:center;gap:.32rem;grid-column:2;color:var(--highlight);font-size:.86rem;margin-top:.4rem;justify-self:start}
+.osStudio .emptyReports a:hover{text-decoration:underline}
+.osStudio .osChart [role=alert]{color:#ffb8a7}
+.osStudio .osTime time{letter-spacing:.04em}
+.osStudio .osMeter i{min-width:1px}
+.osStudio .osMixContent>div{scrollbar-color:#ffffff35 transparent}
+.osStudio .osSummary .osPrimary{transition:box-shadow .2s,transform .2s}
+.osStudio .osPrimary:hover{box-shadow:0 .35rem 1.5rem #bbfc5421}
+.osPhoto .waterLight{position:absolute;left:1%;top:15%;width:55%;height:53%;mask-image:radial-gradient(ellipse 51% 55% at 21% 45%,#000,transparent)}
+.osStudio.osStill .osPhoto div{animation:none}
+.osStudio.osStill .osBeacon:after,.osStudio.osStill .osBeacon:before{display:none}
+.osStudio .osSelector{justify-content:center}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.osLite) :is(.jump,.osPrefs,dialog[aria-labelledby=formTitle])[open]{animation:surfaceIn .21s both}
+ html:not(.osLite) main>.hero,html:not(.osLite) .shipHome{animation:surfaceIn .3s both}
+ html:not(.osLite) .osStudio:not(.osStill) .waitReports{animation:softWait .85s alternate infinite}
+}
+@keyframes surfaceIn{from{opacity:0;transform:translateY(.5rem)}}
+@keyframes softWait{from{opacity:.55}}
+html.osLite *{animation:none!important;transition:none!important;backdrop-filter:none!important}
+html.osLite :is(.glass,.osGlass,.rail,.helm,.jump){background:#102019!important}
+html.osLite .waterLight{display:none}
+@media(max-width:800px){
+ .helm .identity b{display:none}
+ body .helm .displayToggle{width:36px;height:36px}
+ .osStudio .osTools button,.osStudio .osTools a,.osStudio .osSelector button{min-height:42px}
+ .osStudio .osSelector button{min-width:40px;justify-content:center}
+ .osStudio .osControls button{width:34px;height:34px}
+ .osStudio .osStage .osSpot{top:45%}
+ .osStudio .osChart{min-height:255px}
+ .osStudio .osStage #osDetails{max-height:88%}
+}
+@media(max-width:360px){.helm .wordmark{font-size:18px;gap:6px}.helm .wordmark svg{width:27px;height:27px}}
+.osStudio .osSpot{width:max-content;max-width:95%}
+.osStudio .osSelector{width:100%}
+.osStudio .osSelector button:not([aria-expanded]){flex:none}
+.osStudio .osSelector button[aria-expanded]{min-width:0}
+.osStudio .osSelector button[aria-expanded] span{max-width:min(16rem,36vw)}
+.osStudio .osRoster .osList button:hover b{transform:scale(1.06)}
+.osStudio .osRoster .osList b{transition:transform .2s ease}
+@media(max-width:1299px){
+ :root[data-size=large]{font-size:16px}
+ :root[data-size=compact]{font-size:14px}
+}
+@media(max-width:960px){
+ .osStudio .osPhoto{left:-99px;top:-88px;right:-24px}
+}
+@media(max-width:800px){
+ .osStudio .osPhoto{left:-13px;top:-75px;right:-13px}
+ .osStudio .osStage .osSpot{max-width:100%}
+}

@@ -30,3 +30,19 @@ input,select{width:100%;font:inherit;font-weight:400;border:1px solid #95aba8;bo
 .mapReports td:nth-child(2){white-space:normal;min-width:12rem;overflow-wrap:anywhere}
 
 .routePoint{display:grid;place-items:center;border:2px solid white;border-radius:50%;background:#723d91;color:white;font-weight:bold}
+
+.managerDashboard{--manager-ink:#102833;--manager-muted:#547078}
+.managerHero{background:linear-gradient(115deg,#102a3c 0%,#153f51 66%,#15545a 100%);border:1px solid #224c5a;box-shadow:0 12px 30px #102a3c16}
+.managerHero:after{inset:-95% -20% -130% 54%;background:repeating-radial-gradient(ellipse at 68% 42%,transparent 0 22px,#91d7c326 23px 24px,transparent 25px 35px)}
+.managerHero .region{color:#a7e2d0}
+.managerLive{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:6px 10px;border:1px solid #ffffff36;border-radius:999px;background:#ffffff0e;color:#d9ece8;font-size:.82rem}
+.managerLive:before{content:"";width:8px;height:8px;border-radius:50%;background:#9ee1aa;box-shadow:0 0 0 3px #9ee1aa2c}
+.managerMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0}
+.managerMetrics div{min-height:110px;padding:17px 19px;border:1px solid #d5e0e2;border-radius:13px;background:linear-gradient(145deg,#fff,#f8fbfb);box-shadow:0 5px 16px #163c4b0a}
+.managerMetrics span{display:block;color:var(--manager-muted);font-size:.87rem;font-weight:600}
+.managerMetrics strong{display:block;margin-top:5px;color:var(--manager-ink);font-size:2rem;line-height:1.2;letter-spacing:-.05em}
+.managerDashboard>.panel{border-color:#d3dfe1;box-shadow:0 8px 24px #163c4b0a}
+.managerDashboard>.panel>.heading{margin-bottom:16px}
+.managerDashboard>.panel h2{color:var(--manager-ink)}
+@media(max-width:760px){.managerMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.managerMetrics{gap:8px}.managerMetrics div{min-height:96px;padding:13px}.managerMetrics span{font-size:.8rem}.managerMetrics strong{font-size:1.7rem}}

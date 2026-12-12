@@ -1,0 +1,146 @@
+body:has(.digitalBridge){background:linear-gradient(180deg,#0515106b,#07110ef2 75vh,#07110e),url('./coast.webp') center 36%/cover fixed #07110e}
+body:has(.digitalBridge) main{max-width:120rem;width:100%;padding:6.5rem 2rem 4rem 6.8rem}
+.digitalBridge{--fog:#b2c8be;--highlight:#d1ff67;--divider:1px solid #ffffff17;overflow-wrap:anywhere}
+.digitalBridge :is(h1,h2,h3,p){margin:0}
+.digitalBridge h2{font-weight:530;letter-spacing:-.035em;font-size:1.3rem;line-height:1.3}
+.digitalBridge :is(a,button){display:inline-flex;align-items:center;gap:.48rem;text-decoration:none;font-size:.94rem}
+.digitalBridge a:hover{text-decoration:underline}
+.digitalBridge :is(small,time,.dbSync){color:var(--fog);font-size:.84rem}
+.digitalBridge svg.lucide{flex:none;width:1.16rem;height:1.16rem}
+.dbTitle,.dbBetween,.dbTitle span,.dbButtons,.dbInspector,.dbMapHeader,.dbMapHeader>div,.dbScrub,.dbLegend,.dbSync,.dbPorts{display:flex;align-items:center;gap:.8rem}
+.dbTitle,.dbBetween,.dbMapHeader,.dbInspector{justify-content:space-between}
+.dbTitle{margin:1rem 0 1.7rem;flex-wrap:wrap;text-shadow:0 2px 18px #061910}
+.dbTitle h1{font-size:clamp(2.3rem,4vw,4.7rem);font-weight:510;letter-spacing:-.057em;line-height:1.07;margin-top:.35rem}
+.dbTitle span{font-size:.87rem;letter-spacing:.075em;text-transform:uppercase;font-weight:570}
+.dbTitle span i{width:4px;height:4px;border-radius:50%;background:var(--highlight)}
+.dbButtons{gap:.6rem;flex-wrap:wrap}
+.dbButtons :is(button,a),.dbMapHeader button,.dbScrub button,.dbRetry{background:#0b1d18ed;color:#eef9ef;border:var(--divider);border-radius:100px;padding:.8rem 1.2rem;font-weight:520;text-shadow:none}
+.digitalBridge button:enabled:hover{filter:brightness(1.2)}
+.dbButtons button,.dbMapHeader button{border-radius:50%;padding:.94rem}
+.dbButtons .dbMain{background:var(--highlight);color:#0c210d;font-weight:630;text-decoration:none}
+.dbButtons .dbMain:hover{background:#e2ff9c}
+.dbLayout,.dbColumn,.dbMetrics,.dbTimes,.dbLinks>div{display:grid;gap:1rem;align-items:start;min-width:0}
+.dbLayout{grid-template-columns:minmax(0,1.85fr) minmax(22rem,1fr)}
+.dbCard,.dbInbox>.panel{padding:1.4rem 1.55rem;border:var(--divider);background:linear-gradient(135deg,#152a22ed,#0b1915f5);backdrop-filter:blur(20px);border-radius:1.5rem;min-width:0;box-shadow:0 16px 44px #0002}
+.dbCard.dbPlot{padding:0;overflow:hidden;backdrop-filter:none}
+.dbMapArea{position:relative;height:clamp(22rem,44vh,35rem);isolation:isolate}
+.dbMap.leaflet-container{position:absolute;inset:0;background:radial-gradient(ellipse at 45% 60%,#1c5158,#102e35 70%,#0a252b);font:inherit;isolation:isolate;z-index:0}
+.dbMap .leaflet-control-attribution{font-size:10px}
+.dbMap .leaflet-control-zoom{border:none;overflow:hidden;border-radius:12px}
+.dbMap .leaflet-control-zoom a{display:block;background:#081c18ed;color:white;width:2.5rem;height:2.5rem;font-size:1.4rem;line-height:2.5rem;border-color:#ffffff20}
+.dbMap .leaflet-control-zoom a:hover{color:var(--highlight)}
+.dbMap .leaflet-control-attribution a{display:inline;font-size:inherit}
+.dbMap .leaflet-tooltip{font-size:.82rem}
+.dbMapHeader{position:absolute;inset:1rem 1rem auto;pointer-events:none}
+.dbMapHeader>span,.dbLegend,.dbMapHeader>div{border:var(--divider);border-radius:3rem;background:#091b17e8;padding:.64rem 1rem;font-size:.92rem;font-weight:540}
+.dbMapHeader>div{padding:.25rem;gap:.1rem;pointer-events:auto}
+.dbMapHeader button{border:0;background:transparent;padding:.63rem}
+.dbMapHeader button[aria-pressed=true]{color:var(--highlight);background:#294635}
+.dbLegend{position:absolute;bottom:1.65rem;left:4.5rem;pointer-events:auto;display:flex;gap:1rem}
+.dbLegend span,.dbLegend button{font-size:.78rem;color:#f3faf6;background:none;padding:0}
+.dbLegend span:before,.dbLegend button:before{content:'';display:inline-block;width:1.2rem;border-top:2px dashed #8dffdd;vertical-align:middle;margin-right:.38rem}
+.dbLegend button:before{border-color:#ffca7a;margin:0}
+.dbLegend button[aria-pressed=false]{color:#b3cbbd}
+.dbSource{position:absolute;bottom:0;right:80px;background:#eff6f3cb;color:#183534!important;font-size:10px!important;padding:0 5px}
+.dbMapArea .dbRetry{position:absolute;top:5rem;left:1rem;font-size:.84rem;color:#ffcf91}
+body:has(.dbExpanded){overflow:hidden}
+.digitalBridge .dbExpanded{position:fixed;inset:0;z-index:1800;border:none;border-radius:0;display:flex;flex-direction:column;background:#091c17}
+.dbExpanded .dbMapArea{flex:1;min-height:0}
+.dbInspector{padding:1rem 1.4rem;flex-wrap:wrap}
+.dbInspector strong{display:block;font-size:1.16rem;letter-spacing:-.02em;font-weight:580}
+.dbScrub{flex:1;justify-content:flex-end;gap:.54rem;max-width:22rem;min-width:min(100%,16rem)}
+.dbScrub button{padding:.54rem .66rem;font-size:.82rem}
+.dbScrub input{accent-color:var(--highlight);flex:1;min-width:3rem;padding:0;cursor:pointer}
+.dbPort{min-height:24rem;display:flex;align-items:end;background:linear-gradient(transparent 18%,#071410f7),url('./coast.webp') center/cover;backdrop-filter:none}
+.dbPort h2{font-size:2rem;margin:.4rem 0}
+.dbReadings .dbBetween{flex-wrap:wrap}
+.dbMetrics{grid-template-columns:1fr 1fr 1.55fr;gap:.8rem;margin:1rem 0;align-items:stretch}
+.dbMetrics>div{background:#ffffff08;border:var(--divider);padding:1rem;border-radius:1rem;font-size:.85rem;color:var(--fog)}
+.dbMetrics svg{vertical-align:middle;margin-right:.34rem;color:var(--highlight)}
+.dbMetrics strong{display:block;font-weight:470;font-size:2.1rem;color:#fff;letter-spacing:-.045em}
+.dbMetrics p,.dbReadings details p{color:#f6fcf8;font-size:.99rem;line-height:1.45;margin-top:.5rem;white-space:pre-wrap}
+.dbMetrics p{max-height:6.4rem;overflow:auto}
+.digitalBridge summary{font-size:.9rem;color:var(--highlight)}
+.dbLinks>div{grid-template-columns:repeat(3,1fr);margin-top:1rem;gap:.5rem}
+.dbLinks a{padding:.9rem;color:#effdf4;border:var(--divider);border-radius:.95rem;font-size:.89rem}
+.dbLinks a:hover{background:#ffffff0d;text-decoration:none}
+.dbLinks a svg:first-child{color:var(--highlight)}
+.dbLinks a svg:last-child{margin-left:auto;color:var(--fog)}
+.dbPassage .dbBetween a{font-size:.85rem}
+.dbPorts{margin:1.4rem 0 1.1rem}
+.dbPorts strong{font-size:1.2rem;font-weight:540;letter-spacing:-.04em;max-width:44%}
+.dbPorts i{flex:1;min-width:1.1rem;border-top:1px dashed #d3f9b9a1;position:relative}
+.dbPorts i:before,.dbPorts i:after{content:'';position:absolute;left:0;top:-5px;width:7px;height:7px;border-radius:100%;border:1px solid var(--highlight);background:#192a21}
+.dbPorts i:after{left:auto;right:0;background:var(--highlight)}
+.dbTimes{grid-template-columns:1fr 1fr;font-size:.95rem}
+.dbTimes small,.dbDue small{display:block;margin-bottom:.3rem}
+.dbProgress{margin-top:1rem}
+.dbProgress progress{display:block;width:100%;height:.5rem;accent-color:var(--highlight);margin-bottom:.38rem}
+.dbDue{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.6rem 1rem}
+.dbDue>svg.lucide{background:#d2ff6314;border-radius:1rem;color:var(--highlight);width:3.3rem;height:3.3rem;padding:.85rem}
+.dbDue strong{display:block;font-size:1.55rem;font-weight:520;letter-spacing:-.04em}
+.dbDue details{grid-column:2}
+.dbDue details p{margin-top:.5rem;color:var(--fog)}
+.dbBehind strong,.dbBehind>svg.lucide,.dbLate{color:#ffc682}
+.dbBehind{border-color:#f9b5645c}
+.digitalBridge .dbLate{margin-top:.7rem}
+.dbInbox{min-width:0}
+.dbInbox .hero{display:none}
+.dbInbox>.panel{margin-top:0}
+.dbInbox .logRecord{padding:.9rem 0}
+.dbInbox .logRecord:last-child{padding-bottom:0}
+.dbInbox h3,.dbInbox h3 a{font-size:1rem;font-weight:560}
+.dbInbox p{font-size:.93rem;margin:.45rem 0}
+.dbInbox .heading{margin-bottom:.85rem}
+.dbInbox button{font-size:.84rem;padding:.65rem .9rem}
+.dbSync{color:var(--fog);justify-content:center;gap:.4rem}
+.digitalBridge .dbBanner{background:#382a1a;color:#ffe0ae;border:1px solid #b27b3a;border-radius:1rem;margin-bottom:1rem;padding:1rem}
+html.osLite .digitalBridge .dbCard:not(.dbPlot,.dbPort),html.osLite .dbInbox>.panel{background:#102019}
+@media(max-width:1170px){
+ .dbLayout{grid-template-columns:minmax(0,1.5fr) minmax(21rem,1fr)}
+ .dbLinks>div,.dbMetrics{grid-template-columns:1fr 1fr}
+ .dbMetrics>div:last-child{grid-column:1/-1}
+}
+@media(max-width:960px){
+ .dbLayout{grid-template-columns:100%}
+ .dbColumn{display:contents}
+ .dbPlot,.dbPort{order:1}.dbDue{order:2}.dbPassage{order:3}.dbInbox{order:4}.dbReadings{order:5}.dbLinks{order:6}.dbSync{order:7}
+ .dbMapArea{height:clamp(20rem,42vh,28rem)}
+}
+@media(max-width:800px){
+ body:has(.digitalBridge) main{padding:5rem .85rem 2rem}
+ .dbTitle{margin:.54rem 0 1rem}
+ .dbTitle h1{font-size:2.45rem}
+ .dbCard,.dbInbox>.panel{padding:1rem}
+ .dbMapHeader{inset:.65rem .6rem auto}
+ .dbMapHeader>span{font-size:.83rem;padding:.64rem .76rem}
+ .dbMapHeader button{padding:.66rem}
+ .dbInspector{padding:.9rem}
+ .dbButtons{gap:.4rem}
+ .dbButtons :is(button,a){padding:.76rem;font-size:.87rem}
+ .dbLegend{gap:.65rem;padding:.54rem .75rem;left:auto;right:.8rem}
+ .dbLinks>div{grid-template-columns:1fr 1fr}
+ .dbLinks a{padding:.73rem}
+ .dbScrub{max-width:none}
+ .dbScrub button{min-height:40px}
+}
+@media(max-width:390px){
+ .dbButtons :is(button,a){font-size:.82rem;padding:.72rem .55rem}
+ .dbButtons button{padding:.72rem}
+ .dbMetrics>div{padding:.7rem}
+ .dbLinks>div{grid-template-columns:1fr}
+}
+.dbButtons .dbSupport{border-radius:2rem;padding:.8rem 1.1rem}
+.dbDue .dbSchedule{grid-column:2;justify-self:start;padding:0;background:none;color:var(--highlight)}
+.digitalBridge dialog.dbDialog{width:min(96vw,44rem);max-height:89dvh;overflow:auto;background:#0a1814;color:#edf9f1;padding:1rem;border:1px solid #ffffff27;border-radius:1.3rem}
+.dbDialog>.dbBetween{padding:.3rem .5rem 1rem}
+.dbDialog .panel{box-shadow:none;padding:1.3rem}
+.dbDialog fieldset,.dbDialog form{margin:.7rem 0;display:grid;gap:.9rem;border:0;padding:0}
+.dbDialog p:not(:empty){margin:.8rem 0}
+.dbDialog .heading button{padding:.6rem .9rem}
+@media(max-width:800px){
+ .dbTitle .dbButtons{display:grid;width:100%;grid-template-columns:auto 1fr 1fr}
+ .dbTitle .dbButtons>*{justify-content:center}
+ .dbTitle .dbButtons .dbSupport{padding:.76rem}
+ .dbTitle .dbButtons .dbSupport+.dbMain{grid-column:1/-1}
+}

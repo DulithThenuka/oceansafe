@@ -1,0 +1,42 @@
+body:has(.shipHome){background:linear-gradient(#07161077,transparent 275px,#09120f 845px),url('./coast.webp') center top/max(1510px,100%) auto no-repeat #09120f}
+.shipHome{display:grid;gap:18px;overflow-wrap:anywhere}
+.shipHome svg{width:18px;height:18px;flex:none}
+.bridge,.shipLower{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:18px}
+.shipIntro{min-height:clamp(310px,43vh,480px);padding:26px 16px;text-shadow:0 2px 14px #03110b}
+.shipIntro h1{font-weight:520;font-size:clamp(40px,5vw,72px);letter-spacing:-.055em;line-height:1.1;margin:12px 0}
+.shipIntro p{margin:0}
+.shipLinks,.shipHome :is(.shipLinks,.voyageCard,.shortcuts) a{display:flex;gap:9px;align-items:center}
+.shipLinks{flex-wrap:wrap;margin-top:26px}
+.shipHome :is(.shipLinks,.voyageCard,.shortcuts) a{text-decoration:none;font-weight:550;text-shadow:none}
+.shipLinks a{padding:12px 16px;background:#102319ed;color:white;border:1px solid var(--line);border-radius:26px}
+.shipLinks a:first-child{background:var(--lime);color:#142309}
+.shipHome .voyageCard{align-self:end;padding:26px}
+.voyageCard button{display:grid;place-items:center;padding:10px}
+.voyageCard small,.observation time{color:var(--muted)}
+.voyageCard strong{display:block;font-size:20px;font-weight:500}
+.voyageCard a{margin-top:24px}
+.portsLine{margin:24px 0;position:relative;font-size:22px;font-weight:500;letter-spacing:-.04em}
+.portsLine:before{content:'';position:absolute;left:6px;top:16px;bottom:16px;border-left:1px dashed #cfff6277}
+.portsLine span{display:block;position:relative;padding-left:28px}
+.portsLine span+span{margin-top:15px}
+.portsLine span:before{content:'';position:absolute;left:0;top:10px;width:9px;height:9px;border:2px solid var(--lime);border-radius:50%;background:#14231d}
+.portsLine span+span:before{background:var(--lime)}
+.late{color:#ffc998}
+.readings{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px;margin-top:16px}
+.readings>div{background:#ffffff09;padding:16px;color:var(--muted);border-radius:14px;font-size:14px}
+.readings strong{display:block;color:white;font-weight:480;font-size:clamp(20px,2vw,30px);letter-spacing:-.04em;margin-top:6px}
+.readings svg{float:right;color:var(--lime)}
+.shortcuts{align-self:start}
+.shortcuts a{padding:14px 0;color:inherit;border-bottom:1px solid var(--line)}
+.shortcuts a svg:last-child{margin-left:auto;color:var(--lime)}
+.shipHome :is(.shortcuts,.voyageCard,.shipLinks) a:hover{text-decoration:underline}
+@media(max-width:800px){
+  .bridge,.shipLower,.readings{grid-template-columns:minmax(0,1fr)}
+  .shipIntro{padding:15px 6px;min-height:280px}
+  .shipLinks a{font-size:14px;padding:10px 12px}
+  .shipHome .glass{padding:16px}
+  .readings{grid-template-columns:1fr 1fr}
+  .readings>div:first-child{grid-column:1/-1}
+  .readings svg{display:none}
+  body:has(.shipHome){background-size:100% 100%,1050px auto;background-position:top,33% top}
+}

@@ -6,7 +6,7 @@ type Task = {kind:'acknowledge'|'action'|'receipt'|'position'; id:string; vessel
 
 const labels = {acknowledge:'Acknowledge warning', action:'Complete checklist action', receipt:'Confirm delivery', position:'Report current position'};
 
-export function CaptainInbox() {
+export function CaptainInbox({compact=false}:{compact?:boolean}) {
   const [tasks,setTasks] = useState<Task[]|null>(null);
   const [failed,setFailed] = useState(false);
   const [version,refresh] = useState(0);
@@ -19,7 +19,7 @@ export function CaptainInbox() {
     return () => {controller.abort(); clearTimeout(timer);};
   },[version]);
 
-  return <><section className="hero"><h1>Captain’s action inbox</h1><p>Pending tasks for your vessel.</p></section>
+  return <>{!compact&&<section className="hero"><h1>Captain’s action inbox</h1><p>Pending tasks for your vessel.</p></section>}
     <section className="panel"><div className="heading"><h2>Pending tasks</h2>
       <button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh inbox</button></div>
       {failed && <p role="alert">Could not refresh tasks. Try again.</p>}

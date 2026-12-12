@@ -7,11 +7,12 @@ import {matchesStatus,type HazardFilter} from './hazardFilters';
 const status=(r:Hazard)=>r.closed_at?'Closed':r.decision==='Issued'?'Warning issued':r.decision || 'Awaiting review';
 const reportLink=(id:string)=>'#hazards/'+encodeURIComponent(id);
 
-export function HazardMapLayer({map}:{map:RefObject<L.Map|null>}) {
+export function HazardMapLayer({map,onError}:{onError:(failed:boolean)=>void;map:RefObject<L.Map|null>}) {
   const [reports,setReports]=useState<Hazard[]|null>(null);
   const [filter,setFilter]=useState<HazardFilter>('Current');
   const [error,setError]=useState('');
   const [version,refresh]=useState(0);
+  useEffect(()=>{onError(Boolean(error));},[error,onError]);
   const markers=useRef(new Map<string,L.Marker>());
   useEffect(()=>{
     const abort=new AbortController();

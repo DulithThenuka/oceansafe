@@ -1,5 +1,5 @@
 import {NearbyVessels} from './NearbyVessels';
-import {useEffect,useState,type RefObject} from 'react';
+import {useEffect,useRef,useState,type RefObject} from 'react';
 import * as L from 'leaflet';
 import {earthquakeFeed,parseEarthquakes} from './earthquakeFeed';
 
@@ -9,7 +9,8 @@ const local=(time:number)=>new Date(time).toLocaleString();
 import {sessionPost} from './sessionPost';
 import type {Session} from './main';
 
-export function EarthquakeLayer({map,session}:{map:RefObject<L.Map|null>;session:Session}) {
+export function EarthquakeLayer({map,session,onOpen}:{onOpen:()=>void;map:RefObject<L.Map|null>;session:Session}) {
+  const reveal=useRef(onOpen);reveal.current=onOpen;
   const [enabled,setEnabled]=useState(false);
   const [data,setData]=useState<Snapshot|null>(null);
   const [selected,setSelected]=useState('');
@@ -46,7 +47,7 @@ export function EarthquakeLayer({map,session}:{map:RefObject<L.Map|null>;session
       title.textContent='M'+event.magnitude+' · '+event.place;
       L.circleMarker([event.latitude,event.longitude],{radius:event.id===selected?10:7,
         color:'#54226b',fillColor:'#b078c6',fillOpacity:0.85})
-        .bindTooltip(title).on('click',()=>setSelected(event.id)).addTo(layer);
+        .bindTooltip(title).on('click',()=>{setSelected(event.id);reveal.current();}).addTo(layer);
     }
     return ()=>{layer.remove();};
   },[map,enabled,data,selected]);

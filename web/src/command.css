@@ -1,0 +1,156 @@
+body:has(.mc){background:#07120f;overflow:hidden}
+body:has(.mc) main{margin:0;max-width:none;padding:0}
+body:has(.mc) .helm{background:#0b1714;border-bottom:1px solid #ffffff12}
+body:has(.mc) .rail{background:#0b1714ef;backdrop-filter:blur(18px)}
+body:has(.mcFull) :is(.rail,.helm){display:none}
+.mc.scene{position:fixed;inset:5.15rem 0 0;display:grid;grid-template-columns:minmax(0,1fr) clamp(345px,26vw,29rem);gap:0;isolation:isolate;margin:0;background:#0a1714}
+.mc.scene.mcFull{inset:0;z-index:1550}
+.mc.scene.mcHidden{grid-template-columns:100%}
+.mc.scene>*{padding:0}
+.mcView{position:relative;min-height:0;isolation:isolate;overflow:hidden;--offset:6.4rem}
+.mcFull .mcView{--offset:1.2rem}
+.mcCanvas.leaflet-container{position:absolute;inset:0;background-color:#123435;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:42px 42px;font:inherit;isolation:isolate;z-index:0}
+.mcNight .leaflet-tile-pane{filter:invert(1) hue-rotate(151deg) saturate(.65) brightness(.78)}
+.mcView .leaflet-control-attribution{background:#0c1a17de;color:#d5e4db;font-size:11px}
+.mcView .leaflet-control-attribution a{color:#d9f99d}
+.mcView .leaflet-bottom.leaflet-left{left:var(--offset);bottom:1.2rem}
+.mcView .leaflet-bottom.leaflet-left .leaflet-control{margin:0 0 .6rem}
+.mcView .leaflet-control-scale-line{font-size:11px;background:#10211bdd;color:white;border-color:#ccd6cf}
+.mcView .leaflet-control-zoom{border:none;overflow:hidden;border-radius:15px;box-shadow:0 4px 24px #041a1c26}
+.mcView .leaflet-control-zoom a{color:white;background:#0a1714eb;border-color:#ffffff20;width:2.65rem;height:2.65rem;line-height:2.65rem}
+.mcView .leaflet-control-zoom a:hover{color:var(--lime)}
+.mcView :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip){background:#10231ef5;color:#eefaf3;border:1px solid #ffffff1a;border-radius:12px}
+.mcView .leaflet-tooltip{padding:7px 12px;font-size:13px}
+.mcView .leaflet-popup-content{font-size:14px;overflow-wrap:anywhere;max-height:38vh;overflow:auto}
+.mcView .leaflet-popup-content a{color:var(--lime)}
+.mcView .leaflet-tooltip-top:before{display:none}
+.mcTop,.mcTools,.mcTitle,.mcBetween,.mcKey,.mcWarnings,.mcPanel :is(button,a),.mcFlag,.mcCoordinates{display:flex;align-items:center;gap:.6rem}
+.mcTop{position:absolute;inset:1.1rem 1.1rem auto var(--offset);justify-content:space-between;pointer-events:none;align-items:flex-start}
+.mcTitle,.mcTools,.mcKey,.mcCoordinates,.mcWarnings>*{color:#f7fff9;background:#0b1a17ed;border:1px solid #ffffff1c;backdrop-filter:blur(16px);box-shadow:0 7px 30px #00161028;border-radius:1.2rem}
+.mcTitle{flex-direction:column;align-items:start;gap:.15rem;padding:.82rem 1.2rem}
+.mcTitle h1{font-size:1.46rem;letter-spacing:-.055em;line-height:1.2;font-weight:550;margin:0}
+.mcTitle span{color:#c2d3cb;font-size:.82rem}
+.mcTools{pointer-events:auto;gap:.2rem;padding:.38rem}
+.mcTools button,.mcPanel button{display:inline-flex;align-items:center;justify-content:center;gap:.38rem;font-size:.85rem;padding:.62rem .76rem;border-radius:.8rem;font-weight:550}
+.mcTools button{background:none;color:#f0f8f3;width:2.5rem;height:2.5rem;padding:0}
+.mc :is(button,a) svg,.mcFind svg{width:1.14rem;height:1.14rem;flex:none}
+.mc :is(.mcTools,.mcPanel nav,.zoneList) button[aria-pressed=true]{background:var(--lime);color:#17200b}
+.mcTools button:hover,.mcPanel .secondary:hover{background:#32473d}
+.mcCoordinates,.mcKey{position:absolute;bottom:1.65rem;padding:.55rem .85rem;font-size:.78rem;font-variant-numeric:tabular-nums;pointer-events:none}
+.mcCoordinates{right:1rem}
+.mcKey{left:calc(var(--offset) + 4rem);gap:.9rem;bottom:2.15rem}
+.mcKey span:before,.mcFlag:before{display:inline-block;content:'';background:var(--lime);width:.5rem;height:.5rem;border-radius:50%;margin-right:.38rem}
+.mcKey span:nth-child(2):before,.mcFlag.outside:before{background:#ffc16e}
+.mcKey span:last-child:before{background:#ff7661}
+.mcFlag.unreported:before{background:#98a5a2}
+.mcCross{position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);background:linear-gradient(white,white) center/1px 100% no-repeat,linear-gradient(white,white) center/100% 1px no-repeat;filter:drop-shadow(0 0 2px #001);pointer-events:none}
+.mcWarnings{position:absolute;top:7.5rem;left:var(--offset);max-width:72%;flex-wrap:wrap;pointer-events:none}
+.mcWarnings>*{padding:.46rem .8rem;color:#ffd599;font-size:.83rem;pointer-events:auto}
+.mcWarnings button{padding:.28rem .55rem;margin-left:.42rem}
+.mcPin{background:#132c22;border:2px solid currentColor;display:grid;place-items:center;border-radius:50%;box-shadow:0 2px 5px #030a0b80,0 0 0 5px #052b2530}
+.mcPin.mcFresh{color:#d3ff63}
+.mcPin.mcOld{color:#ffbf61}
+.mcPin.mcPicked,.mcPin:hover{box-shadow:0 0 0 5px #d7ff6a55,0 0 0 12px #d7ff6a24}
+.mcPin svg{width:19px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-width:1.8}
+.mcView .hazardPin{border-radius:7px;background:#cc6726;box-shadow:0 0 0 5px #ffa05b39}
+.mcView .hazardPin.Issued{background:#cc453a}
+.mcView .hazardPin.Dismissed{background:#526962}
+.mcPanel:not([hidden]){min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border-left:1px solid #ffffff10;background:#0d1c18}
+.mcPanel nav{display:flex;gap:.25rem;background:#142520;padding:.8rem;border-bottom:1px solid #ffffff12}
+.mcPanel nav button{background:none;color:#c4d2ca;flex:1;flex-direction:column;font-size:.79rem;padding:.66rem .2rem;gap:.34rem}
+.mcPanel nav button:hover{background:#233830}
+.mcBody{padding:1.1rem;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#39564b transparent;overscroll-behavior:contain}
+.mcBody,.mcPanel .mapReports{overflow-wrap:anywhere;font-size:.93rem}
+.mcPanel .mapReports{margin:0}
+.mcPanel h2{font-weight:550;font-size:1.29rem}
+.mcPanel .mcSub,.mcPanel time,.mcPanel small,.mcPanel footer{color:#b4c7be;font-size:.8rem}
+.mcPanel .mcSub{margin:.3rem 0 1rem}
+.mcPanel footer{text-align:center;padding:.7rem;border-top:1px solid #ffffff12}
+.mcFind{position:relative;margin-bottom:.55rem}
+.mcFind svg{position:absolute;top:.86rem;left:.9rem;color:#a2b9b1}
+.mcFind input{padding-left:2.6rem}
+.mcPanel input,.mcPanel select{font-size:.9rem;padding-block:.68rem;border-color:#ffffff1f}
+.mcPanel :is(.mcList article,.mcTrack,.mapReports tbody tr,.zoneInfo){margin:.8rem 0 0;padding:1rem;background:#152620;border-radius:1.12rem;border:1px solid #ffffff10}
+.mcPanel .mcList .mcChosen{border-color:#cefe6b91;background:#1c3225}
+.mcPanel .mcBetween{justify-content:space-between;flex-wrap:wrap}
+.mcBetween strong{font-size:1.02rem;letter-spacing:-.02em}
+.mcPanel .mcBetween a{font-size:.84rem;gap:.23rem;text-decoration:none}
+.mcPanel :is(a:hover,.mcLocate:hover){text-decoration:underline}
+.mcFlag{gap:.1rem;font-size:.8rem;margin:.5rem 0;color:#d4e4d9}
+.mcPanel .mcLocate{padding:.25rem 0;background:none;color:var(--lime);font-size:.94rem}
+.mcPanel time{display:block}
+.mcList article .mcBetween:last-child{margin-top:.85rem;border-top:1px solid #ffffff10;padding-top:.75rem}
+.mcPanel .secondary{background:#263e34}
+.mcPanel .mcTrack{background:#0b2526;border-color:#396565}
+.mcTrack label{margin-top:.7rem}
+.mcTrack input[type=range]{accent-color:#5be2e0;flex:1;padding:0}
+.mcPanel .mapReports :is(table,tbody,tr,th,td){display:block;white-space:normal;border:0;min-width:0}
+.mcPanel .mapReports thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.mcPanel .mapReports :is(th,td){padding:.3rem 0;font-size:.93rem}
+.mcPanel .mapReports td button{margin:.15rem}
+.mcCheck{display:flex;align-items:center;gap:.6rem;margin-bottom:1.25rem}
+.mcPanel .zoneList{display:grid;gap:.5rem}
+.mcPanel .zoneList button{background:#254237;color:white}
+@media(max-width:1299px){.mc.scene:not(.mcFull){top:76px}}
+@media(max-width:1100px){
+ .mcTitle h1{font-size:1.2rem}
+ .mcTitle{padding:.65rem .9rem}
+ .mcTools button{width:2.2rem}
+ .mcKey{display:none}
+}
+@media(max-width:900px){
+ .mc.scene{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) minmax(0,45%);padding-left:0}
+ .mc.scene.mcHidden{grid-template-rows:100%}
+ .mcPanel:not([hidden]){border-left:none;border-top:1px solid #ffffff22}
+ .mcPanel nav{padding:.45rem}
+ .mcPanel nav button{flex-direction:row;gap:.25rem;padding:.7rem .25rem}
+ .mcPanel footer{display:none}
+ .mcBody{padding:.85rem}
+ .mcPanel .mapReports label{max-width:none}
+}
+@media(max-width:800px){
+ .mc.scene:not(.mcFull){top:64px}
+ .mcView{--offset:.7rem}
+ .mcTop{right:.7rem;top:.7rem;align-items:start}
+ .mcTitle{padding:.48rem .65rem;border-radius:.9rem}
+ .mcTitle h1{font-size:1.04rem}
+ .mcTitle span{font-size:.7rem}
+ .mcTools{gap:0;padding:.15rem;border-radius:.9rem}
+ .mcTools button{width:2.4rem;height:2.5rem}
+ .mcCoordinates{font-size:.72rem;right:.6rem;bottom:1.55rem}
+ .mcWarnings{top:5.6rem}
+ .mcView .leaflet-bottom.leaflet-left{bottom:.35rem}
+ .mcView .leaflet-control-scale{display:none}
+}
+@media(max-width:520px){
+ .mcTitle span{display:none}
+ .mcTitle{white-space:nowrap;padding:.72rem .6rem}
+ .mcTools button{width:clamp(32px,9vw,40px)}
+ .mcWarnings{top:4rem;max-width:92%}
+ .mcFull .mcView{--offset:.7rem}
+}
+@media(max-height:570px) and (orientation:landscape){
+ .mc.scene:not(.mcHidden){grid-template-columns:1fr 40%;grid-template-rows:100%}
+ .mcTitle,.mcCoordinates,.mcPanel nav svg{display:none}
+ .mcTools{margin-left:auto}
+ .mcWarnings{top:5rem}
+}
+.mcNight .mcCanvas{background-color:#0c292e;background-image:radial-gradient(ellipse at 40% 70%,#19545b55,transparent 72%),linear-gradient(#8ac7ce0d 1px,transparent 1px),linear-gradient(90deg,#8ac7ce0d 1px,transparent 1px);background-size:100% 100%,64px 64px,64px 64px}
+.mcView .mcSource{position:absolute;bottom:0;right:5.8rem;border-radius:0;background:#081717db;color:#d6e9d7;padding:2px .6rem;font-size:11px;font-weight:450}
+.mcIsland{display:none}
+.mcRegional .mcIsland{display:block;color:#aacabd;letter-spacing:2px;font-size:10px;font-weight:bold;text-align:center}
+.mcCanvas .leaflet-mcLand-pane{pointer-events:none}
+.mcView .leaflet-popup-close-button{color:white}
+@media(max-width:520px){.mcView .mcSource{font-size:10px;right:76px}}
+.mcView .leaflet-marker-icon.hazardPin{display:grid;place-items:center;font-size:15px;line-height:1;text-align:center}
+.mcNight .mcCanvas{background-image:radial-gradient(ellipse at 42% 63%,#1b505a,#0c2b31 67%,#0b262c);background-size:cover}
+.mcTrack .mcBetween button{min-width:2.4rem;min-height:2.4rem}
+.mcTrack .mcBetween input[type=range]{min-width:50px}
+.mcPanel .mcTrack p{font-variant-numeric:tabular-nums}
+.mcPanel .mcTrack select{max-width:100%}
+.mcPanel .mapReports table{width:100%}
+.mcPanel .mapReports td:nth-child(2){min-width:0}
+.mcPanel .mapReports .scroll{overflow-wrap:anywhere}
+.mcPanel .mapReports .scroll a{display:inline}
+@media(max-width:370px){.mcPanel nav button svg{display:none}}
+@media(prefers-reduced-motion:reduce){.mc .leaflet-zoom-animated{transition:none!important}}

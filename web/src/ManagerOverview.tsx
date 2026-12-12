@@ -75,6 +75,8 @@ export function ManagerOverview(){
   const [data,setData]=useState<Summary|null>(null);
   const [version,refresh]=useState(0);
   const [error,setError]=useState('');
+  const awaitingResponses=data?.activeVoyages.filter(v=>v.awaiting_since!==null).length ?? 0;
+  const pendingWarnings=data?.activeVoyages.reduce((total,v)=>total+v.pending_count,0) ?? 0;
   useEffect(()=>{
     const controller=new AbortController();
     async function load(){
@@ -92,8 +94,14 @@ export function ManagerOverview(){
   if(selected)return <ManagerVoyageDetail key={selected.id} id={selected.id} initialPending={selected.warnings} completed={completed} back={()=>{
     setSelected(null);refresh(v=>v+1);
   }}/>;
-  return <><section className="hero"><p className="region">Fleet Manager · Read-only</p><h1>Fleet overview</h1>
-    <p>Voyages, crew counts, supplies and reviewed incidents across the fleet.</p></section>
+  return <div className="managerDashboard"><section className="hero managerHero"><p className="region">Fleet Manager · Read-only</p><h1>Fleet overview</h1>
+    <p>Voyages, crew counts, supplies and reviewed incidents across the fleet.</p><span className="managerLive">Operations view · refreshes every 30 seconds</span></section>
+    <section className="managerMetrics" aria-label="Fleet at a glance">
+      <div><span>Registered vessels</span><strong>{data ? data.vessels.length : '—'}</strong></div>
+      <div><span>Active voyages</span><strong>{data ? data.activeVoyages.length : '—'}</strong></div>
+      <div><span>Awaiting response</span><strong>{data ? awaitingResponses : '—'}</strong></div>
+      <div><span>Pending warning acknowledgments</span><strong>{data ? pendingWarnings : '—'}</strong></div>
+    </section>
     <section className="panel"><div className="heading"><h2>Fleet status</h2><button className="secondary" onClick={()=>refresh(v=>v+1)}>Refresh overview</button></div>
     {error && <p role="alert">{error}</p>}{!data && !error && <p>Loading fleet…</p>}
     {data && <><label>Voyage list<select value={completed?'completed':'active'} onChange={e=>setCompleted(e.target.value==='completed')}>
@@ -115,5 +123,5 @@ export function ManagerOverview(){
           <td>{time(i.observed_at)}<br/>{i.latitude}°, {i.longitude}°</td>
           <td>{i.closed_at?'Closed · '+time(i.closed_at):i.decision==='Dismissed'?'Dismissed':i.acknowledged_at?'Acknowledged':'Awaiting acknowledgment'}</td><td>{i.recipient || '—'}</td><td>{i.open_actions}</td>
         </tr>)}</tbody></table></div>}</>}
-    </section></>;
+    </section></div>;
 }
