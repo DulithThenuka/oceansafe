@@ -1,0 +1,66 @@
+body:has(.vi) main{width:100%;max-width:116rem;padding:6.8rem 2.2rem 3rem 7.8rem}
+.vi{--acid:#d3ff69;--dim:#b9cdc5;--edge:1px solid #daf8e221;color:#f6fff9;overflow-wrap:anywhere}
+.vi :is(h1,h2,p){margin:0}
+.vi :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:.6rem;font-size:.94rem;text-decoration:none}
+.vi button{background:#20342c;color:white;font-weight:510;min-height:40px;padding:.65rem .9rem;border:var(--edge)}
+.vi button:hover:enabled{background:#345244}
+.vi svg{flex:none;width:1.2rem;height:1.2rem}
+.viHead,.viLine,.viHUD,.viTools,.viTools>div,.viKicker,.viRow{display:flex;align-items:center;gap:.85rem}
+.viHead,.viHUD,.viTools,.viRow{justify-content:space-between}
+.viHead{margin:.6rem .25rem 1.4rem;flex-wrap:wrap;text-shadow:0 2px 12px #00150c}
+.viKicker{color:var(--acid);letter-spacing:.13em;text-transform:uppercase;font-size:.76rem;font-weight:650}
+.viHead h1{font-size:clamp(2.3rem,3.4vw,4rem);letter-spacing:-.055em;font-weight:520;line-height:1.13;margin:.28rem 0}
+.viHead label{font-size:.9rem;min-width:0;color:var(--dim);max-width:100%}
+.viHead select{display:block;width:min(21rem,100%);background:#0e201bee;color:white;margin-top:.35rem;padding:.9rem 1rem;border:var(--edge);border-radius:.97rem;text-overflow:ellipsis}
+.viGrid{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(325px,1fr);gap:1rem}
+.viStage,.viInspect{min-width:0;position:relative;border:var(--edge);border-radius:1.55rem;overflow:hidden;background:linear-gradient(135deg,#192c24fa,#0e1d18fc)}
+.viStage{height:clamp(490px,57vh,800px);display:grid;grid-template-rows:auto 1fr auto;isolation:isolate;background:radial-gradient(ellipse at 49% 50%,#1f524b,#0d2926 65%,#091c1a)}
+.viStage:before,.viStage:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.viStage:before{background:linear-gradient(#d8ffe509 1px,transparent 1px),linear-gradient(90deg,#d8ffe509 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(ellipse,#000 34%,transparent 85%)}
+.viStage:after{background:repeating-radial-gradient(ellipse closest-side,#a9efd11c 0 1px,transparent 1px 18%);inset:19% 6%;transform:rotate(12deg);mask-image:radial-gradient(ellipse,#000,transparent 78%)}
+.viHUD,.viTools{padding:1rem 1.35rem;position:relative;z-index:2;pointer-events:none}
+.viHUD button,.viTools button{pointer-events:auto}
+.viHUD span,.viTools small{font-size:.88rem;color:#d6eee5}
+.viHUD span:before{display:inline-block;content:'';width:.48rem;height:.48rem;background:var(--acid);border-radius:50%;margin-right:.58rem}
+.viHUD button,.viTools button{background:#081b16c7;border-radius:2rem}
+.viTools>div{gap:.38rem}
+.viTools button,.viLine button{padding:0;width:40px;min-width:40px}
+.viOrbit{position:absolute;inset:1.4rem 0 1.8rem;overflow:hidden}
+.viOrbit canvas{width:100%;height:100%;cursor:grab;touch-action:none;display:block}
+.viOrbit canvas:active{cursor:grabbing}
+.viTools{grid-row:3}
+.vi .viPin{position:absolute;top:0;left:0;background:#0b201bdf;color:#f4fff6;border:1px solid #effff7b5;border-radius:50%;width:31px;height:31px;min-height:0;padding:0;box-shadow:0 0 0 5px #07191938,0 3px 8px #0005;font-size:.9rem;font-weight:650}
+.vi .viPin[hidden]{display:none}
+.vi .viPin[aria-pressed=true]{box-shadow:0 0 0 6px #cfff7240,0 0 0 13px #cfff721f;z-index:1}
+.vi button[aria-pressed=true],.vi .viGo{background:var(--acid);color:#112107}
+.vi button[aria-pressed=true]:hover:enabled{background:#e4ff9d}
+.viFallback{position:absolute;inset:28% 12%;text-align:center;color:#ebffdf}
+.viInspect{padding:1.5rem;display:flex;flex-direction:column;gap:1.2rem;max-height:clamp(490px,57vh,800px)}
+.viLine button{margin-left:auto}
+.viName h2{font-weight:550;font-size:1.72rem;letter-spacing:-.045em}
+.viName svg{color:var(--acid);width:1.55rem;height:1.55rem}
+.viRecords{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.viRecords p,.viHead p,.viNote,.viRow small{color:var(--dim);font-size:.94rem;line-height:1.6}
+.viRecords p{margin:.65rem 0 1rem}
+.viPair{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+.viMetric{padding:1rem .88rem;background:#071611ab;border-radius:1rem;border:var(--edge);color:var(--dim);font-size:.85rem}
+.viMetric strong{display:block;color:white;font-size:1.35rem;letter-spacing:-.04em;margin-top:.35rem;font-weight:530;font-variant-numeric:tabular-nums}
+.viRow,.vi a.viRow{width:100%;display:flex;justify-content:space-between;border-bottom:var(--edge);padding:.87rem 0;color:white}
+.viRow small{display:block;font-size:.82rem}
+.vi a.viRow:hover{color:var(--acid)}
+.viGo{width:100%;border-radius:2rem;padding:.8rem;font-weight:620}
+.viTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.75rem;margin:1rem 0}
+.viTabs button{display:grid;grid-template-columns:1fr auto;justify-items:start;text-align:left;border-radius:1.1rem;background:#14271ff5;padding:1rem;gap:.9rem}
+.viTabs button span{grid-column:1/-1;grid-row:2}
+.viTabs small{opacity:.8}
+.vi .viNote{font-size:.84rem}
+@media(max-width:1100px){.viTabs{grid-template-columns:repeat(3,1fr)}.viTools small{display:none}.viTools{justify-content:center}.viStage{height:490px}}
+@media(max-width:970px){.viGrid{grid-template-columns:100%}.viStage{height:clamp(370px,65vw,560px)}.viInspect{max-height:480px}.viRecords{min-height:100px}.vi{display:flex;flex-direction:column}.viGrid{display:contents}.viTabs{order:1}.viInspect{order:2}.viNote{order:3;margin-top:1rem!important}}
+@media(max-width:800px){body:has(.vi) main{padding:5rem .9rem 2rem}.viHead label,.viHead select{width:100%}.viHead select{font-size:16px}.viTabs{gap:.46rem}.viTabs button{padding:.7rem;gap:.5rem;font-size:.86rem}.viHUD{padding:.8rem}.viTools{padding:.68rem}.vi .viPin{width:28px;height:28px;font-size:.82rem}.viInspect{padding:1rem;gap:.8rem}}
+@media(prefers-reduced-motion:no-preference){html:not(.osLite) .viRecords{animation:viShow .2s ease-out}}
+@keyframes viShow{from{opacity:.45;transform:translateY(5px)}}
+.vi .viReturn{display:none}
+.viInspect,.viStage{scroll-margin-block:5.8rem 1rem}
+@media(max-width:970px){.vi .viReturn{display:flex}.viInspect{gap:.65rem;max-height:min(560px,85dvh)}}
+@media(prefers-reduced-motion:no-preference){.viLine button:disabled svg{animation:viRefresh 1s linear infinite}}
+@keyframes viRefresh{to{transform:rotate(360deg)}}
