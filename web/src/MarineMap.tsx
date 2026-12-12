@@ -7,6 +7,7 @@ import type {Feature, FeatureCollection, Polygon} from 'geojson';
 import 'leaflet/dist/leaflet.css';
 import {Activity,Compass,Contrast,Focus,Layers,Maximize2,Minimize2,PanelRightClose,PanelRightOpen,Ship,TriangleAlert} from 'lucide-react';
 import './command.css';
+import './intelligence.css';
 import {overviewCoast} from './OverviewCoast';
 const tabs=[['Fleet',Ship],['Hazards',TriangleAlert],['Quakes',Activity],['Zones',Layers]] as const;
 type Tab=typeof tabs[number][0];
@@ -58,7 +59,7 @@ export function MarineMap({session}:{session:Session}) {
 
   useEffect(() => {
     if (!canvas.current) return;
-    const view=L.map(canvas.current,{zoomControl:false,minZoom:2,maxZoom:19,worldCopyJump:true}).setView([7.82,80.75],7);
+    const view=L.map(canvas.current,{zoomControl:false,minZoom:0,maxZoom:19,zoomSnap:0.25,zoomAnimation:false,worldCopyJump:false}).setView([7.82,80.75],7);
     view.createPane('mcLand').style.zIndex='240';
     map.current=view;
     L.control.zoom({position:'bottomleft'}).addTo(view);
@@ -116,7 +117,7 @@ export function MarineMap({session}:{session:Session}) {
     <div className="mcView">
       <div ref={canvas} className="mcCanvas" aria-label="Reported vessel positions, hazards and demonstration zones"/>
       <div className="mcTop">
-        <div className="mcTitle"><h1>Marine map</h1>
+        <div className="mcTitle"><h1>Marine intelligence</h1>
           <span>{counts.loaded?counts.reported+' of '+counts.total+' positioned · '+counts.recent+' within 6h':'Fleet check-ins'}</span>
         </div>
         <div className="mcTools">
@@ -142,7 +143,7 @@ export function MarineMap({session}:{session:Session}) {
       <nav aria-label="Map panels">{tabs.map(([label,Icon])=><button key={label} aria-pressed={tab===label} onClick={()=>open(label)}><Icon/>{label}</button>)}</nav>
       <div className="mcBody">
         {ready&&<>
-          <div hidden={tab!=='Fleet'}><FleetPositions viewing={panel&&tab==='Fleet'} map={map} onCounts={count} onOpen={()=>open('Fleet')}/></div>
+          <div hidden={tab!=='Fleet'}><FleetPositions viewing={tab==='Fleet'} map={map} onCounts={count} onOpen={()=>open('Fleet')}/></div>
           <div hidden={tab!=='Hazards'}><HazardMapLayer map={map} onError={trackError}/></div>
           <div hidden={tab!=='Quakes'}><EarthquakeLayer map={map} session={session} onOpen={()=>open('Quakes')}/></div>
         </>}
@@ -158,7 +159,7 @@ export function MarineMap({session}:{session:Session}) {
     </article>}
         </div>
       </div>
-      <footer>Reported positions only · Training use</footer>
+      <footer>Check-in data · Training use only</footer>
     </aside>
   </section>;
 }

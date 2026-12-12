@@ -41,6 +41,9 @@ export function FleetPositions({map,onOpen,onCounts,viewing}:{map:RefObject<L.Ma
   },[]);
 
   useEffect(()=>{
+    if(fleet&&selected&&!visible?.some(v=>v.id===selected.id))setSelected(null);
+  },[visible,selected,fleet]);
+  useEffect(()=>{
     onCounts({total:fleet?.length??0,reported:fleet?.filter(isPositioned).length??0,
       recent:fleet?.filter(v=>v.freshness==='recent'&&isPositioned(v)).length??0,
       loaded:fleet!==null,failed:!!error});
@@ -48,8 +51,11 @@ export function FleetPositions({map,onOpen,onCounts,viewing}:{map:RefObject<L.Ma
 
   function locate(v:Position){
     if(!isPositioned(v))return;
-    focus(v.id);message('');
-    map.current?.setView([v.latitude!,v.longitude!],10);
+    setSelected(null);focus(v.id);message('');
+    const view=map.current;
+    if(!view)return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('osLite'))view.setView([v.latitude!,v.longitude!],10);
+    else view.flyTo([v.latitude!,v.longitude!],10,{duration:.7});
   }
   useEffect(()=>{
     const view=map.current;
@@ -60,15 +66,15 @@ export function FleetPositions({map,onOpen,onCounts,viewing}:{map:RefObject<L.Ma
       if(!isPositioned(v))continue;
       const point=L.latLng(v.latitude!,v.longitude!);
       bounds.extend(point);
-      const icon=L.divIcon({className:'mcPin '+(v.freshness==='recent'?'mcFresh':'mcOld')+(focused===v.id?' mcPicked':''),
+      const icon=L.divIcon({className:'mcPin '+(selected?.id===v.id?'miSelected ':'')+(v.freshness==='recent'?'mcFresh':'mcOld')+(focused===v.id?' mcPicked':''),
         iconSize:[30,30],iconAnchor:[15,15],html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12V7h14v5M9 7V4h6v3M12 10l10 4-4 6H6l-4-6zM12 10v10"/></svg>'});
       const label=document.createElement('span');
       label.textContent=v.vesselName+' · '+labels[v.freshness];
       L.marker(point,{icon,title:v.vesselName,alt:v.vesselName,riseOnHover:true,zIndexOffset:focused===v.id?200:0})
         .bindTooltip(label,{direction:'top',offset:[0,-13]})
         .on('click',()=>{
-          focus(v.id);reveal.current();message('');
-          requestAnimationFrame(()=>list.current?.querySelector('.mcChosen')?.scrollIntoView({block:'nearest'}));
+          focus(v.id);setSelected(v);reveal.current();message('');
+          requestAnimationFrame(()=>list.current?.closest('.mcBody')?.scrollTo(0,0));
         }).addTo(layer);
     }
     function fit(){
@@ -80,7 +86,7 @@ export function FleetPositions({map,onOpen,onCounts,viewing}:{map:RefObject<L.Ma
     view.on('fitfleet',fit);
     if(firstView.current&&bounds.isValid()){fit();firstView.current=false;}
     return ()=>{view.off('fitfleet',fit);layer.remove();};
-  },[map,visible,focused]);
+  },[map,visible,focused,selected,viewing]);
 
   return <section aria-label="Fleet positions">
     <div className="heading"><h2>Fleet positions</h2>
@@ -97,10 +103,11 @@ export function FleetPositions({map,onOpen,onCounts,viewing}:{map:RefObject<L.Ma
     {note&&<p role="status">{note}</p>}
     {error&&<p role="alert">{error}</p>}
     {!fleet&&!error&&<p>Loading fleet…</p>}
-    {selected&&visible?.some(v=>v.id===selected.id)&&<VoyageTrackLayer key={selected.id} id={selected.id} name={selected.vesselName}
-      map={map} version={version} viewing={viewing} close={()=>setSelected(null)}/>}
+    {selected&&<VoyageTrackLayer key={selected.id} id={selected.id} name={selected.vesselName}
+      map={map} version={version} viewing={viewing} close={()=>{focus('');setSelected(null)}}/>}
     {fleet&&!visible?.length&&<p>{fleet.length?'No matching vessels.':'No vessels registered.'}</p>}
-    <div ref={list} className="mcList">
+    {selected&&<button className="miBack secondary" onClick={()=>{setSelected(null);focus('')}}>Show fleet list</button>}
+    <div hidden={!!selected} ref={list} className="mcList">
       {visible?.map(v=><article className={focused===v.id?'mcChosen':''} key={v.id}>
         <div className="mcBetween"><strong>{v.vesselName}</strong><small>{v.registrationNumber}</small></div>
         <span className={'mcFlag '+v.freshness}>{labels[v.freshness]}</span>
