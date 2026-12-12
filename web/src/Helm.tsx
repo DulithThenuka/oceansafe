@@ -1,3 +1,4 @@
+import Copilot from './Copilot';
 import {Children,Fragment,isValidElement,useEffect,useRef,useState,type ReactNode,type ReactElement} from 'react';
 import {RadioTower,Anchor, Bell, BookOpen, Boxes, CircleAlert, ClipboardCheck, Clock, Grid2X2, Inbox, LifeBuoy, LogOut, Map, Menu, PackageOpen, Pill, Search, Send, Ship, ShipWheel, TriangleAlert, Truck, Users, Utensils, Waves, Wrench, X} from 'lucide-react';
 import type {Session} from './main';
@@ -85,6 +86,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
       <button className="menuButton" aria-label="Open navigation" onClick={open}><Menu/></button>
       <a className="wordmark" href={session.shipboard?links.find(l=>['#ship','#bridge'].includes(l.props.href))?.props.href||'#voyage':'#fleet'}><Waves/>OceanSafe</a>
       <button className="finder" onClick={open} aria-label="Search workspace"><Search size={17}/><span>Search workspace</span><kbd>Ctrl K</kbd></button>
+      {(session.canRegister||session.fleetManager||session.canManageVoyage)&&<Copilot key={session.username} session={session}/>}
       <WatchAlerts key={session.username} session={session}/>
       <Appearance/>
       <form className="identity" onSubmit={()=>forget()} action="/logout" method="post">

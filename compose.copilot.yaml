@@ -1,0 +1,10 @@
+services:
+  app:
+    environment:
+      OCEANSAFE_COPILOT_MODEL: qwen2.5:1.5b
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - copilot_models:/root/.ollama
+volumes:
+  copilot_models:

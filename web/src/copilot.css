@@ -1,0 +1,62 @@
+body .helm .aiLaunch{display:inline-flex;align-items:center;gap:.5rem;flex:none;background:#cffb681a;color:#d6ff7b;border:1px solid #d8ff7045;border-radius:2rem;font-weight:580;padding:.65rem .95rem}
+body:has(.aiShell[open]){overflow:hidden}
+dialog.aiShell{--lime:#d3ff69;--mute:#aec4ba;--line:1px solid #d2ffe41e;position:fixed;inset:0;margin:auto;width:min(1010px,94vw);height:min(800px,91dvh);max-height:none;max-width:none;padding:0;border-radius:1.6rem;color:#f7fff9;background:#0a1915;border:1px solid #bbffbf3d;box-shadow:0 20px 100px #0009;overflow:hidden;text-align:left;letter-spacing:normal;font-family:inherit}
+.aiShell::backdrop{background:#000f0cc2;backdrop-filter:blur(8px)}
+.aiShell .aiLayout{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:260px minmax(0,1fr);font-size:.96rem}
+.aiShell :is(button,a,.aiBar,.aiBar b,.aiVessel,form div,h2,small){display:flex;align-items:center;gap:.6rem}
+.aiShell :is(button,a){font-weight:520;font-size:.91rem;text-decoration:none;color:inherit}
+.aiShell button{background:transparent;border:none;padding:.72rem;border-radius:.85rem;text-align:left;justify-content:flex-start;min-height:40px;cursor:pointer}
+.aiShell button:disabled{opacity:.54;cursor:default}
+.aiShell :is(button:enabled,a):hover{background:#ccff7d13}
+.aiShell svg{width:1.18rem;height:1.18rem;color:var(--lime);flex:none}
+.aiShell .aiBar{grid-column:1/-1;background:linear-gradient(110deg,#1d392f,#101e1b);padding:.82rem 1.3rem;border-bottom:var(--line)}
+.aiBar b{font-size:1.14rem;letter-spacing:-.04em}
+.aiBar b svg{width:2.25rem;height:2.25rem;padding:.48rem;color:#132015;border-radius:.8rem;background:var(--lime)}
+.aiBar span{border:var(--line);border-radius:1rem;padding:.25rem .66rem;color:#d4e7d4;font-size:.74rem}
+.aiBar button:first-of-type{margin-left:auto}
+.aiShell aside{padding:1.25rem;background:#10241e;overflow:auto;border-right:var(--line)}
+.aiShell small{font-size:.78rem;color:var(--mute);font-weight:450}
+.aiShell aside small{text-transform:uppercase;font-size:.67rem;font-weight:600;letter-spacing:.13em;margin:.65rem 0}
+.aiShell select{width:100%;border:var(--line);background:#091a15;color:white;margin-bottom:1.8rem;border-radius:.8rem;font-size:.88rem;padding:.82rem}
+.aiShell aside button{width:100%;margin:.35rem 0}
+.aiShell aside button svg:last-child,.aiIntro button svg:last-child{margin-left:auto;color:var(--mute);width:.95rem}
+.aiShell p{margin:.32rem 0;color:var(--mute);font-size:.9rem;line-height:1.55}
+.aiShell aside p{margin-top:2rem;padding:1rem;border:var(--line);border-radius:1rem;background:#ffffff05;font-size:.81rem}
+.aiShell aside p svg{display:block;margin-bottom:.7rem}
+.aiMain{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;background:radial-gradient(ellipse at top right,#20534259,transparent 64%)}
+.aiLog{position:relative;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 1.6rem}
+.aiShell article{padding:1.25rem 0;overflow-wrap:anywhere}
+.aiShell h2{font-size:1.38rem;font-weight:580;letter-spacing:-.04em;margin:0 0 .46rem}
+.aiIntro{max-width:28rem;margin:clamp(1rem,9vh,7rem) auto 1rem}
+.aiIntro>svg{width:3.6rem;height:3.6rem;padding:1rem;border-radius:1.3rem;background:#d4ff6b18;margin-bottom:1rem}
+.aiIntro h2{font-size:2rem}
+.aiIntro p{margin-bottom:1.75rem}
+.aiShell .aiIntro button{width:100%;border:var(--line);padding:1rem;margin:.6rem 0;background:#132a22}
+.aiQuestion{background:#274336;padding:.8rem 1.15rem;border-radius:1.28rem 1.28rem .18rem 1.28rem;width:fit-content;max-width:94%;margin:0 0 1.5rem auto}
+.aiShell section{margin:1rem 0;padding:.9rem 1rem .5rem;border-radius:1.15rem;border:var(--line);background:#142a23}
+.aiVessel{justify-content:space-between;flex-wrap:wrap;margin-bottom:.65rem}
+.aiVessel a{font-size:1.1rem;font-weight:620;letter-spacing:-.025em}
+.aiShell .aiFact{align-items:flex-start;gap:1rem;border-top:var(--line);padding:.85rem .35rem;font-weight:400}
+.aiFact i{display:block;flex:none;width:.52rem;height:.52rem;background:#8ccfbb;border-radius:50%;margin-top:.38rem}
+.aiFact[data-level="2"] i{background:#ffca77}.aiFact[data-level="3"] i{background:#ff8371;box-shadow:0 0 0 4px #ff837121}
+.aiFact small,.aiShell section button{color:var(--lime);font-size:.8rem}
+.aiFact small svg{width:.85rem;height:.85rem}
+.aiShell form{padding:.85rem 1.5rem;border-top:var(--line);margin:0;display:block}
+.aiShell form div{padding:.48rem;background:#203b32;border:1px solid #dfffd742;border-radius:2rem}
+.aiShell form input{width:100%;min-width:0;background:none;color:white;border:none;padding:.65rem;font-size:1rem;margin:0}
+.aiShell form button{background:var(--lime);border-radius:50%}
+.aiShell form button:enabled:hover{background:#ebffae}
+.aiShell form button svg{color:#0a2116}
+.aiShell form small{margin-top:.6rem;justify-content:center;text-align:center}
+@media(max-width:1080px){body .helm .aiLaunch span{display:none}body .helm .aiLaunch{padding:.55rem}}
+@media(max-width:760px){
+ dialog.aiShell{height:100dvh;width:100%;border:none;border-radius:0}
+ .aiShell .aiLayout{grid-template-columns:100%;grid-template-rows:auto auto minmax(0,1fr)}
+ .aiShell aside{padding:.5rem 1rem;display:flex;gap:.5rem;overflow:auto;align-items:center}
+ .aiShell aside :is(small,p,button svg:last-child),.aiBar span{display:none}
+ .aiShell aside button,.aiShell select{margin:0;flex:none;width:auto;max-width:165px;white-space:nowrap;border:var(--line)}
+ .aiShell .aiBar,.aiShell form{padding:.6rem .7rem}
+ .aiLog{padding:0 .85rem}.aiBar b{font-size:.95rem}.aiShell .aiBar button{font-size:.8rem;padding:.42rem}
+ body .helm{gap:.45rem}body .helm .finder{margin-left:auto}
+}
+@media(max-width:475px){body .helm .finder{display:none}body .helm .aiLaunch{margin-left:auto}}

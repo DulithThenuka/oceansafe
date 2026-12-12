@@ -1,3 +1,4 @@
+import {forecasts} from './copilotFacts';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,CloudSun,Wind,Waves,Navigation,LocateFixed,Pause,Play,RefreshCw,Orbit} from 'lucide-react';
 import * as L from 'leaflet';
@@ -17,10 +18,10 @@ export default function Environment({fleet,vessel,pick,close}:{fleet:Vessel[];ve
   <div className="wxHead"><div><button onClick={close}><ArrowLeft/>Mission control</button><h1>Environmental intelligence</h1></div>
    <select aria-label="Forecast vessel" value={vessel.id} onChange={e=>pick(e.target.value)}>
     {fleet.map(v=><option value={v.id} key={v.id}>{v.name} · {v.reg}</option>)}</select></div>
-  {area?<Region key={vessel.id+JSON.stringify(area)} area={area} observed={vessel.observed_at}/>:<p>No position or route is available for this vessel. Select another vessel.</p>}
+  {area?<Region vesselId={vessel.id} key={vessel.id+JSON.stringify(area)} area={area} observed={vessel.observed_at}/>:<p>No position or route is available for this vessel. Select another vessel.</p>}
  </div>;
 }
-function Region({area,observed}:{area:Area;observed:string|null}){
+function Region({vesselId,area,observed}:{vesselId:string;area:Area;observed:string|null}){
  const {points,lat,lon,stops}=area;
  const [data,set]=useState<Forecast>(),[loading,busy]=useState(false),[failed,fail]=useState(false);
  const [step,jump]=useState(0),[playing,play]=useState(false),[selected,choose]=useState(0);
@@ -81,6 +82,12 @@ function Region({area,observed}:{area:Area;observed:string|null}){
  const risk=(d:Conditions)=> (d.wave??0)>=maxWave||(d.wind??0)>=maxWind;
  const values=stops.map((_,i)=>frame?.[35+i]??{});
  const now=values[selected]??{},missing=now.wave==null||now.wind==null;
+ useEffect(()=>{
+  if(!data){if(loading||failed)forecasts.delete(vesselId);return}
+  const readings=data.frames[step].slice(35);
+  forecasts.set(vesselId,{loaded:data.loaded,at:data.start+step*3600000,count:readings.length,
+   wind:readings.flatMap(r=>r.wind==null?[]:[r.wind]),wave:readings.flatMap(r=>r.wave==null?[]:[r.wave]),review:readings.some(risk)});
+ },[data,step,maxWind,maxWave,loading,failed,vesselId]);
  const stamp=data?utc(data.start+step*3600000):'';
  const disabled=!data||loading;
  return <>
