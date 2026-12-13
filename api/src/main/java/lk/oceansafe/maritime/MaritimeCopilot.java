@@ -38,8 +38,11 @@ class MaritimeCopilot {
                    t.id AS trip,t.origin,t.destination,t.expected_at AS eta,t.reached_waypoint AS reached,
                    (SELECT count(*) FROM voyage_waypoints WHERE voyage_id=t.id) AS total,
                    s.due_at AS due,s.due_at<=now() AS late,t.expected_at<=now() AS delayed,
-                   (SELECT max(observed_at) FROM vessel_checkins WHERE voyage_id=t.id) AS last_fix,
-                   f.shortage,f.uncovered,f.available,f.hours_left,f.counted_at,
+                   fix.observed_at AS last_fix,fix.latitude,fix.longitude,CASE WHEN ? THEN NULL ELSE fix.log_entry END AS watch_note,
+                   f.shortage,f.uncovered,f.available,f.hours_left,f.counted_at,f.crew,f.arrival_balance,
+                   trend.recent,trend.prior,trend.verified,
+                   (SELECT sum(b.available) FROM bandage_inventory b
+                    WHERE b.vessel_id=v.id AND b.days_left BETWEEN 0 AND 30) AS expiring,
                    (SELECT sum(CASE WHEN b.days_left>=0 THEN b.available ELSE 0 END)
                       FROM bandage_inventory b WHERE b.vessel_id=v.id) AS boxes,
                    (SELECT json_agg(json_build_object('id',r.id,'text',r.description,'state',r.status,
@@ -58,11 +61,22 @@ class MaritimeCopilot {
                       AND d.acknowledged_at IS NULL) AS pending
             FROM vessels v
             LEFT JOIN voyages t ON t.vessel_id=v.id AND t.arrived_at IS NULL
+            LEFT JOIN LATERAL (
+                SELECT observed_at,latitude,longitude,log_entry FROM vessel_checkins
+                WHERE voyage_id=t.id AND vessel_id=v.id
+                ORDER BY observed_at DESC,received_at DESC,id DESC LIMIT 1
+            ) fix ON true
             LEFT JOIN active_checkin_schedules s ON s.id=t.id
             LEFT JOIN voyage_resupply_needs f ON f.id=t.id
+            CROSS JOIN LATERAL (
+                SELECT count(*) FILTER (WHERE r.reported_at>now()-interval '168 hours' AND r.reported_at<=now()) AS recent,
+                       count(*) FILTER (WHERE r.reported_at>now()-interval '336 hours' AND r.reported_at<=now()-interval '168 hours') AS prior,
+                       count(*) FILTER (WHERE r.verified_at>now()-interval '168 hours' AND r.verified_at<=now()) AS verified
+                FROM vessel_repairs r WHERE r.vessel_id=v.id
+            ) trend
             WHERE ? OR EXISTS(SELECT 1 FROM hazard_ship_accounts a WHERE a.username=? AND a.vessel_id=v.id)
             ORDER BY lower(v.vessel_name),v.registration_number
-            """,fleet,fleet,fleet,actor.getName()));
+            """,fleet,fleet,fleet,fleet,actor.getName()));
     }
 
     record Question(@NotBlank @Size(max=400) String text){}

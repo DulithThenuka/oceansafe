@@ -1,0 +1,62 @@
+.aiLaunch b{background:var(--lime,#d4ff66);font-size:.73rem;border-radius:1rem;color:#142113;min-width:1.26rem;padding:.2rem}
+body:has(.br[open]){overflow:hidden}
+dialog.br{--mut:#b2c9be;--lime:#d4ff69;--edge:1px solid #cafce320;position:fixed;inset:0;margin:auto;width:min(1120px,96vw);height:min(875px,94dvh);max-width:none;max-height:none;border:var(--edge);border-radius:1.7rem;background:radial-gradient(ellipse at 18% 0,#2a4c3c77,transparent 55%),#081813;color:#f8fff8;padding:1.65rem;overflow:auto;letter-spacing:normal;font-size:.94rem;overflow-wrap:anywhere}
+dialog.br[open]{display:flex;flex-direction:column;gap:1rem}
+.br::backdrop{background:#000d09bc;backdrop-filter:blur(9px)}
+.br :is(.brHead,.brTools,.brBar,.brActions,.brFoot,.brTitle,button,a,small){display:flex;align-items:center;gap:.55rem}
+.br :is(.brHead,.brFoot,.brTitle){justify-content:space-between}
+.br :is(.brHead,.brTools,.brActions,.brFoot){flex-wrap:wrap}
+.br small,.brMetrics span,.br p{font-size:.82rem;line-height:1.5;color:var(--mut);font-weight:420;margin:0}
+.br :is(h2,h3){margin:0;font-weight:560;letter-spacing:-.045em}
+.br h2{font-size:clamp(1.9rem,3.4vw,2.75rem)}
+.br h3{font-size:1.2rem;margin:1.25rem 0 .6rem}
+.br svg{height:1.12rem;width:1.12rem;color:var(--lime);flex:none}
+.br button,.br a{font-size:.88rem;background:none;color:inherit;font-weight:560;text-decoration:none}
+.br button{border-radius:2rem;min-height:40px;padding:.65rem .85rem;border:var(--edge);background:#1c332b;cursor:pointer}
+.br button:disabled{opacity:.55}
+.br button:enabled:hover,.br a:hover{background:#c9ff6814}
+.br button.brPrimary,.brBar button[aria-pressed=true]{background:var(--lime);color:#102116}
+.br button.brPrimary svg{color:inherit}
+.br button.brPrimary:enabled:hover{background:#e3ffa2}
+.brMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
+.brMetrics>div,.brQueue,.brPanel{border-radius:1.2rem;background:#12271f;border:var(--edge);padding:1rem;min-width:0}
+.brMetrics>div{background:linear-gradient(130deg,#244036,#10231d)}
+.brMetrics strong{display:block;font-size:1.9rem;letter-spacing:-.045em;margin:.18rem 0;font-weight:540}
+.brMetrics>div:first-child strong,.brHead small,.brTitle small{color:var(--lime)}
+.brGrid{display:grid;grid-template-columns:35% 1fr;gap:.85rem;min-height:0;flex:1}
+.brGrid.brSolo{grid-template-columns:1fr}
+.brQueue,.brPanel{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.brPanel{padding:1.25rem}
+.brBar{margin-bottom:.7rem;flex-wrap:wrap}
+.brBar button{font-size:.79rem;min-height:34px;padding:.4rem .78rem}
+.br .brSelect{width:100%;border:1px solid transparent;background:none;text-align:left;border-radius:.85rem;padding:.8rem .55rem;gap:.8rem;margin-bottom:.25rem}
+.brSelect[aria-pressed=true]{background:#ccff7015;border:1px solid #caff6845}
+.brSelect span{min-width:0;flex:1}
+.brSelect small{margin-top:.24rem;font-size:.76rem}
+.brSelect b,.brReason b{border-radius:.72rem;background:#294838;padding:.6rem;min-width:2.5rem;text-align:center;color:var(--lime);font-weight:550;flex:none}
+.brSelect b[data-high=true],.br .brGap{color:#ffc599;background:#53392987}
+.brTitle a{font-size:1.75rem;margin:.2rem 0;letter-spacing:-.045em}
+.brRing,.brRing strong{display:grid;place-content:center;border-radius:50%;text-align:center;flex:none;width:84px;height:84px}
+.brRing strong{height:72px;width:72px;background:#10211a;font-size:1.55rem;font-weight:560}
+.brRing small{font-size:.71rem;color:var(--mut)}
+.brActions{margin-top:.65rem}
+.brReason{padding:.72rem .2rem;border-top:var(--edge)}
+.brReason span{flex:1;min-width:0}
+.brReason p{margin-top:.18rem}
+.br .brGap{padding:.55rem .8rem;border-radius:.6rem;margin-top:.55rem}
+.brNote{display:grid;grid-template-columns:7rem 1fr;border-top:var(--edge);padding:.6rem 0;font-size:.88rem;line-height:1.5}
+.br summary{cursor:pointer;color:var(--lime)}
+@media(max-width:850px){
+ dialog.br{padding:1rem;border-radius:0;width:100vw;height:100dvh}
+ .brMetrics{grid-template-columns:1fr 1fr}
+ .brMetrics>div{padding:.75rem}
+ .brMetrics strong{font-size:1.5rem}
+ .brGrid{display:block;flex:none}
+ .brQueue{max-height:235px;margin-bottom:.8rem}
+ .brPanel{padding:1rem}
+ .brTools button,.brActions button{padding:.5rem;font-size:.79rem}
+ .brTitle a{font-size:1.42rem}
+ .brNote{grid-template-columns:1fr}
+ .brFoot small{font-size:.73rem}
+}
+@media(max-width:500px){body .helm .aiLaunch{position:relative}.aiLaunch b{position:absolute;top:-.4rem;right:-.4rem;font-size:.64rem}}

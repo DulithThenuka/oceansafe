@@ -87,6 +87,7 @@ function Region({vesselId,area,observed}:{vesselId:string;area:Area;observed:str
   const readings=data.frames[step].slice(35);
   forecasts.set(vesselId,{loaded:data.loaded,at:data.start+step*3600000,count:readings.length,
    wind:readings.flatMap(r=>r.wind==null?[]:[r.wind]),wave:readings.flatMap(r=>r.wave==null?[]:[r.wave]),review:readings.some(risk)});
+  window.dispatchEvent(new Event("forecast-viewed"));
  },[data,step,maxWind,maxWave,loading,failed,vesselId]);
  const stamp=data?utc(data.start+step*3600000):'';
  const disabled=!data||loading;

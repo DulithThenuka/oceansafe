@@ -5,6 +5,7 @@ import type {Session} from './main';
 import {sessionPost} from './sessionPost';
 import {match,facts,classify,topics,when,type Snapshot,type Topic,type Vessel} from './copilotFacts';
 import './copilot.css';
+import Briefing from './Briefing';
 
 const prompts=[
  ['Which vessels require my attention today?',RadioTower,'Attention'],
@@ -87,7 +88,7 @@ export default function Copilot({session}:{session:Session}){
  function clear(){write([]);type('');select('');fail('');input.current?.focus()}
  const title=records?.vessels.find(v=>v.id===scope)?.name||'Accessible fleet';
  return <>
- <button className="aiLaunch" title="Maritime copilot" aria-label="Open copilot" onClick={()=>{dialog.current?.showModal();void run();input.current?.focus()}}><Sparkles/><span>Copilot</span></button>
+ <Briefing session={session} chat={id=>{select(id);dialog.current?.showModal();void run();input.current?.focus()}}/>
  {createPortal(<dialog ref={dialog} className="aiShell" aria-label="Maritime intelligence copilot" onClose={()=>controller.current?.abort()}>
  <div className="aiLayout">
   <div className="aiBar"><b><Sparkles/>OceanSafe AI</b><span>Read only</span>

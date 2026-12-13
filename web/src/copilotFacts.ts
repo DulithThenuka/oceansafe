@@ -1,6 +1,7 @@
 export type Vessel={id:string;name:string;reg:string;sampled:string;trip:string|null;origin:string;destination:string;
- eta:string;reached:number;total:number;late:boolean;delayed:boolean;due:string;last_fix:string;
+ eta:string;reached:number;total:number;late:boolean;delayed:boolean;due:string;last_fix:string;latitude:number|null;longitude:number|null;watch_note:string|null;
  shortage:number|null;uncovered:number|null;available:number|null;hours_left:number|null;counted_at:string;
+ recent:number;prior:number;verified:number;crew:number|null;arrival_balance:number|null;expiring:number|null;
  boxes:number|null;pending:number;repairs:string|null;incidents:string|null;searches:string|null};
 export type Snapshot={user:string;localModel:boolean;vessels:Vessel[]};
 export const topics={attention:'Needs attention',voyage:'Voyages',food:'Food forecast',medical:'Medical stock',repair:'Maintenance',incident:'Emergencies',weather:'Environment',overview:'Vessel overview'};
