@@ -1,0 +1,79 @@
+body .helm.hzBar{gap:clamp(.5rem,1.45vw,1.8rem);border-bottom:1px solid #d4fff111;background:#061510ec}
+.hzBar .hzPath{display:flex;align-items:center;gap:.7rem;font-size:.91rem;color:#aac4b9;border-left:1px solid #ffffff2b;padding-left:1.5rem;white-space:nowrap}
+.hzPath strong{font-weight:550;color:#effaf3}
+body .hzBar.helm .finder{width:min(22vw,24rem);margin-left:auto;background:#ffffff07}
+body .hzBar.helm .identity{margin-left:0}
+body .hzBar.helm .dsBell{margin-left:0}
+body .hzBar.helm .aiLaunch{margin-left:0}
+body .hzBar.helm .wordmark{flex-shrink:0}
+.hzRail{position:fixed;z-index:1400;top:5.85rem;bottom:1.15rem;left:1.2rem;width:4.15rem;padding:.55rem;display:flex;flex-direction:column;gap:.5rem;color:#edf9f3;background:linear-gradient(165deg,#132a22fa,#091912fa 75%);border:1px solid #d3ffee20;border-radius:1.55rem;box-shadow:0 12px 44px #00140f42;font-size:.94rem}
+.hzRail.hzWide{width:18rem;padding:.85rem}
+.hzRail nav{overflow:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:#a4d7bb42 transparent;overscroll-behavior:contain;display:block;padding:0;margin:0}
+.hzRail :is(button,a),body .hzJump .hzStar{display:flex;align-items:center;justify-content:center;background:none;border:0;color:#b5cec3;gap:.8rem;padding:0;font:inherit;font-weight:500;min-height:2.8rem;border-radius:.85rem;text-decoration:none;margin:0}
+.hzRail :is(button,a):hover{color:white;background:#e0ffeb0f}
+.hzRail svg{width:1.21rem;height:1.21rem;flex:none}
+.hzRail .hzTop,.hzRail .hzTabs,.hzRail .hzRow{display:flex;align-items:center;justify-content:space-between;flex:none}
+.hzTop strong{font-size:1.2rem;letter-spacing:-.04em;padding-left:.48rem}
+.hzTop button{min-width:2.7rem}
+.hzRail .hzTabs{gap:.18rem;background:#04130eaa;border-radius:1rem;padding:.26rem;border:1px solid #cefff316}
+.hzRail .hzTabs button{flex:1;flex-direction:column;gap:.22rem;font-size:.79rem;min-height:3.45rem}
+.hzTabs button svg{width:1.08rem;height:1.08rem}
+.hzRail .hzTabs button[aria-pressed=true]{background:#d3ff7020;color:#d5ff80}
+.hzRail .hzRow{border-radius:.9rem;margin:.15rem 0;gap:.12rem}
+.hzRail .hzRow a{flex:1;min-width:0;justify-content:flex-start;padding:.52rem .68rem;color:#dcece3;line-height:1.25}
+.hzRail .hzRow:has([aria-current]){background:var(--lime)}
+.hzRail .hzRow a[aria-current],.hzRail .hzRow:has([aria-current]) button.hzStar{color:#13260a}
+.hzRail .hzRow .hzStar,.jump.hzJump .hzRow .hzStar{flex:none;width:2.4rem;min-height:2.55rem;color:#8ba89a}
+.hzRail .hzStar svg{width:1rem;height:1rem}
+.hzRow .hzStar[aria-pressed=true] svg{fill:currentColor}
+.hzRow:not(:has([aria-current])) button.hzStar[aria-pressed=true]{color:#d5ff80}
+.hzRail .dsGroup{margin:1.2rem .65rem .4rem;color:#99bbac;font-size:.69rem}
+.hzRail nav>p:not(.dsGroup){font-size:.92rem;color:#b3cec2;padding:.65rem}
+.hzRail .hzBrowse{background:#ffffff08;justify-content:flex-start;padding:0 .8rem;border:1px solid #ffffff12;flex:none}
+.hzRail kbd{margin-left:auto;font:inherit;font-size:.76rem;border:1px solid #ffffff22;border-radius:.4rem;padding:.1rem .35rem}
+.hzRail .hzClear{width:100%;font-size:.88rem;text-decoration:underline}
+.hzRail:not(.hzWide) :is(.hzRow a,.hzTop){justify-content:center}
+.hzRail:not(.hzWide) .dsGroup{font-size:0;margin:.6rem .5rem;border-bottom:1px solid #e3fff41f}
+.hzRail:not(.hzWide) nav{scrollbar-width:none}
+.hzReader,.hzRail:not(.hzWide) a span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+body .hzJump.jump{scroll-padding-top:5rem;background:#10241cfb;width:min(570px,94vw)}
+body .hzJump.jump .hzRow{position:static;display:flex;gap:.25rem;padding:0;background:none;border-radius:.95rem}
+.hzJump .hzRow a{flex:1;min-width:0;white-space:normal}
+body .hzJump .hzRow.hzFocus{background:#ceff7817;box-shadow:inset 0 0 0 1px #d8ff7977}
+.hzJump .hzInput input{min-width:0;flex:1}
+body .hzRail :focus-visible,body .hzJump .hzRow :focus-visible{outline-offset:-3px}
+body:has(.mcFull) .hzRail{display:none}
+@media(min-width:1201px){
+ body #root main:has(>.hzWide){padding-left:20.5rem!important}
+ body:has(.hzWide) .mc.scene:not(.mcFull){left:19.8rem}
+ body:has(.hzWide) .mc:not(.mcFull) .mcView{--offset:1rem}
+}
+@media(max-width:1220px){.hzBar .hzPath{display:none}}
+@media(max-width:1200px){
+ .hzRail{display:none}
+ body .helm.hzBar .menuButton{display:flex}
+ body .helm.hzBar .finder{display:none}
+ body .helm.hzBar .wordmark{margin-right:auto}
+ body .helm.hzBar{gap:.32rem;padding:.7rem .75rem}
+ body .helm.hzBar .identity div{display:none}
+}
+@media(max-width:500px){
+ body .helm.hzBar{gap:.15rem;padding-inline:.45rem}
+ body .helm.hzBar .identity b{display:none}
+ body .helm.hzBar .wordmark{font-size:1.07rem}
+ .hzJump .hzInput input{font-size:16px}
+}
+@media(max-width:360px){body .helm.hzBar .wordmark svg{display:none}body .helm.hzBar .wordmark{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){
+ .hzRail .hzRow,.hzRail button,.hzRail a{transition:background-color .16s,color .16s}
+ .hzJump[open]{animation:hzEnter .16s ease-out}
+ @keyframes hzEnter{from{opacity:0;transform:translateY(-6px)}}
+}
+@media(min-width:901px) and (max-width:1200px){
+ body #root main:has(>.hzRail){padding-left:1.5rem!important}
+ body .helm.hzBar .finder{display:flex;margin-left:auto;width:27vw}
+ body .helm.hzBar{gap:.75rem}
+ body .helm.hzBar .identity div{display:block}
+}
+@media(max-width:1200px){body .mc:not(.mcFull) .mcView{--offset:1rem}}
+@media(max-width:800px){body .jump.hzJump .hzRow :is(a,button){min-height:44px}body .jump.hzJump .hzRow .hzStar{width:44px}}

@@ -4,7 +4,8 @@ import {Globe2,Clapperboard,RadioTower,Anchor, Bell, BookOpen, Boxes, CircleAler
 import type {Session} from './main';
 import {Appearance} from './Appearance';
 import {WatchAlerts} from './WatchAlerts';
-import {Star} from 'lucide-react';
+import './horizon.css';
+import {PanelLeftClose,PanelLeftOpen,ChevronRight,History,Star,LayoutGrid} from 'lucide-react';
 import './designSystem.css';
 import {forget} from './outbox';
 
@@ -44,28 +45,66 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
   const [query,setQuery]=useState('');
   const modal=useRef<HTMLDialogElement>(null);
   const input=useRef<HTMLInputElement>(null);
-  const [recent,remember]=useState<string[]>([]);
   const active=links.find(l=>l.props['aria-current'])?.props.href;
+  const section=groups.find(g=>g.includes(active?.slice(1)||''))?.[0]||'Workspace';
+  const pref='oceansafe:horizon:'+session.username+':';
+  const [wide,expand]=useState(()=>{
+    try{return (localStorage.getItem(pref+'sidebar')??(innerWidth>=1400?'open':'closed'))==='open'}catch{return false}
+  });
+  const [recent,remember]=useState<string[]>(()=>{
+    try{const rows=JSON.parse(localStorage.getItem(pref+'history')||'[]');
+      return Array.isArray(rows)?rows.filter(x=>typeof x==='string').slice(0,9):[];
+    }catch{return []}
+  });
+  const [tab,select]=useState('Pages');
+  const [highlight,mark]=useState(0);
+  const rail=useRef<HTMLElement>(null);
   useEffect(()=>{
-    if(active)remember(old=>[active,...old.filter(item=>item!==active)].slice(0,5));
+    select('Pages');
+    if(active)remember(old=>[active,...old.filter(item=>item!==active)].slice(0,9));
   },[active]);
-  const suggestions=query.trim()?[]:recent.slice(1).flatMap(url=>links.filter(l=>l.props.href===url));
-  const matches=links.filter(l=>l.props.children.toLowerCase().includes(query.trim().toLowerCase()));
-  const starred=query.trim()?[]:pins.flatMap(url=>links.filter(l=>l.props.href===url));
-  function grouped(items:Link[],menu=false){
-    const sections=(menu?[['Pinned',starred] as const,['Recent pages',suggestions.filter(l=>!starred.includes(l))] as const]:[]);
-    const remaining=items.filter(l=>!sections.some(([,values])=>values.includes(l)));
-    const blocks=[...sections,...groups.map(([name,...ids])=>[name,remaining.filter(l=>ids.includes(l.props.href.slice(1)))] as const),
-      ['Other',remaining.filter(l=>!groups.some(g=>g.includes(l.props.href.slice(1))))] as const];
-    return blocks.map(([name,values])=>values.length?<Fragment key={name}>
+  useEffect(()=>{
+    try{localStorage.setItem(pref+'history',JSON.stringify(recent))}catch{/* Storage is optional. */}
+  },[recent,pref]);
+  useEffect(()=>{
+    const node=rail.current?.querySelector<HTMLElement>('a[aria-current]');
+    if(node&&rail.current){
+      const box=rail.current.getBoundingClientRect(),pos=node.getBoundingClientRect();
+      if(pos.top<box.top||pos.bottom>box.bottom)rail.current.scrollTop+=pos.top-box.top-32;
+    }
+  },[active,wide,tab]);
+  function toggle(){
+    try{localStorage.setItem(pref+'sidebar',wide?'closed':'open')}catch{/* Session only. */}
+    expand(!wide);select('Pages');
+  }
+  const resolve=(urls:string[])=>[...new Set(urls)].flatMap(url=>links.filter(l=>l.props.href===url));
+  const starred=resolve(pins),previous=resolve(recent.filter(url=>url!==active));
+  const needle=query.trim().toLowerCase();
+  const ordered=(items:Link[])=>[
+    ...groups.map(([name,...ids])=>[name,items.filter(l=>ids.includes(l.props.href.slice(1)))] as const),
+    ['Other',items.filter(l=>!groups.some(g=>g.includes(l.props.href.slice(1))))] as const
+  ];
+  const pages=tab==='Pinned'?[['Pinned pages',starred] as const]:tab==='Recent'?[['Recently visited',previous] as const]:ordered(links);
+  const quick=needle?[]:[...starred,...previous.filter(l=>!starred.includes(l)).slice(0,3)];
+  const matches=links.filter(l=>!quick.includes(l)&&
+    (l.props.children+' '+l.props.href.slice(1)+' '+(groups.find(g=>g.includes(l.props.href.slice(1)))?.[0]||'')).toLowerCase().includes(needle));
+  const results=[['Shortcuts',quick] as const,...ordered(matches)];
+  const choices=results.flatMap(([,items])=>items);
+  function star(l:Link){
+    const saved=pins.includes(l.props.href);
+    return <button className="hzStar" aria-label={(saved?'Unpin ':'Pin ')+l.props.children} title={saved?'Remove from pinned':'Pin page'}
+      aria-pressed={saved} onClick={()=>{pin(l.props.href);mark(0)}}><Star size={16}/></button>;
+  }
+  function rows(blocks:typeof pages,searching=false){
+    return blocks.map(([name,items])=>items.length?<Fragment key={name}>
       <p className="dsGroup">{name}</p>
-      {values.map(link=>menu?<section key={link.props.href} className="dsChoice">{renderLink(link)}
-        <button aria-label={'Pin '+link.props.children} aria-pressed={pins.includes(link.props.href)}
-          onClick={()=>pin(link.props.href)}><Star size={17}/></button></section>:renderLink(link))}
+      {items.map(l=><div key={l.props.href} className={'hzRow'+(searching&&choices[highlight]===l?' hzFocus':'')}>
+        {renderLink(l)}{(searching||wide)&&star(l)}
+      </div>)}
     </Fragment>:null);
   }
   const role=session.fleetManager?'Fleet manager':session.canManageVoyage?'Captain':session.shipboard?'Crew':session.canRegister?'Officer':'Viewer';
-  function open(){setQuery('');modal.current?.showModal();input.current?.focus();}
+  function open(){mark(0);setQuery('');modal.current?.showModal();input.current?.focus();}
   useEffect(()=>{
     document.title=(current || 'Workspace')+' · OceanSafe';
     function hotkey(e:KeyboardEvent){
@@ -82,9 +121,10 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
     </a>;
   }
   return <>
-    <header className="helm">
+    <header className="helm hzBar">
       <button className="menuButton" aria-label="Open navigation" onClick={open}><Menu/></button>
       <a className="wordmark" href={session.shipboard?links.find(l=>['#ship','#bridge'].includes(l.props.href))?.props.href||'#voyage':'#fleet'}><Waves/>OceanSafe</a>
+      <div className="hzPath" aria-label="Current location"><span>{section}</span><ChevronRight size={15}/><strong>{current||'Workspace'}</strong></div>
       <button className="finder" onClick={open} aria-label="Search workspace"><Search size={17}/><span>Search workspace</span><kbd>Ctrl K</kbd></button>
       {(session.canRegister||session.fleetManager||session.canManageVoyage)&&<Copilot key={session.username} session={session}/>}
       <WatchAlerts key={session.username} session={session}/>
@@ -95,16 +135,38 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
         <button aria-label="Sign out" title="Sign out"><LogOut size={18}/></button>
       </form>
     </header>
-    <nav className="rail" aria-label="Workspace">
-      <button aria-label="All pages" onClick={open}><Menu size={19}/><span>All pages</span></button>
-      {grouped(links)}
-    </nav>
-    <dialog className="jump" ref={modal} aria-label="Workspace pages">
-      <div><Search size={20}/><input type="search" aria-label="Find a page" ref={input} value={query}
-        onChange={e=>setQuery(e.target.value)} placeholder="Find a page" onKeyDown={e=>{
-          if(e.key==='Enter'&&matches.length){window.scrollTo(0,0);location.hash=modal.current?.querySelector('a')?.hash||matches[0].props.href;modal.current?.close();}
+    <aside className={'hzRail'+(wide?' hzWide':'')}>
+      <div className="hzTop">
+        {wide&&<strong>Workspace</strong>}
+        <button onClick={toggle} title={wide?'Collapse sidebar':'Expand sidebar'} aria-expanded={wide} aria-controls="hzPages"
+          aria-label={wide?'Collapse sidebar':'Expand sidebar'}>{wide?<PanelLeftClose/>:<PanelLeftOpen/>}</button>
+      </div>
+      {wide&&<div className="hzTabs" role="group" aria-label="Navigation views">
+        {(['Pages','Pinned','Recent'] as const).map((name,i)=>{
+          const Icon=[LayoutGrid,Star,History][i];
+          return <button key={name} aria-pressed={tab===name} onClick={()=>select(name)}><Icon/>{name}</button>;
+        })}
+      </div>}
+      <nav id="hzPages" ref={rail} aria-label="Workspace">
+        {rows(pages)}
+        {tab==='Pinned'&&!starred.length&&<p>Use the star beside a page to pin it here.</p>}
+        {tab==='Recent'&&!previous.length&&<p>Other pages you visit will appear here.</p>}
+        {tab==='Recent'&&!!previous.length&&<button className="hzClear" onClick={()=>remember(active?[active]:[])}>Clear history</button>}
+      </nav>
+      {wide&&<button className="hzBrowse" onClick={open}><Search/>Find a page <kbd>Ctrl K</kbd></button>}
+    </aside>
+    <dialog className="jump hzJump" ref={modal} aria-label="Workspace pages">
+      <div className="hzInput"><Search size={20}/><input type="search" aria-label="Find a page" ref={input} value={query}
+        onChange={e=>{setQuery(e.target.value);mark(0);if(modal.current)modal.current.scrollTop=0}} placeholder="Search pages or sections" onKeyDown={e=>{
+          if(!choices.length||e.nativeEvent.isComposing)return;
+          if(e.key==='Enter'){e.preventDefault();modal.current?.querySelector<HTMLAnchorElement>('.hzFocus a')?.click()}
+          if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+            e.preventDefault();mark((highlight+choices.length+(e.key==='ArrowDown'?1:-1))%choices.length);
+            requestAnimationFrame(()=>modal.current?.querySelector('.hzFocus')?.scrollIntoView({block:'nearest'}));
+          }
         }}/><button aria-label="Close" onClick={()=>modal.current?.close()}><X size={20}/></button></div>
-      {grouped(matches,true)}{!matches.length&&<p>No matching pages. Try a shorter search.</p>}
+      <span className="hzReader" role="status">{choices.length} pages. {choices[highlight]?.props.children}</span>
+      {rows(results,true)}{!choices.length&&<p>No matching pages. Try a shorter search.</p>}
     </dialog>
   </>;
 }
