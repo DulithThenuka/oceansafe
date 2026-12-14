@@ -2,7 +2,7 @@ import {day,summarize,trend,type Assessment} from './intelligence';
 import {when} from './copilotFacts';
 
 // Encode locally rendered A4 pages. The browser supplies glyphs for multilingual names.
-function documentBlob(pages:Uint8Array[]){
+export function documentBlob(pages:Uint8Array[]){
  const parts:BlobPart[]=[],offsets:number[]=[0],encoder=new TextEncoder();
  let size=0;
  function put(value:string|Uint8Array){

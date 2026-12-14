@@ -1,0 +1,70 @@
+body:has(.rp) main{width:100%;max-width:112rem;padding:6.4rem 2rem 3rem 7rem}
+.rp{--lime:#d3ff68;--edge:1px solid #c8ffee20;--mut:#b8cdc5;color:#f7fffb;overflow-wrap:anywhere}
+.rp :is(h1,h2,p){margin:0}
+.rp :is(.rpHead,.rpLine,.rpButtons,.rpTools,.rpTop,.rpTop span,.rpLegend,button,small,b){display:flex;align-items:center;gap:.6rem}
+.rp :is(.rpHead,.rpLine,.rpTop){justify-content:space-between;flex-wrap:wrap}
+.rp :is(.rpHead small,.rpDetail small){color:var(--lime);letter-spacing:.13em;text-transform:uppercase;font-weight:620;font-size:.72rem}
+.rpHead{margin-bottom:1.3rem}
+.rp h1{font-size:clamp(2.2rem,4vw,3.65rem);letter-spacing:-.06em;line-height:1.13}
+.rp h2{font-size:1.35rem;letter-spacing:-.04em}
+.rp small,.rp p,.rp label,.rpLine>span{color:var(--mut);font-size:.86rem;line-height:1.5}
+.rp label{width:min(100%,32rem)}
+.rp select{display:block;background:#11271fee;border:var(--edge);padding:.8rem 1rem;border-radius:1.5rem;color:white;margin-top:.4rem;max-width:100%;text-overflow:ellipsis}
+.rp button{background:#1c332c;border:var(--edge);color:#f1fff9;padding:.58rem .86rem;min-width:38px;min-height:38px;border-radius:2rem;font-size:.89rem;font-weight:540;justify-content:center;cursor:pointer}
+.rp button:disabled{opacity:.45;cursor:default}
+.rp button:hover:enabled{background:#36544b}
+.rp button[aria-pressed=true],.rp .rpPlay,.rp .rpPlay:hover:enabled{background:var(--lime);color:#0d2118}
+.rp svg.lucide{flex:none;width:1.15rem;height:1.15rem}
+.rpGrid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(345px,1fr);grid-template-rows:clamp(390px,49vh,650px) auto;gap:.85rem}
+.rpGrid>div,.rpStats>div,.rpDetail{background:linear-gradient(120deg,#192f27fa,#0d211afa);border:var(--edge);border-radius:1.35rem;min-width:0;padding:1.18rem}
+.rpGrid .rpStage{position:relative;isolation:isolate;overflow:hidden;padding:0}
+.rpMap{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 70% 22%,#194d4d,#092c39 65%,#061b26);font-family:inherit}
+.rpMap .mcIsland{display:none}.rpMap.mcRegional .mcIsland{display:block;color:#abc4af;text-align:center;letter-spacing:.2em;font-size:.72rem}
+.rpMap .leaflet-control-zoom{margin:1rem;border-radius:1.5rem;overflow:hidden;border:none}
+.rpMap .leaflet-control-zoom a{color:white;background:#071c1eee;width:37px;height:37px;line-height:37px;border:var(--edge)}
+.rpTop,.rpLegend,.rpFix,.rpCredit,.rpFail{position:absolute;left:1rem;top:1rem}
+.rpTop{right:1rem;pointer-events:none}
+.rpTop span,.rpTop button,.rpLegend,.rpFix,.rpCredit{background:#051b1ceb;padding:.66rem .9rem;border-radius:2rem;font-size:.88rem;max-width:82%;border:var(--edge)}
+.rpTop svg,.rpStats svg{color:var(--lime)}
+.rpTop button{pointer-events:auto}
+.rpLegend,.rpFix,.rpCredit{top:auto;bottom:1.7rem;border-radius:.95rem;font-size:.75rem;pointer-events:none}
+.rpLegend i{width:20px;border-top:2px solid var(--lime)}
+.rpLegend i:nth-child(2){border-top:2px dashed #ffca79}.rpLegend i:last-child{border-top:2px dashed #86e6ff}
+.rpFix{bottom:4.7rem}
+.rpFix small{font-size:.7rem;color:var(--lime);letter-spacing:.08em;text-transform:uppercase}
+.rpFix strong{font-size:.95rem;font-variant-numeric:tabular-nums}
+.rpCredit{bottom:.1rem;padding:.1rem .5rem;font-size:.64rem}
+.rpFail{top:5rem;background:#152218;padding:.5rem}
+.rpBoat,.rpHaz{display:grid;place-items:center;border-radius:50%;background:#102621;border:2px solid var(--lime);box-shadow:0 0 0 8px #ceff6833,0 0 0 20px #ceff6811,0 0 30px #baff55aa}
+.rpBoat i{width:16px;height:21px;background:var(--lime);clip-path:polygon(50% 0,97% 97%,50% 77%,3% 97%)}
+.rpHaz{color:white;font-weight:800;font-size:1rem;background:#a24235;border-color:#ffb4a1;box-shadow:0 0 0 6px #ff734533}
+.rpHaz.highlighted{box-shadow:0 0 0 10px #ff784a50,0 0 0 24px #ff814123}
+.rpFeed{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-height:0}
+.rpFeed>small{margin:.42rem 0 .85rem}
+.rpScroll{position:relative;flex:1;overflow:auto;scrollbar-width:thin}
+.rpScroll button{width:100%;border-radius:.85rem;text-align:left;justify-content:flex-start;border:none;background:none;padding:.82rem .7rem;gap:1rem}
+.rpScroll button span{flex:1}.rpScroll small{margin-top:.2rem;font-size:.77rem}
+.rpScroll button[aria-current=true]{color:var(--lime);background:#d3ff6919}
+.rpScroll i,.rpRail i{width:8px;height:8px;flex:none;border-radius:50%;background:#96d8ce}
+.rpScroll [data-case=true] i,.rpRail [data-case=true]{background:#ff9678}
+.rpTools{padding-top:.9rem;border-top:var(--edge)}
+.rpTools button{flex:1;font-size:.82rem;white-space:nowrap}
+.rpRail{position:relative;margin:.9rem .55rem 1.1rem}
+.rpRail input{accent-color:var(--lime);height:1.2rem;padding:0;margin:0;width:100%;cursor:pointer;display:block}
+.rpRail i{position:absolute;top:100%;transform:translateX(-50%);height:5px;width:5px;pointer-events:none}
+.rp .rpPlay{height:48px;width:48px}
+.rpButtons{gap:.28rem}.rpButtons button{padding:.45rem .65rem}
+.rpStats{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem;margin:.85rem 0}
+.rpStats b{font-size:1.6rem;font-weight:520;letter-spacing:-.04em;margin-top:.48rem}
+.rpDetail{margin-bottom:1rem}.rpDetail h2{margin:.5rem 0}
+@media(max-width:1040px){.rpGrid{grid-template-columns:1fr}.rpFeed{grid-column:1;grid-row:3;height:340px}.rpStats{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){body:has(.rp) main{padding:5.7rem .8rem 7rem}.rpGrid>div,.rpStats>div{padding:.9rem}.rpLegend{gap:.32rem;font-size:.68rem;padding:.55rem;left:.5rem}.rpLegend i{width:12px}.rpButtons button{padding:.45rem;font-size:.79rem;min-width:34px}.rpLine>span{font-size:.73rem}.rpTools button{padding:.5rem}.rpStats small{font-size:.77rem}}
+@media(min-width:1041px){.rpGrid{grid-template-rows:clamp(390px,46vh,610px) 164px}.rpFeed{contain:size}.rpGrid .rpControls{padding:1.1rem}.rpControls .rpLine>span{font-size:.76rem}}
+.rpScroll{min-height:0}
+.rpSummary{padding:.66rem .8rem;margin:.55rem 0 .75rem;background:#0619149c;border-radius:.85rem;border:var(--edge)}
+.rpSummary b{color:var(--lime);font-size:.9rem}
+.rpSummary small{font-size:.75rem;margin:.2rem 0}
+.rpSummary p{font-size:.8rem}
+.rpKnown{color:#fff0ce;border:2px dashed #f7ba7b;border-radius:50%;pointer-events:none;background:#ffb55b24}
+.rpKnown span{position:absolute;left:50%;top:110%;transform:translateX(-50%);white-space:nowrap;background:#122322ed;color:#ffda9d;border-radius:20px;padding:4px 9px;font-size:11px}
+.rpMap .leaflet-interactive:focus-visible{outline:2px solid var(--lime)}

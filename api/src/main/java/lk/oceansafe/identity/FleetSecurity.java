@@ -66,6 +66,7 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.GET, "/offline.html","/outbox-worker.js","/assets/**").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/outbox/profile").hasAnyRole("SHIP_CAPTAIN","SHIP_CREW")
             .requestMatchers(HttpMethod.GET, "/api/v1/session").authenticated()
+            .requestMatchers(HttpMethod.GET,"/api/v1/replays","/api/v1/replays/*").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.GET,"/api/v1/copilot").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.POST,"/api/v1/copilot/intent").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.GET, "/api/v1/mission").hasAnyRole("MARITIME_AUTHORITY","FLEET_MANAGER")

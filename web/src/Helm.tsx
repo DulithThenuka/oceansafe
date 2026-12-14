@@ -1,6 +1,6 @@
 import Copilot from './Copilot';
 import {Children,Fragment,isValidElement,useEffect,useRef,useState,type ReactNode,type ReactElement} from 'react';
-import {RadioTower,Anchor, Bell, BookOpen, Boxes, CircleAlert, ClipboardCheck, Clock, Grid2X2, Inbox, LifeBuoy, LogOut, Map, Menu, PackageOpen, Pill, Search, Send, Ship, ShipWheel, TriangleAlert, Truck, Users, Utensils, Waves, Wrench, X} from 'lucide-react';
+import {Clapperboard,RadioTower,Anchor, Bell, BookOpen, Boxes, CircleAlert, ClipboardCheck, Clock, Grid2X2, Inbox, LifeBuoy, LogOut, Map, Menu, PackageOpen, Pill, Search, Send, Ship, ShipWheel, TriangleAlert, Truck, Users, Utensils, Waves, Wrench, X} from 'lucide-react';
 import type {Session} from './main';
 import {Appearance} from './Appearance';
 import {WatchAlerts} from './WatchAlerts';
@@ -9,7 +9,7 @@ import './designSystem.css';
 import {forget} from './outbox';
 
 const icons:Record<string,typeof Ship>={
-  mission:RadioTower,'vessel-3d':Boxes,ship:ShipWheel, dashboard:Ship, fleet:Grid2X2,map:Map,tasks:Inbox,outbox:Send,voyage:BookOpen,crew:Users,search:LifeBuoy,
+  replay:Clapperboard,mission:RadioTower,'vessel-3d':Boxes,ship:ShipWheel, dashboard:Ship, fleet:Grid2X2,map:Map,tasks:Inbox,outbox:Send,voyage:BookOpen,crew:Users,search:LifeBuoy,
   readiness:ClipboardCheck,repairs:Wrench,watch:Clock,overdue:Bell,supplies:Boxes,assistance:PackageOpen,
   'follow-up':CircleAlert,incidents:TriangleAlert,dispatch:Truck,'food-stock':Utensils,
   'medical-stock':Pill,'food-forecast':Anchor,hazards:TriangleAlert
@@ -35,7 +35,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
   }
   const groups=[
     ['Overview','fleet','vessel-3d','ship','bridge','dashboard','map','tasks'],
-    ['Operations','voyage','crew','watch','outbox','readiness'],
+    ['Operations','voyage','replay','crew','watch','outbox','readiness'],
     ['Safety','incidents','hazards','follow-up','overdue','search'],
     ['Logistics','supplies','assistance','dispatch','food-stock','medical-stock','food-forecast'],
     ['Engineering','repairs']
