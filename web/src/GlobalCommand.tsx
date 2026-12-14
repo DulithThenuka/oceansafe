@@ -1,3 +1,4 @@
+import {useReduced} from './motion';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowUpRight,Box,Clapperboard,Earth,Focus,Maximize,Minimize,Minus,Orbit,Pause,Play,Plus,RadioTower,RefreshCw,Route,Search,Ship,SunMoon,Tornado} from 'lucide-react';
 import {earthScene} from './earthScene';
@@ -16,7 +17,9 @@ export default function GlobalCommand(){
  const [fleet,set]=useState<Vessel[]>([]),[history,save]=useState<Replay[]>(),[id,choose]=useState('');
  const [busy,load]=useState(true),[error,fail]=useState(false),[tick,refresh]=useState(0),[broken,unavailable]=useState(false);
  const [spin,rotate]=useState(false),[studio,light]=useState(true),[tracks,lines]=useState(true),[full,present]=useState(false);
- const [motion,animate]=useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.documentElement.classList.contains('osLite'));
+ const quiet=useReduced();
+ const [motion,animate]=useState(!quiet);
+ useEffect(()=>{if(quiet){animate(false);rotate(false)}},[quiet]);
  const [layer,toggle]=useState(false),[eventId,inspect]=useState(''),[external,receive]=useState<{pins:EventPin[];errors:string[]}>(),[q,search]=useState('');
  const pins=layer&&external?external.pins:none;
  const event=pins.find(e=>e.id===eventId);
@@ -46,7 +49,7 @@ export default function GlobalCommand(){
   return ()=>{window.removeEventListener('keydown',key);document.removeEventListener('fullscreenchange',fs);engine.current?.dispose()};
  },[]);
  useEffect(()=>{engine.current?.update(fleet,pins,tracks)},[fleet,pins,tracks]);
- useEffect(()=>{engine.current?.settings(spin,studio,motion)},[spin,studio,motion]);
+ useEffect(()=>{engine.current?.settings(spin,studio,motion)},[spin,studio,motion,quiet]);
  function fly(p?:Point){rotate(false);engine.current?.fly(p)}
  function vessel(b:Vessel){inspect('');choose(b.id);if(b.fix)fly(b.fix)}
  function incident(e:EventPin){inspect(e.id);fly(e.point)}

@@ -1,3 +1,4 @@
+import {usePageMotion} from './motion';
 import Copilot from './Copilot';
 import {Children,Fragment,isValidElement,useEffect,useRef,useState,type ReactNode,type ReactElement} from 'react';
 import {Globe2,Clapperboard,RadioTower,Anchor, Bell, BookOpen, Boxes, CircleAlert, ClipboardCheck, Clock, Grid2X2, Inbox, LifeBuoy, LogOut, Map, Menu, PackageOpen, Pill, Search, Send, Ship, ShipWheel, TriangleAlert, Truck, Users, Utensils, Waves, Wrench, X} from 'lucide-react';
@@ -46,6 +47,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
   const modal=useRef<HTMLDialogElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const active=links.find(l=>l.props['aria-current'])?.props.href;
+  usePageMotion(active);
   const section=groups.find(g=>g.includes(active?.slice(1)||''))?.[0]||'Workspace';
   const pref='oceansafe:horizon:'+session.username+':';
   const [wide,expand]=useState(()=>{

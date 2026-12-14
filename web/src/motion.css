@@ -1,0 +1,50 @@
+body .helm .osPrefs{max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+body .helm .osPrefs button.hzSwitch{width:100%;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.78rem .92rem;background:#ffffff09;border:1px solid #d9ffed26;border-radius:.9rem;margin-bottom:.55rem;font-size:.96rem}
+.hzSwitch i{width:2.65rem;height:1.52rem;background:#587066;border-radius:2rem;padding:.21rem;flex:none}
+.hzSwitch i:before{content:'';display:block;width:1.1rem;height:1.1rem;border-radius:100%;background:#fff}
+.hzSwitch[aria-checked=true] i{background:#d4ff67}
+.hzSwitch[aria-checked=true] i:before{transform:translateX(1.13rem);background:#102016}
+body .osPrefs #hzMotionNote{color:#c8dfd1;margin-top:0;min-height:3em}
+.hzCount{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.hzReduced,.osLite) :is(.hzRail,.hzBar,.hcDialog,.jump,.panel,.osStudio,.fc,.digitalBridge,.gc,.rp,.vi) button:not(:disabled,.gcPin,.viPin,.leaflet-control){
+  transition:background-color .15s,color .15s,border-color .15s,box-shadow .16s,scale .14s ease-out
+ }
+ html:not(.hzReduced,.osLite) :is(.hzRail,.hzBar,.hcDialog,.jump,.panel,.osStudio,.fc,.digitalBridge,.gc,.rp,.vi) button:enabled:active:not(.gcPin,.viPin,.leaflet-control){
+  scale:.973;transition-duration:65ms
+ }
+ html:not(.hzReduced,.osLite) .osStudio:not(.osStill) .osStems i{transform-origin:bottom;animation:hzStem .54s cubic-bezier(.2,.72,.24,1) backwards}
+ html:not(.hzReduced,.osLite) .osStudio:not(.osStill) .osDots .on{animation:hzLight .32s ease-out backwards}
+ .osStudio .osDots .on:nth-child(n+4){animation-delay:90ms!important}
+ .osStudio .osDots .on:nth-child(n+8){animation-delay:160ms!important}
+ html:not(.hzReduced,.osLite) .osStudio:not(.osStill) .osMixContent circle[pathLength]{animation:hzArc .68s ease-out backwards}
+ html:not(.hzReduced,.osLite) .osStudio:not(.osStill) .osMixContent g{transition:opacity .18s}
+ html:not(.hzReduced,.osLite) :is(.dbProgress,.fcDrawer,.msInfo) progress{animation:hzReveal .42s ease-out}
+ html:not(.hzReduced,.osLite) :is(.dbProgress,.fcDrawer,.msInfo) progress::-webkit-progress-value{transition:width .32s ease-out}
+ @keyframes hzStem{from{transform:scaleY(.2)}}
+ @keyframes hzLight{from{opacity:.25;scale:.65}}
+ @keyframes hzArc{from{stroke-dasharray:0 100}}
+ @keyframes hzReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+ @media(hover:hover) and (pointer:fine){
+  html:not(.hzReduced,.osLite) :is(.hcDirectory tbody,.panel tbody) tr{transition:background-color .15s}
+  html:not(.hzReduced,.osLite) :is(.hcDirectory th a,.hzRow a,.osList button)>svg{transition:translate .17s}
+  html:not(.hzReduced,.osLite) :is(.hcDirectory th a:hover>svg,.hzRow a:hover>svg,.osList button:hover>svg:last-child){translate:2px}
+  html:not(.hzReduced,.osLite) :is(.hcAdd,.osPrimary,.gcPrimary):hover{box-shadow:0 0 0 4px #d5ff7019,0 5px 18px #12290c50}
+  html:not(.hzReduced,.osLite) .hzStar:hover svg{scale:1.12}
+ }
+ @supports (transition-behavior:allow-discrete){
+  html:not(.hzReduced,.osLite) body dialog:is(.jump,.hcDialog,.osPrefs){
+   animation:none!important;opacity:0;translate:0 6px;
+   transition:opacity .15s,translate .18s ease-out,display .18s allow-discrete,overlay .18s allow-discrete
+  }
+  html:not(.hzReduced,.osLite) body dialog:is(.jump,.hcDialog,.osPrefs)[open]{opacity:1;translate:0}
+  html:not(.hzReduced,.osLite) body dialog:is(.jump,.hcDialog,.osPrefs):not([open]){pointer-events:none}
+  @starting-style{
+   html:not(.hzReduced,.osLite) body dialog:is(.jump,.hcDialog,.osPrefs)[open]{opacity:0;translate:0 8px}
+  }
+ }
+}
+html:is(.hzReduced,.osLite) *,html:is(.hzReduced,.osLite) *::before,html:is(.hzReduced,.osLite) *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){
+ html *,html *::before,html *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

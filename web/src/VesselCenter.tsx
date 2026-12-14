@@ -1,3 +1,4 @@
+import {reduced} from './motion';
 import {useEffect,useState} from 'react';
 import {ArrowUpRight,Box,Compass,Cog,HeartPulse,RefreshCw,Users,Utensils,Wrench} from 'lucide-react';
 import {request,type Vessel} from './api';
@@ -15,7 +16,7 @@ type Batch={id:string;batch_id:string|null;code:string;boxes:number;available:nu
 type Member={department:string;signed_off_at:string|null};
 function reveal(selector:string){
  if(matchMedia('(max-width:970px)').matches){
-   requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}))
+   requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'nearest',behavior:reduced()?'instant':'smooth'}))
  }
 }
 const icons=[Cog,Users,Utensils,HeartPulse,Compass,Wrench];

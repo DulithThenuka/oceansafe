@@ -1,3 +1,4 @@
+import {Count,useReduced} from './motion';
 import {useEffect,useRef,useState} from 'react';
 import {Anchor,ArrowUpRight,ChevronDown,ChevronLeft,ChevronRight,Compass,Map,Pause,Play,Plus,RefreshCw,Search,Ship,Users,Utensils,X} from 'lucide-react';
 import {WaterLight} from './WaterLight';
@@ -21,15 +22,15 @@ function Clock(){
   useEffect(()=>{const timer=setInterval(()=>set(new Date()),1000);return ()=>clearInterval(timer);},[]);
   return <time dateTime={now.toISOString()}>{now.toISOString().slice(11,19)} UTC</time>;
 }
-function Overview({rows,ports}:{rows:Row[];ports:[string,number][]}){
+function Overview({rows,ports,paused}:{paused:boolean;rows:Row[];ports:[string,number][]}){
   const active=rows.filter(v=>v.status==='ACTIVE').length;
   const ratio=rows.length?active/rows.length:0;
   const biggest=ports[0]?.[1]||1;
   return <div className="osStats">
-    <div>Registered <Ship/><strong>{rows.length}</strong>
+    <div>Registered <Ship/><strong><Count value={rows.length} paused={paused}/></strong>
       <div className="osDots" aria-hidden>{Array.from({length:24},(_,i)=><i key={i} className={i<Math.min(rows.length,24)?'on':''}/>)}</div>
     </div>
-    <div>Home harbors <Anchor/><strong>{ports.length}</strong>
+    <div>Home harbors <Anchor/><strong><Count value={ports.length} paused={paused}/></strong>
       <div className="osStems" aria-hidden>{ports.slice(0,10).map(([name,n])=><i key={name} style={{height:Math.max(8,26*n/biggest)}}/>)}</div>
     </div>
     <div>Maintenance<strong>{rows.length-active}</strong>
@@ -39,7 +40,7 @@ function Overview({rows,ports}:{rows:Row[];ports:[string,number][]}){
       <div className="osGauge">
         <svg viewBox="0 0 120 68" aria-hidden><path d="M8 61a52 52 0 0 1 104 0" pathLength="100"/>
           <path d="M8 61a52 52 0 0 1 104 0" pathLength="100" style={{strokeDasharray:ratio*100+' 100'}}/></svg>
-        <b>{rows.length?Math.round(ratio*100)+'%':'—'}</b>
+        <b>{rows.length?<><Count value={Math.round(ratio*100)} paused={paused}/>%</>:'—'}</b>
       </div>
     </div>
   </div>;
@@ -99,13 +100,7 @@ export function FleetScene({rows,register,filter,selected}:Props){
   const [group,setGroup]=useState('');
   const [view,setView]=useState<'reports'|'harbors'>(register?'reports':'harbors');
   const [paused,pause]=useState(()=>{try{return localStorage.getItem('oceansafe:still')==='true';}catch{return false;}});
-  const [limited,limit]=useState(true);
-  useEffect(()=>{
-    const media=window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update=()=>limit(media.matches||document.documentElement.classList.contains('osLite'));
-    update();media.addEventListener('change',update);window.addEventListener('oceansafe-display',update);
-    return ()=>{media.removeEventListener('change',update);window.removeEventListener('oceansafe-display',update);};
-  },[]);
+  const limited=useReduced();
   function motion(){
     try{localStorage.setItem('oceansafe:still',String(!paused));}catch{/* Volatile preference. */}
     pause(!paused);
@@ -162,7 +157,7 @@ export function FleetScene({rows,register,filter,selected}:Props){
     <aside className="osSide">
       <section className="osGlass osSummary">
         <div className="osLine"><h2>Fleet overview</h2><small>{register?'Officer':'Read-only'}</small></div>
-        <Overview rows={rows} ports={ports}/>
+        <Overview paused={paused} rows={rows} ports={ports}/>
         {register?<button className="osPrimary" onClick={register}><Plus/> Register vessel</button>:
           !filter?<a className="osPrimary" href="#fleet">Open fleet overview <ArrowUpRight/></a>:null}
       </section>

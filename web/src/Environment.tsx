@@ -1,3 +1,4 @@
+import {useReduced} from './motion';
 import {forecasts} from './copilotFacts';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,CloudSun,Wind,Waves,Navigation,LocateFixed,Pause,Play,RefreshCw,Orbit} from 'lucide-react';
@@ -52,10 +53,11 @@ function Region({vesselId,area,observed}:{vesselId:string;area:Area;observed:str
   const timer=setInterval(()=>jump(x=>(x+1)%49),1100);
   return ()=>clearInterval(timer);
  },[playing]);
+ const quiet=useReduced();
  const frame=data?.frames[step];
  useEffect(()=>{
   if(frame&&!coastError)return field(map.current!,lat,lon,frame,vector==='Wind',vector==='Currents',waves);
- },[frame,vector,waves,coastError]);
+ },[frame,vector,waves,coastError,quiet]);
  useEffect(()=>{
   const m=map.current!,layer=L.layerGroup().addTo(m);
   function path(pts:Point[],color:string,dashArray?:string){

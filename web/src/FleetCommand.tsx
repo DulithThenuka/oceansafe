@@ -1,3 +1,4 @@
+import {Count} from './motion';
 /// <reference types="vite/client" />
 import {useEffect,useRef,useState} from 'react';
 import {Activity,ArrowUpRight,ChevronRight,Focus,Layers,RefreshCw,Ship,TriangleAlert,Wrench,X,Navigation,Radio,Search} from 'lucide-react';
@@ -118,8 +119,8 @@ export function ManagerOverview(){
   <header><div><small>FLEET MANAGER　 /　 READ ONLY</small><h1>Command center</h1></div>
    <div><small aria-live="polite">{failed?'Refresh failed · Last success ':'Updated '}{stamp}</small>{reload}<button className="fcLime" onClick={()=>toggle(true)}>Fleet records <ArrowUpRight/></button></div></header>
   <div className="fcStats">
-   <button onClick={()=>change('Fleet')}><span>Active vessels<strong>{active} / {vessels.length}</strong></span><b style={{background:'conic-gradient(#d1ff66 '+ratio+'%,#ffffff17 0)'}}><i>{vessels.length?ratio+'%':'—'}</i></b></button>
-   <button onClick={()=>change('Voyages')}><span>At sea<strong>{trips.length}</strong></span><Navigation/></button>
+   <button onClick={()=>change('Fleet')}><span>Active vessels<strong><Count value={active}/> / {vessels.length}</strong></span><b style={{background:'conic-gradient(#d1ff66 '+ratio+'%,#ffffff17 0)'}}><i>{vessels.length?ratio+'%':'—'}</i></b></button>
+   <button onClick={()=>change('Voyages')}><span>At sea<strong><Count value={trips.length}/></strong></span><Navigation/></button>
    <button onClick={()=>change('Priority')}><span>Overdue check-ins<strong>{overdue.length}</strong></span><Radio/></button>
    <button onClick={()=>change('Priority')}><span>Open warnings<strong>{open.length}</strong></span><TriangleAlert/></button>
   </div>

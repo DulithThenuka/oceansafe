@@ -1,3 +1,4 @@
+import {reduced} from './motion';
 import * as L from 'leaflet';
 import {wrap,type Conditions} from './weatherData';
 
@@ -59,7 +60,7 @@ export function field(map:L.Map,lat:number,lon:number,data:Conditions[],wind:boo
   }
   render();
  }
- if((wind||flow)&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!document.documentElement.classList.contains('osLite')){
+ if((wind||flow)&&!reduced()){
   timer=window.setInterval(()=>{if(!document.hidden&&dots.length){t+=.035;render()}},65);
  }
  map.on('moveend resize',redraw);redraw();

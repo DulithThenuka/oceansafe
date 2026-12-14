@@ -1,3 +1,4 @@
+import {reduced} from './motion';
 import {ArrowUpRight,LocateFixed,RefreshCw,Route,Search} from 'lucide-react';
 import {VoyageTrackLayer} from './VoyageTrackLayer';
 import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
@@ -54,7 +55,7 @@ export function FleetPositions({map,onOpen,onCounts,viewing}:{map:RefObject<L.Ma
     setSelected(null);focus(v.id);message('');
     const view=map.current;
     if(!view)return;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('osLite'))view.setView([v.latitude!,v.longitude!],10);
+    if(reduced())view.setView([v.latitude!,v.longitude!],10);
     else view.flyTo([v.latitude!,v.longitude!],10,{duration:.7});
   }
   useEffect(()=>{

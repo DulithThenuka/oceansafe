@@ -1,3 +1,4 @@
+import {reduced} from './motion';
 /// <reference types="vite/client" />
 import * as T from 'three';
 import day from './earth-day.jpg';
@@ -33,7 +34,7 @@ export function earthScene(host:HTMLDivElement,fail:()=>void,manual:()=>void){
  host.prepend(canvas);
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.003,20);
  const loader=new T.TextureLoader();
- const d=loader.load(day,()=>{dirty=true},undefined,fail),n=loader.load(night,()=>{dirty=true},undefined,fail);
+ const d=loader.load(day,()=>{wake()},undefined,fail),n=loader.load(night,()=>{wake()},undefined,fail);
  const shader=new T.ShaderMaterial({
   uniforms:{surface:{value:d},lights:{value:n},sun:{value:location3([28,28])}},
   vertexShader:`varying vec2 tex;varying vec3 normalW;varying vec3 viewW;
@@ -68,19 +69,22 @@ export function earthScene(host:HTMLDivElement,fail:()=>void,manual:()=>void){
  const dots:{dot:T.Mesh;points:T.Vector3[]}[]=[];
  const pins:{node:HTMLElement;pos:T.Vector3}[]=[];
  let width=1,height=1,lat=9,lng=75,dist=3,goalLat=lat,goalLng=lng,goalDist=dist;
- let rotating=false,simulated=true,motion=true,visible=true,elapsed=0,frame=0,previous=0,dirty=true;
+ let rotating=false,simulated=true,motion=true,visible=true,elapsed=0,frame=0,previous=0,disposed=false;
  let globeDistance=3,overview=true;
- const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('osLite');
+
+ function wake(){
+  if(!disposed&&visible&&!document.hidden&&!frame)frame=requestAnimationFrame(animate);
+ }
  function resize(){
   width=host.clientWidth||1;height=host.clientHeight||1;
   renderer.setPixelRatio(Math.min(devicePixelRatio,reduced()?1:1.6));
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();
   globeDistance=Math.sqrt(1+Math.pow(1.11/(Math.tan(43*rad/2)*Math.min(1,camera.aspect)),2));
   if(overview)dist=goalDist=globeDistance;
-  dirty=true;
+  wake();
  }
  const size=new ResizeObserver(resize);size.observe(host);resize();
- const watch=new IntersectionObserver(([e])=>{visible=e.isIntersecting;dirty=true});watch.observe(host);
+ const watch=new IntersectionObserver(([e])=>{visible=e.isIntersecting;wake()});watch.observe(host);
  function clear(){
   routes.children.forEach(o=>{if(o instanceof T.Line||o instanceof T.Mesh){o.geometry.dispose();o.material.dispose()}});
   routes.clear();dots.length=0;pins.length=0;
@@ -103,17 +107,18 @@ export function earthScene(host:HTMLDivElement,fail:()=>void,manual:()=>void){
   const map=new Map([...fleet.map(v=>[v.id,v.fix] as const),...events.map(e=>[e.id,e.point] as const)]);
   host.querySelectorAll<HTMLElement>('[data-pin]').forEach(node=>{
    const p=map.get(node.dataset.pin!);if(p)pins.push({node,pos:location3(p)});
-  });dirty=true;
+  });wake();
  }
  const local=new T.Vector3();
  function animate(clock:number){
-  frame=requestAnimationFrame(animate);
-  if(!visible||document.hidden||clock-previous<32)return;
+  frame=0;
+  if(disposed||!visible||document.hidden)return;
+  if(clock-previous<32){wake();return}
   const dt=Math.min(.1,(clock-previous)/1000);previous=clock;
   const auto=rotating&&!drag.size;
   if(auto)goalLng+=dt*3;
   const moving=Math.abs(goalLat-lat)+Math.abs(wrap(goalLng-lng))+Math.abs(goalDist-dist)>.0001;
-  if(!dirty&&!moving&&!auto&&(!motion||!dots.length))return;
+  if(moving||auto||(motion&&dots.length))wake();
   const k=reduced()?1:1-Math.exp(-dt*4.6);
   lat+=(goalLat-lat)*k;lng=wrap(lng+wrap(goalLng-lng)*k);dist+=(goalDist-dist)*k;
   camera.position.copy(location3([lat,lng])).multiplyScalar(dist);camera.lookAt(0,0,0);camera.updateMatrixWorld();
@@ -128,13 +133,13 @@ export function earthScene(host:HTMLDivElement,fail:()=>void,manual:()=>void){
    node.hidden=!show;
    if(show)node.style.transform='translate('+((local.x+1)*width/2)+'px,'+((1-local.y)*height/2)+'px) translate(-50%,-50%)';
   }
-  renderer.render(scene,camera);dirty=false;
+  renderer.render(scene,camera);
  }
  const drag=new Map<number,[number,number]>();
  function separation(){const [a,b]=[...drag.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
  function zoom(scale:number){
   manual();rotating=false;overview=false;
-  goalDist=limit(1+(goalDist-1)*scale,1.045,globeDistance*1.6);dirty=true;
+  goalDist=limit(1+(goalDist-1)*scale,1.045,globeDistance*1.6);wake();
  }
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);manual();rotating=false};
  canvas.onpointermove=e=>{
@@ -143,18 +148,22 @@ export function earthScene(host:HTMLDivElement,fail:()=>void,manual:()=>void){
   drag.set(e.pointerId,[e.clientX,e.clientY]);
   if(before){zoom(before/Math.max(1,separation()));return}
   const speed=55*(dist-1)/height;
-  goalLng=lng=wrap(lng-(e.clientX-p[0])*speed);goalLat=lat=limit(lat+(e.clientY-p[1])*speed,-89.95,89.95);dirty=true;
+  goalLng=lng=wrap(lng-(e.clientX-p[0])*speed);goalLat=lat=limit(lat+(e.clientY-p[1])*speed,-89.95,89.95);wake();
  };
  canvas.onlostpointercapture=e=>{drag.delete(e.pointerId)};
  canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(limit(e.deltaY,-120,120)*.003))};
  canvas.addEventListener('webglcontextlost',fail);
- const minute=setInterval(()=>{if(!simulated){shader.uniforms.sun.value=solar();dirty=true}},60000);
- frame=requestAnimationFrame(animate);
+ const minute=setInterval(()=>{if(!simulated){shader.uniforms.sun.value=solar();wake()}},60000);
+ document.addEventListener('visibilitychange',wake);
+ window.addEventListener('oceansafe-display',resize);
  return {update,zoom,fly(p?:Point){
-  overview=!p;rotating=false;goalLat=limit(p?.[0]??9,-89.95,89.95);goalLng=p?.[1]??75;goalDist=p?1.155:globeDistance;dirty=true
+  overview=!p;rotating=false;goalLat=limit(p?.[0]??9,-89.95,89.95);goalLng=p?.[1]??75;goalDist=p?1.155:globeDistance;wake()
  },settings(spin:boolean,studio:boolean,move:boolean){
-  rotating=spin;motion=move;simulated=studio;shader.uniforms.sun.value=studio?location3([28,28]):solar();dirty=true;
+  rotating=spin;motion=move;simulated=studio;shader.uniforms.sun.value=studio?location3([28,28]):solar();wake();
  },dispose(){
+  disposed=true;
+  window.removeEventListener('oceansafe-display',resize);
+  document.removeEventListener('visibilitychange',wake);
   clearInterval(minute);cancelAnimationFrame(frame);size.disconnect();watch.disconnect();clear();
   canvas.removeEventListener('webglcontextlost',fail);d.dispose();n.dispose();shader.dispose();globe.geometry.dispose();
   halo.geometry.dispose();halo.material.dispose();renderer.dispose();canvas.remove();

@@ -24,12 +24,15 @@ export function WaterLight(){
         ctx!.fillRect(720*p.x+2*Math.sin(t+p.seed),230*p.y,p.width,.9);
       }
     }
-    const observer=new IntersectionObserver(entries=>{
+    let visible=false;
+    function update(){
       clearInterval(timer);
-      if(entries[0].isIntersecting){paint();timer=window.setInterval(paint,66);}
-    });
+      if(visible&&!document.hidden){paint();timer=window.setInterval(paint,66)}
+    }
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()});
+    document.addEventListener('visibilitychange',update);
     observer.observe(el);
-    return ()=>{observer.disconnect();clearInterval(timer);};
+    return ()=>{document.removeEventListener('visibilitychange',update);observer.disconnect();clearInterval(timer);};
   },[]);
   return <canvas width="720" height="230" ref={canvas} className="waterLight"/>;
 }

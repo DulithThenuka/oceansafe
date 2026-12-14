@@ -1,3 +1,4 @@
+import {reduced} from './motion';
 import {useEffect,useRef,useState} from 'react';
 import * as T from 'three';
 import {Expand,Layers,Minus,Plus,RotateCcw,RotateCw} from 'lucide-react';
@@ -24,7 +25,7 @@ export function ShipStage({selected,pick,kind,faults}:Props){
   const rim=new T.DirectionalLight(0xbaffff,1.55);rim.position.set(3,5,-6);
   scene.add(sun,rim,new T.HemisphereLight(0xe8faff,0x7cabb7,1.62));
   const waves=ocean(renderer,scene,camera);
-  const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('osLite');
+
   let onScreen=true;
   const visibility=new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting});visibility.observe(root);
   const motion=setInterval(()=>{
@@ -60,7 +61,7 @@ export function ShipStage({selected,pick,kind,faults}:Props){
    })
   }
   function animate(now:number){
-   const amount=1-Math.exp(-Math.min(now-last,50)/95);
+   const amount=reduced()?1:1-Math.exp(-Math.min(now-last,50)/95);
    last=now;factor+=(target-factor)*amount;
    if(Math.abs(target-factor)<.006)factor=target;
    pivot.lerp(goal,amount);detail+=(Number(inspecting)-detail)*amount;
