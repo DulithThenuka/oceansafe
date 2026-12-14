@@ -13,7 +13,7 @@ async function read<T,>(url:string,signal:AbortSignal):Promise<T>{
  if(!response.ok)throw Error();
  return response.json();
 }
-export default function Replay(){
+export default function Replay({initial}:{initial?:string}){
  const [trips,list]=useState<Trip[]>(),[id,choose]=useState(''),[data,store]=useState<Data>(),[error,fail]=useState(false),[tick,retry]=useState(0);
  useEffect(()=>{
   const c=new AbortController(),timer=setTimeout(()=>c.abort(),20000);
@@ -21,7 +21,7 @@ export default function Replay(){
   fail(false);store(undefined);
   (async()=>{
    try{
-    if(!id){const rows=await read<Trip[]>(base,c.signal);if(active){list(rows);choose(rows[0]?.id??'')}}
+    if(!id){const rows=await read<Trip[]>(base,c.signal);if(active){list(rows);if(initial&&!rows.some(r=>r.id===initial))fail(true);else choose(initial??rows[0]?.id??'')}}
     else{const result=await read<Data>(base+'/'+id,c.signal);if(active)store(result)}
    }catch{if(active)fail(true)}finally{clearTimeout(timer)}
   })();
@@ -31,6 +31,7 @@ export default function Replay(){
  return <div className="rp">
   <div className="rpHead"><div><small><Clapperboard/>OceanSafe　 /　 Black box</small><h1>Voyage replay</h1></div>
    {!!trips?.length&&<label>Completed voyage<select value={id} onChange={e=>choose(e.target.value)}>
+    {!id&&<option value="" disabled>Select a completed voyage</option>}
     {trips.map(t=><option key={t.id} value={t.id}>{t.name} · {t.reg} · {t.origin} → {t.destination} · {utc(Date.parse(t.start_at))}</option>)}
    </select></label>}
   </div>
