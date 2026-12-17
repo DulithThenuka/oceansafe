@@ -1,7 +1,10 @@
+import {Notifications,NotificationHistory} from './WatchAlerts';
+import {Feedback,saved,Skeleton} from './HorizonUI';
+import {Registration,VesselDirectory} from './VesselDirectory';
 import {sessionPost} from './sessionPost';
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Harbor, Vessel, kinds, request} from './api';
+import {Harbor, Vessel, request} from './api';
 import './style.css';
 import '@fontsource-variable/dm-sans';
 import './night.css';
@@ -57,7 +60,7 @@ function Fleet() {
   const [harbor, setHarbor] = useState('');
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [status, show] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
 
   async function load() {
@@ -123,7 +126,7 @@ function Fleet() {
       setVessels(fleet => [vessel, ...fleet]);
       setQuery('');
       setHarbor('');
-      setNotice(vessel.vesselName + ' was registered.');
+      show('');saved(vessel.vesselName + ' was registered.');
       dialog.current?.close();
       form.reset();
     } catch (error) {
@@ -175,23 +178,25 @@ function Fleet() {
   const incidentPage=page==='#incidents' || page.startsWith('#incidents/');
   const incidentBoard=session && <FleetIncidentBoard session={session} reportId={page.split('/')[1]}/>;
   const ship = session?.shipboard;
+  const alerts=!!(session?.canRegister||session?.fleetManager||session?.shipboard);
+  const historyPage=alerts&&page==='#notifications';
+  const alertsLink=alerts&&<a href="#notifications" aria-current={historyPage?'page':undefined}>Notification history</a>;
   const homePage = ship && ['', '#', '#ship'].includes(page);
   const inboxPage = session?.canManageVoyage && page==='#tasks';
-  const voyagePage = page.startsWith('#voyage') || (ship && !replayPage && !centerPage && !homePage && !repairsPage && !readinessPage && !searchPage && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
-  const filtered = vessels.filter(v => (!harbor || v.homeHarbor === harbor) &&
-    (v.vesselName + ' ' + v.registrationNumber).toLowerCase().includes(query.trim().toLowerCase()));
+  const voyagePage = page.startsWith('#voyage') || (ship && !historyPage && !replayPage && !centerPage && !homePage && !repairsPage && !readinessPage && !searchPage && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
+  function openRegistration(){setFormError('');dialog.current?.showModal()}
   return <>
-    <main>{session?.fleetManager ? <><Helm session={session}>
-      {globeLink}{replayLink}{missionLink}{centerLink}
+    <Notifications session={session} key={session?.username}><main>{session?.fleetManager ? <><Helm session={session}>
+      {alertsLink}{globeLink}{replayLink}{missionLink}{centerLink}
       <a href="#dashboard" aria-current={page==='#dashboard'?'page':undefined}>Fleet dashboard</a>
-      <a href="#fleet" aria-current={!globePage && !replayPage && !missionPage && !centerPage && page!=='#dashboard' && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
+      <a href="#fleet" aria-current={!historyPage && !globePage && !replayPage && !missionPage && !centerPage && page!=='#dashboard' && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
       <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>{dispatchLink}{stockLink}{watchLink}{searchLink}{readinessLink}{repairsLink}</Helm>
-      {globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:repairsPage?repairsBoard:readinessPage?readinessBoard:searchPage?searchBoard:watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:page==='#dashboard'?<ManagerDashboard/>:<ManagerOverview/>}</> : <>
+      {historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:repairsPage?repairsBoard:readinessPage?readinessBoard:searchPage?searchBoard:watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:page==='#dashboard'?<ManagerDashboard/>:<ManagerOverview key={page} initial={page}/>}</> : <>
       {session && <Helm session={session}>
-        {!ship && <><a href="#fleet" aria-current={!globePage && !replayPage && !missionPage && !centerPage && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
+        {!ship && <><a href="#fleet" aria-current={!historyPage && !globePage && !replayPage && !missionPage && !centerPage && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
         {ship && <a href="#ship" aria-current={homePage?'page':undefined}>{session.canManageVoyage?'Digital bridge':'Vessel home'}</a>}
-        {globeLink}{replayLink}{missionLink}{(session.canManageVoyage||session.canRegister)&&centerLink}
+        {alertsLink}{globeLink}{replayLink}{missionLink}{(session.canManageVoyage||session.canRegister)&&centerLink}
         {session.canManageVoyage && <a href="#tasks" aria-current={inboxPage ? 'page' : undefined}>Action inbox</a>}
         {session.shipboard && <a href="#outbox" aria-current={outboxPage?'page':undefined}>Report outbox</a>}
         <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
@@ -208,35 +213,24 @@ function Fleet() {
         {(session.canManageVoyage || session.canRegister) && <>{dispatchLink}{stockLink}</>}
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </Helm>}
-      {globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:homePage && session ? (ready&&vessels[0]?<ShipHome key={session.username+vessels[0].id} session={session} vessel={vessels[0]}/>:
+      {historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:homePage && session ? (ready&&vessels[0]?<ShipHome key={session.username+vessels[0].id} session={session} vessel={vessels[0]}/>:
         <section className="panel">{loadError|| (ready?'No vessel assigned.':'Loading vessel…')}
           {(ready||loadError)&&<button onClick={load}>Retry</button>}</section>) :
       repairsPage && (session?.canRegister || session?.canManageVoyage) ? repairsBoard : readinessPage && (session?.canRegister || session?.canManageVoyage) ? readinessBoard : searchPage && (session?.canRegister || session?.canManageVoyage) ? searchBoard : watchPage && session?.canRegister ? watchBoard : outboxPage ? <>{outboxError && <p role="alert">{outboxError}</p>}{profile && profile.username===session?.username?
         <ReportOutbox profile={profile}/>:<p>Preparing this account’s Outbox…</p>}</> : stockPage && (session?.canRegister || session?.canManageVoyage) ? stockBoard : dispatchPage && (session?.canRegister || session?.canManageVoyage) ? dispatchBoard : incidentPage && (session?.canRegister || session?.canManageVoyage) ? incidentBoard : inboxPage ? <CaptainInbox/> : session?.canRegister && page==='#follow-up' ? <WarningFollowUp/> : session?.canRegister && page==='#overdue' ? <OverdueArrivals session={session}/> : session?.canRegister && page==='#supplies' ? <FleetSupplies/> : session?.canRegister && page==='#assistance' ? <AssistanceInbox/> : session && hazardPage ? <Hazards session={session} deliveryId={(session.canRegister || session.canManageVoyage) && page.split('/')[2]==='delivery' ? page.split('/')[3] : undefined} reportId={hazardPage ? page.split('/')[1] : undefined}/> : page === '#crew' ? (ready && session ?
-        <CrewRoster vessels={vessels} session={session}/> : <p>{loadError || 'Loading fleet…'}</p>) :
+        <CrewRoster vessels={vessels} session={session}/> : loadError?<p role="alert">{loadError}</p>:<Skeleton label="Loading fleet…"/>) :
         voyagePage ? (ready && session ?
         <VoyageLog key={page} vessels={vessels} session={session} initialId={ship ? vessels[0]?.id : page.split('/')[1]} initialRequest={page.split('/')[4]==='request' ? page.split('/')[5] : undefined} initialTrip={page.split('/')[2]==='trip' ? page.split('/')[3] : undefined} returnReport={page.split('/')[2]==='trip' ? undefined : page.split('/')[2]}/> :
-        <p>{loadError || 'Loading fleet…'}</p>) : page === '#map' && session?.canRegister ? <MarineMap session={session}/> : <>
+        loadError?<p role="alert">{loadError}</p>:<Skeleton label="Loading fleet…"/>) : page === '#map' && session?.canRegister ? <MarineMap session={session}/> : <>
       {ready&&session&&<FleetScene rows={vessels} selected={harbor}
-        filter={port=>{setHarbor(port);setQuery('');document.getElementById('directory')?.scrollIntoView();}}
-        register={session.canRegister?()=>{setFormError('');dialog.current?.showModal();}:undefined}/>}
-      <section id="directory" className="panel"><div className="heading"><h2>Vessel directory</h2><span className="edition">Portfolio demo</span></div>
-        <div className="filters"><label>Search vessels<input type="search" placeholder="Vessel name or registration" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-        <label>Home harbor<select value={harbor} onChange={e=>setHarbor(e.target.value)}><option value="">All harbors</option>{harbors.map(h=><option key={h.id}>{h.name}</option>)}</select></label></div>
-        <div role="status">{notice}</div>
-        {loadError ? <p role="alert">{loadError} <button onClick={load}>Retry</button></p> : !ready ? <p>Loading fleet…</p> :
-          <><div className="scroll" tabIndex={0} aria-label="Vessel directory table"><table><thead><tr>{['Vessel name','Registration','Type','Home harbor','Status'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{filtered.map(v=><tr key={v.id}><th scope="row"><a href={'#voyage/'+v.id}>{v.vesselName}</a></th><td className="number">{v.registrationNumber}</td><td>{kinds[v.vesselType]}</td><td>{v.homeHarbor}</td><td><span className={'status '+v.status}>{v.status==='ACTIVE'?'Active':'Maintenance'}</span></td></tr>)}</tbody></table></div>
-          {filtered.length===0 && <p>No vessels match this search.</p>}<footer>{filtered.length} of {vessels.length} vessels</footer></>}
-      </section>
+        filter={port=>{setHarbor(port);setQuery('');show('');document.getElementById('directory')?.scrollIntoView();}}
+        register={session.canRegister?openRegistration:undefined}/>}
+      <VesselDirectory vessels={vessels} harbors={harbors} query={query} search={setQuery} harbor={harbor} port={setHarbor}
+        status={status} show={show} ready={ready} error={loadError} retry={load} add={session?.canRegister?openRegistration:undefined}/>
       </>}
-    </>}</main>
-    <dialog ref={dialog} aria-labelledby="formTitle" onCancel={e=>{if(busy)e.preventDefault();}}>
-      <form onSubmit={register}><h2 id="formTitle">Register a vessel</h2><label>Vessel name<input name="vesselName" required maxLength={200} autoFocus/></label>
-      <label>Registration number<input name="registrationNumber" required pattern="[A-Za-z0-9][A-Za-z0-9\x2D]{1,99}" title="2–100 letters, numbers or hyphens" placeholder="SL-FISH-001"/></label>
-      <label>Vessel type<select name="vesselType">{Object.entries(kinds).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-      <label>Home harbor<select name="homeHarborId" required defaultValue=""><option disabled value="">Select harbor</option>{harbors.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select></label>
-      {formError && <p role="alert">{formError}</p>}<div className="actions"><button type="button" disabled={busy} className="secondary" onClick={()=>dialog.current?.close()}>Cancel</button><button disabled={busy}>{busy?'Saving…':'Save vessel'}</button></div></form>
-    </dialog>
+    </>}</main></Notifications>
+    <Feedback key={session?.username}/>
+    <Registration dialog={dialog} busy={busy} register={register} harbors={harbors} error={formError}/>
   </>;
 }
 createRoot(document.getElementById('root')!).render(<Fleet/>);

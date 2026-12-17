@@ -11,7 +11,7 @@ import './designSystem.css';
 import {forget} from './outbox';
 
 const icons:Record<string,typeof Ship>={
-  globe:Globe2,replay:Clapperboard,mission:RadioTower,'vessel-3d':Boxes,ship:ShipWheel, dashboard:Ship, fleet:Grid2X2,map:Map,tasks:Inbox,outbox:Send,voyage:BookOpen,crew:Users,search:LifeBuoy,
+  notifications:Bell,globe:Globe2,replay:Clapperboard,mission:RadioTower,'vessel-3d':Boxes,ship:ShipWheel, dashboard:Ship, fleet:Grid2X2,map:Map,tasks:Inbox,outbox:Send,voyage:BookOpen,crew:Users,search:LifeBuoy,
   readiness:ClipboardCheck,repairs:Wrench,watch:Clock,overdue:Bell,supplies:Boxes,assistance:PackageOpen,
   'follow-up':CircleAlert,incidents:TriangleAlert,dispatch:Truck,'food-stock':Utensils,
   'medical-stock':Pill,'food-forecast':Anchor,hazards:TriangleAlert
@@ -36,7 +36,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
     setPins(next);try{localStorage.setItem(key,JSON.stringify(next))}catch{/* Session only */}
   }
   const groups=[
-    ['Overview','fleet','globe','mission','vessel-3d','ship','bridge','dashboard','map','tasks'],
+    ['Overview','notifications','fleet','globe','mission','vessel-3d','ship','bridge','dashboard','map','tasks'],
     ['Operations','voyage','replay','crew','watch','outbox','readiness'],
     ['Safety','incidents','hazards','follow-up','overdue','search'],
     ['Logistics','supplies','assistance','dispatch','food-stock','medical-stock','food-forecast'],
@@ -129,7 +129,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
       <div className="hzPath" aria-label="Current location"><span>{section}</span><ChevronRight size={15}/><strong>{current||'Workspace'}</strong></div>
       <button className="finder" onClick={open} aria-label="Search workspace"><Search size={17}/><span>Search workspace</span><kbd>Ctrl K</kbd></button>
       {(session.canRegister||session.fleetManager||session.canManageVoyage)&&<Copilot key={session.username} session={session}/>}
-      <WatchAlerts key={session.username} session={session}/>
+      <WatchAlerts/>
       <Appearance/>
       <form className="identity" onSubmit={()=>forget()} action="/logout" method="post">
         <b>{session.username.slice(0,2).toUpperCase()}</b><div>{session.username}<small>{role}</small></div>

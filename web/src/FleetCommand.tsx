@@ -86,9 +86,11 @@ function History({rows,pick}:{rows:Arrival[];pick:(v:Picked)=>void}){
   <button className="fcRow" onClick={()=>pick({kind:'arrival',id:selected.id})}><span>{selected.vessel_name}<small>{date(selected.arrived_at)}</small></span>{Math.abs(delta(selected))} min {delta(selected)>0?'late':delta(selected)<0?'early':'· on time'}<ArrowUpRight/></button>
   <small>Last {list.length} arrivals · amber means late · select for details</small></>
 }
-export function ManagerOverview(){
+export function ManagerOverview({initial=''}:{initial?:string}){
+ const [path,kind,id]=initial.split('/');
+ const target:Picked|null=path==='#fleet'&&id&&(kind==='trip'||kind==='warning')?{kind,id}:null;
  const [tick,refresh]=useState(0),[tab,change]=useState('Priority'),[query,search]=useState('');
- const [picked,pick]=useState<Picked|null>(null),[records,toggle]=useState(false);
+ const [picked,pick]=useState<Picked|null>(target),[records,toggle]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  const {data,failed}=useFeed<Summary>('manager/overview',tick);
  const arrivals=useFeed<Arrival[]>('manager/completed-voyages',tick);
@@ -96,7 +98,7 @@ export function ManagerOverview(){
  const [stamp,mark]=useState('');
  useEffect(()=>{if(data)mark(new Date().toLocaleTimeString())},[data]);
  useEffect(()=>{const timer=setInterval(()=>refresh(n=>n+1),30000);return ()=>clearInterval(timer)},[]);
- useEffect(()=>{if(picked&&dialog.current&&!dialog.current.open)dialog.current.showModal()},[picked]);
+ useEffect(()=>{if(picked&&dialog.current&&!dialog.current.open)dialog.current.showModal()},[picked,data]);
  const reload=<button onClick={()=>refresh(n=>n+1)}><RefreshCw/>Refresh</button>;
  if(records)return <><button onClick={()=>toggle(false)}>Back to command center</button><Records/></>;
  if(!data)return <section className="panel" role="status">{failed?'Fleet reports unavailable.':'Loading fleet…'} {reload}</section>;
