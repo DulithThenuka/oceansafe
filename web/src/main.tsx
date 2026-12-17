@@ -1,3 +1,4 @@
+import Workspace from './Workspace';
 import {Notifications,NotificationHistory} from './WatchAlerts';
 import {Feedback,saved,Skeleton} from './HorizonUI';
 import {Registration,VesselDirectory} from './VesselDirectory';
@@ -179,24 +180,27 @@ function Fleet() {
   const incidentBoard=session && <FleetIncidentBoard session={session} reportId={page.split('/')[1]}/>;
   const ship = session?.shipboard;
   const alerts=!!(session?.canRegister||session?.fleetManager||session?.shipboard);
+  const personal=page==='#workspace';
+  const workspaceLink=<a href="#workspace" aria-current={personal?'page':undefined}>My workspace</a>;
+  const workspace=session&&<Workspace session={session} key={session.username}/>;
   const historyPage=alerts&&page==='#notifications';
   const alertsLink=alerts&&<a href="#notifications" aria-current={historyPage?'page':undefined}>Notification history</a>;
   const homePage = ship && ['', '#', '#ship'].includes(page);
   const inboxPage = session?.canManageVoyage && page==='#tasks';
-  const voyagePage = page.startsWith('#voyage') || (ship && !historyPage && !replayPage && !centerPage && !homePage && !repairsPage && !readinessPage && !searchPage && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
+  const voyagePage = page.startsWith('#voyage') || (ship && !personal && !historyPage && !replayPage && !centerPage && !homePage && !repairsPage && !readinessPage && !searchPage && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page !== '#crew');
   function openRegistration(){setFormError('');dialog.current?.showModal()}
   return <>
     <Notifications session={session} key={session?.username}><main>{session?.fleetManager ? <><Helm session={session}>
-      {alertsLink}{globeLink}{replayLink}{missionLink}{centerLink}
+      {workspaceLink}{alertsLink}{globeLink}{replayLink}{missionLink}{centerLink}
       <a href="#dashboard" aria-current={page==='#dashboard'?'page':undefined}>Fleet dashboard</a>
-      <a href="#fleet" aria-current={!historyPage && !globePage && !replayPage && !missionPage && !centerPage && page!=='#dashboard' && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
+      <a href="#fleet" aria-current={!personal && !historyPage && !globePage && !replayPage && !missionPage && !centerPage && page!=='#dashboard' && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
       <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>{dispatchLink}{stockLink}{watchLink}{searchLink}{readinessLink}{repairsLink}</Helm>
-      {historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:repairsPage?repairsBoard:readinessPage?readinessBoard:searchPage?searchBoard:watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:page==='#dashboard'?<ManagerDashboard/>:<ManagerOverview key={page} initial={page}/>}</> : <>
+      {personal?workspace:historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:repairsPage?repairsBoard:readinessPage?readinessBoard:searchPage?searchBoard:watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:page==='#dashboard'?<ManagerDashboard/>:<ManagerOverview key={page} initial={page}/>}</> : <>
       {session && <Helm session={session}>
-        {!ship && <><a href="#fleet" aria-current={!historyPage && !globePage && !replayPage && !missionPage && !centerPage && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
+        {!ship && <><a href="#fleet" aria-current={!personal && !historyPage && !globePage && !replayPage && !missionPage && !centerPage && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
         {ship && <a href="#ship" aria-current={homePage?'page':undefined}>{session.canManageVoyage?'Digital bridge':'Vessel home'}</a>}
-        {alertsLink}{globeLink}{replayLink}{missionLink}{(session.canManageVoyage||session.canRegister)&&centerLink}
+        {workspaceLink}{alertsLink}{globeLink}{replayLink}{missionLink}{(session.canManageVoyage||session.canRegister)&&centerLink}
         {session.canManageVoyage && <a href="#tasks" aria-current={inboxPage ? 'page' : undefined}>Action inbox</a>}
         {session.shipboard && <a href="#outbox" aria-current={outboxPage?'page':undefined}>Report outbox</a>}
         <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
@@ -213,7 +217,7 @@ function Fleet() {
         {(session.canManageVoyage || session.canRegister) && <>{dispatchLink}{stockLink}</>}
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </Helm>}
-      {historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:homePage && session ? (ready&&vessels[0]?<ShipHome key={session.username+vessels[0].id} session={session} vessel={vessels[0]}/>:
+      {personal?workspace:historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:homePage && session ? (ready&&vessels[0]?<ShipHome key={session.username+vessels[0].id} session={session} vessel={vessels[0]}/>:
         <section className="panel">{loadError|| (ready?'No vessel assigned.':'Loading vessel…')}
           {(ready||loadError)&&<button onClick={load}>Retry</button>}</section>) :
       repairsPage && (session?.canRegister || session?.canManageVoyage) ? repairsBoard : readinessPage && (session?.canRegister || session?.canManageVoyage) ? readinessBoard : searchPage && (session?.canRegister || session?.canManageVoyage) ? searchBoard : watchPage && session?.canRegister ? watchBoard : outboxPage ? <>{outboxError && <p role="alert">{outboxError}</p>}{profile && profile.username===session?.username?

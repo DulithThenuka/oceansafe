@@ -1,0 +1,61 @@
+.pw{--acid:#d6ff70;--dim:#b5cbc1;--edge:1px solid #c5ffde24;max-width:1480px;margin:auto;color:#f2fcf6;overflow-wrap:anywhere;line-height:1.45}
+.pw *{box-sizing:border-box}
+.pw :is(h1,h2,p){margin:0}
+.pw :is(button,a,.pwTitle,.pwButtons,.pwBar,.pwHero,.pwHero small,.pwLine,.pwEdit>div){display:flex;align-items:center;gap:.65rem}
+.pw svg{width:1.12rem;height:1.12rem;flex-shrink:0}
+body .pw :is(button,select){background:#132720;color:#edf8f2;border:var(--edge);border-radius:2rem;font:inherit;font-size:.9rem;padding:.63rem .94rem;cursor:pointer;min-height:40px}
+body .pw button:disabled{opacity:.6;cursor:default}
+body .pw .pwLime{background:var(--acid);color:#122115;font-weight:650}
+body .pw a{text-decoration:none;color:inherit}
+.pw .pwHero{min-height:225px;padding:clamp(1.3rem,3vw,3.5rem);justify-content:space-between;flex-wrap:wrap;gap:1.5rem;background:linear-gradient(95deg,#031411f7,#04151236 70%,#021812b8),url('./coast.webp') center 54%/cover;border:var(--edge);border-radius:1.5rem;margin-bottom:1rem}
+.pw .pwHero small{text-transform:uppercase;letter-spacing:.13em;font-size:.72rem;color:var(--acid);font-weight:650}
+.pw .pwHero h1{font-size:clamp(2rem,4.2vw,4.6rem);letter-spacing:-.065em;line-height:1.1;margin:.62rem 0 .8rem}
+.pw .pwHero span{font-size:.95rem;color:#d0e3db}
+.pw .pwButtons{align-self:flex-end;flex-wrap:wrap}
+.pw .pwButtons button{min-height:46px;padding:.7rem 1.15rem}
+.pw .pwButtons [aria-label]{padding:.82rem}
+.pw .pwGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.pw .pwW2{grid-column:span 2}
+.pw .pwW3{grid-column:1/-1}
+.pw :is(.pwTile,.pwEdit,.pwDialog){border:var(--edge);border-radius:1.25rem;background:#0d201bfa;min-width:0;color:inherit;padding:clamp(1rem,1.55vw,1.65rem)}
+.pw .pwTitle{margin-bottom:1rem;min-height:40px}
+.pw .pwTitle>svg,.pw .pwLine>svg:first-child{color:var(--acid)}
+.pw .pwTitle h2{font-size:1.25rem;letter-spacing:-.04em;font-weight:580;line-height:1.15}
+body .pw .pwTitle button,.pw .pwBar button{margin-left:auto;padding:.55rem;min-width:40px;justify-content:center;background:transparent}
+.pw .pwLine,.pw .pwLinks a,body .pwDialog button.pwLine{border:0;border-top:var(--edge);border-radius:0;background:transparent;padding:1rem .2rem;width:100%;font-size:.98rem;text-align:left;min-height:54px}
+.pw .pwLine>:last-child,.pw .pwLinks svg{margin-left:auto}
+.pw .pwLine svg:last-child,.pw .pwLinks svg{color:var(--dim)}
+.pw .pwLine small{display:block;font-size:.79rem;color:var(--dim);margin-top:.2rem}
+.pw .pwAlert small{margin:0 0 .22rem;color:#a7daff}
+.pw .tone0 small{color:#ffac99}
+.pw .tone1 small{color:#ffd18c}
+.pw .pwAlert{font-weight:530}
+body .pw .pwMore{background:none;border:0;color:var(--acid);font-weight:550;font-size:.9rem;padding:.8rem 0 0;width:fit-content;min-height:44px}
+.pw p{color:var(--dim);font-size:.94rem}
+.pw .pwTotal{font-size:3.75rem;line-height:1.15;letter-spacing:-.05em;font-weight:500;font-variant-numeric:tabular-nums}
+.pw .pwTotal span{font-size:1.15rem;color:var(--dim);letter-spacing:0}
+.pw .pwMeter{height:18px;background:#ffcb85;border-radius:3px;overflow:hidden;margin:1.1rem 0 1.6rem;mask:repeating-linear-gradient(100deg,black 0 6px,transparent 6px 9px)}
+.pw .pwMeter div{background:var(--acid);height:100%}
+.pw .pwPorts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:.7rem;color:var(--dim)}
+.pw .pwPorts div{border-top:var(--edge);padding-top:.6rem}
+.pw .pwPorts strong{display:block;font-size:1.75rem;color:white;font-weight:520}
+.pw .pwEdit,.pw .pwWarning{margin-bottom:1rem}
+.pw .pwEdit>div,.pw .pwBar{flex-wrap:wrap;gap:.4rem;margin:.55rem 0 1.2rem}
+.pw .pwBar span{display:flex;align-items:center;cursor:grab;font-size:.85rem;padding:.5rem 0}
+body .pw .pwBar button{margin:0}
+body .pw .pwBar select{width:auto;max-width:100%;padding:.42rem .7rem}
+body .pw [aria-pressed=true]{background:#233b24;color:var(--acid);border-color:#ceff7366}
+body .pwDialog [aria-pressed=true] svg{color:var(--acid);fill:currentColor}
+.pw .pwOver{outline:2px dashed var(--acid)}
+body .pw .pwWarning{background:#311e19;color:#ffc1ad;border:1px solid #f894723d;padding:.95rem 1.2rem;border-radius:.8rem}
+.pw .pwDialog{position:fixed;inset:0;margin:auto;width:min(460px,94vw);max-height:85dvh;overflow:auto}
+.pwDialog::backdrop{background:#010a07bb}
+.pw .pwDialog input{width:100%;padding:.9rem;border:var(--edge);border-radius:.65rem;color:white;background:#06150f;margin-bottom:1rem;font-size:1rem}
+.pwDialog .pwLime{margin-top:1rem;justify-content:center;width:100%}
+.pw.pwDense :is(.pwLine,.pwLinks a){padding:.52rem .2rem;min-height:44px}
+.pw.pwDense .pwTile{padding:1rem}
+.pw.pwDense .pwHero{min-height:150px;padding:1.2rem}
+body .pw :is(button,a,input,select):focus-visible{outline:2px solid var(--acid);outline-offset:2px}
+@media(hover:hover){body .pw :is(a,button:enabled):hover{background-color:#224031;color:#e2ff98}body .pw .pwLime:hover{background:#e6ffa7;color:#102014}}
+@media(max-width:1060px){.pw .pwGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pw .pwW2{grid-column:span 1}}
+@media(max-width:760px){.pw .pwGrid{display:flex;flex-direction:column}.pw .pwHero{padding:1.15rem}.pw .pwTitle h2{font-size:1.12rem}body .pw :is(button,select){min-height:44px}.pw .pwTitle button{min-width:44px}.pw .pwLine{font-size:.94rem}}

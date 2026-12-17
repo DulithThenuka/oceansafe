@@ -11,7 +11,7 @@ import './designSystem.css';
 import {forget} from './outbox';
 
 const icons:Record<string,typeof Ship>={
-  notifications:Bell,globe:Globe2,replay:Clapperboard,mission:RadioTower,'vessel-3d':Boxes,ship:ShipWheel, dashboard:Ship, fleet:Grid2X2,map:Map,tasks:Inbox,outbox:Send,voyage:BookOpen,crew:Users,search:LifeBuoy,
+  workspace:LayoutGrid,notifications:Bell,globe:Globe2,replay:Clapperboard,mission:RadioTower,'vessel-3d':Boxes,ship:ShipWheel, dashboard:Ship, fleet:Grid2X2,map:Map,tasks:Inbox,outbox:Send,voyage:BookOpen,crew:Users,search:LifeBuoy,
   readiness:ClipboardCheck,repairs:Wrench,watch:Clock,overdue:Bell,supplies:Boxes,assistance:PackageOpen,
   'follow-up':CircleAlert,incidents:TriangleAlert,dispatch:Truck,'food-stock':Utensils,
   'medical-stock':Pill,'food-forecast':Anchor,hazards:TriangleAlert
@@ -36,7 +36,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
     setPins(next);try{localStorage.setItem(key,JSON.stringify(next))}catch{/* Session only */}
   }
   const groups=[
-    ['Overview','notifications','fleet','globe','mission','vessel-3d','ship','bridge','dashboard','map','tasks'],
+    ['Overview','workspace','notifications','fleet','globe','mission','vessel-3d','ship','bridge','dashboard','map','tasks'],
     ['Operations','voyage','replay','crew','watch','outbox','readiness'],
     ['Safety','incidents','hazards','follow-up','overdue','search'],
     ['Logistics','supplies','assistance','dispatch','food-stock','medical-stock','food-forecast'],

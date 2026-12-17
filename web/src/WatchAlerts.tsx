@@ -202,3 +202,5 @@ export function NotificationHistory({close}:{close?:()=>void}){
   {close&&<a className="ncLink" href="#notifications" onClick={()=>{close();window.scrollTo(0,0)}}><History/>Notification history<ChevronRight/></a>}
  </div>;
 }
+
+export function useWorkspaceAlerts(){return useContext(Hub)!}
