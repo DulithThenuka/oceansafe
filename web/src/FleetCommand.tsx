@@ -88,7 +88,7 @@ function History({rows,pick}:{rows:Arrival[];pick:(v:Picked)=>void}){
 }
 export function ManagerOverview({initial=''}:{initial?:string}){
  const [path,kind,id]=initial.split('/');
- const target:Picked|null=path==='#fleet'&&id&&(kind==='trip'||kind==='warning')?{kind,id}:null;
+ const target:Picked|null=path==='#fleet'&&id&&(kind==='trip'||kind==='warning'||kind==='arrival')?{kind,id}:null;
  const [tick,refresh]=useState(0),[tab,change]=useState('Priority'),[query,search]=useState('');
  const [picked,pick]=useState<Picked|null>(target),[records,toggle]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
@@ -110,7 +110,7 @@ export function ManagerOverview({initial=''}:{initial?:string}){
  const priority=trips.filter(t=>issues(t)).sort((a,b)=>Number(late(b.due_at))-Number(late(a.due_at)));
  const fleet=vessels.filter(v=>[v.vessel_name,v.registration_number,v.harbor].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
  const ship=vessels.find(v=>v.registration_number===picked?.id);
- const incident=open.find(i=>i.id===picked?.id);
+ const incident=data.incidents.find(i=>i.id===picked?.id);
  const ratio=vessels.length?Math.round(active*100/vessels.length):0;
  const row=(v:Vessel,supply=false)=><button className="fcRow" key={v.registration_number} onClick={()=>pick({kind:'ship',id:v.registration_number})}>
   <Ship/><span>{v.vessel_name}<small>{supply?(v.food_portions??'—')+' portions · '+v.medical_requests+' medical requests':v.registration_number+' · '+v.harbor}</small>
@@ -153,8 +153,8 @@ export function ManagerOverview({initial=''}:{initial?:string}){
     <h3>People aboard</h3><p>{ship.roster_count} on roster · {ship.people_on_board??'—'} last reported</p>
     <h3>Supplies</h3><p>{ship.food_portions??'—'} food portions · {date(ship.supply_at)}<br/>{ship.medical_requests} open medical requests</p>
     {atSea(ship)&&<button onClick={()=>{change('Voyages');dialog.current?.close()}}>Browse active voyages</button>}</>:<p>Vessel unavailable.</p>):
-   picked.kind==='warning'?(incident?<><h2>Issued warning</h2><p>Source · {incident.source}</p><p>Recipient · {incident.recipient||'Unspecified'}</p><p>{incident.latitude}°, {incident.longitude}° · {date(incident.observed_at)}</p>
-    <p>{incident.acknowledged_at?'Acknowledged '+date(incident.acknowledged_at):'Awaiting acknowledgment'} · {incident.open_actions} open actions</p><a href="#incidents">Fleet incidents <ArrowUpRight/></a></>:<p>Warning no longer open.</p>):
+   picked.kind==='warning'?(incident?<><h2>{incident.closed_at?'Closed warning':incident.decision==='Issued'?'Issued warning':'Hazard · '+incident.decision}</h2><p>Source · {incident.source}</p><p>Recipient · {incident.recipient||'Unspecified'}</p><p>{incident.latitude}°, {incident.longitude}° · {date(incident.observed_at)}</p>
+    <p>{incident.closed_at?'Closed '+date(incident.closed_at):incident.decision!=='Issued'?incident.decision:incident.acknowledged_at?'Acknowledged '+date(incident.acknowledged_at):'Awaiting acknowledgment'} · {incident.open_actions} open actions</p><a href="#incidents">Fleet incidents <ArrowUpRight/></a></>:<p>Incident unavailable.</p>):
    <ManagerVoyageDetail key={picked.id} id={picked.id} completed={picked.kind==='arrival'} initialPending={false} back={()=>dialog.current?.close()}/>}
   </dialog>}
  </div>

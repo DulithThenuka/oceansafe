@@ -1,3 +1,4 @@
+import {CommandPalette} from './CommandPalette';
 import {usePageMotion} from './motion';
 import Copilot from './Copilot';
 import {Children,Fragment,isValidElement,useEffect,useRef,useState,type ReactNode,type ReactElement} from 'react';
@@ -43,9 +44,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
     ['Engineering','repairs']
   ];
   const current=links.find(l=>l.props['aria-current'])?.props.children;
-  const [query,setQuery]=useState('');
-  const modal=useRef<HTMLDialogElement>(null);
-  const input=useRef<HTMLInputElement>(null);
+  const [opened,show]=useState(false);
   const active=links.find(l=>l.props['aria-current'])?.props.href;
   usePageMotion(active);
   const section=groups.find(g=>g.includes(active?.slice(1)||''))?.[0]||'Workspace';
@@ -59,7 +58,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
     }catch{return []}
   });
   const [tab,select]=useState('Pages');
-  const [highlight,mark]=useState(0);
+
   const rail=useRef<HTMLElement>(null);
   useEffect(()=>{
     select('Pages');
@@ -81,32 +80,26 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
   }
   const resolve=(urls:string[])=>[...new Set(urls)].flatMap(url=>links.filter(l=>l.props.href===url));
   const starred=resolve(pins),previous=resolve(recent.filter(url=>url!==active));
-  const needle=query.trim().toLowerCase();
   const ordered=(items:Link[])=>[
     ...groups.map(([name,...ids])=>[name,items.filter(l=>ids.includes(l.props.href.slice(1)))] as const),
     ['Other',items.filter(l=>!groups.some(g=>g.includes(l.props.href.slice(1))))] as const
   ];
   const pages=tab==='Pinned'?[['Pinned pages',starred] as const]:tab==='Recent'?[['Recently visited',previous] as const]:ordered(links);
-  const quick=needle?[]:[...starred,...previous.filter(l=>!starred.includes(l)).slice(0,3)];
-  const matches=links.filter(l=>!quick.includes(l)&&
-    (l.props.children+' '+l.props.href.slice(1)+' '+(groups.find(g=>g.includes(l.props.href.slice(1)))?.[0]||'')).toLowerCase().includes(needle));
-  const results=[['Shortcuts',quick] as const,...ordered(matches)];
-  const choices=results.flatMap(([,items])=>items);
   function star(l:Link){
     const saved=pins.includes(l.props.href);
     return <button className="hzStar" aria-label={(saved?'Unpin ':'Pin ')+l.props.children} title={saved?'Remove from pinned':'Pin page'}
-      aria-pressed={saved} onClick={()=>{pin(l.props.href);mark(0)}}><Star size={16}/></button>;
+      aria-pressed={saved} onClick={()=>{pin(l.props.href)}}><Star size={16}/></button>;
   }
-  function rows(blocks:typeof pages,searching=false){
+  function rows(blocks:typeof pages){
     return blocks.map(([name,items])=>items.length?<Fragment key={name}>
       <p className="dsGroup">{name}</p>
-      {items.map(l=><div key={l.props.href} className={'hzRow'+(searching&&choices[highlight]===l?' hzFocus':'')}>
-        {renderLink(l)}{(searching||wide)&&star(l)}
+      {items.map(l=><div key={l.props.href} className="hzRow">
+        {renderLink(l)}{wide&&star(l)}
       </div>)}
     </Fragment>:null);
   }
   const role=session.fleetManager?'Fleet manager':session.canManageVoyage?'Captain':session.shipboard?'Crew':session.canRegister?'Officer':'Viewer';
-  function open(){mark(0);setQuery('');modal.current?.showModal();input.current?.focus();}
+  function open(){show(true);}
   useEffect(()=>{
     document.title=(current || 'Workspace')+' · OceanSafe';
     function hotkey(e:KeyboardEvent){
@@ -118,7 +111,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
   },[current]);
   function renderLink({props}:Link){
     const Icon=icons[props.href.slice(1)]||Ship;
-    return <a key={props.href} {...props} title={props.children} onClick={e=>{modal.current?.close();if(e.detail)e.currentTarget.blur();window.scrollTo(0,0);}}>
+    return <a key={props.href} {...props} title={props.children} onClick={e=>{if(e.detail)e.currentTarget.blur();window.scrollTo(0,0);}}>
       <Icon size={19} aria-hidden="true"/><span>{props.children}</span>
     </a>;
   }
@@ -157,18 +150,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
       </nav>
       {wide&&<button className="hzBrowse" onClick={open}><Search/>Find a page <kbd>Ctrl K</kbd></button>}
     </aside>
-    <dialog className="jump hzJump" ref={modal} aria-label="Workspace pages">
-      <div className="hzInput"><Search size={20}/><input type="search" aria-label="Find a page" ref={input} value={query}
-        onChange={e=>{setQuery(e.target.value);mark(0);if(modal.current)modal.current.scrollTop=0}} placeholder="Search pages or sections" onKeyDown={e=>{
-          if(!choices.length||e.nativeEvent.isComposing)return;
-          if(e.key==='Enter'){e.preventDefault();modal.current?.querySelector<HTMLAnchorElement>('.hzFocus a')?.click()}
-          if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-            e.preventDefault();mark((highlight+choices.length+(e.key==='ArrowDown'?1:-1))%choices.length);
-            requestAnimationFrame(()=>modal.current?.querySelector('.hzFocus')?.scrollIntoView({block:'nearest'}));
-          }
-        }}/><button aria-label="Close" onClick={()=>modal.current?.close()}><X size={20}/></button></div>
-      <span className="hzReader" role="status">{choices.length} pages. {choices[highlight]?.props.children}</span>
-      {rows(results,true)}{!choices.length&&<p>No matching pages. Try a shorter search.</p>}
-    </dialog>
+    {opened&&<CommandPalette session={session} close={()=>show(false)} pins={pins} pin={pin} recent={recent}
+      pages={links.map(({props})=>({href:props.href,title:props.children,group:groups.find(g=>g.includes(props.href.slice(1)))?.[0]||'Workspace'}))}/>}
   </>;
 }

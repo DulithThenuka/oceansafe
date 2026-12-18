@@ -98,14 +98,15 @@ function Inspector({v,summary,n,tick,refresh}:{v:Vessel;summary?:Summary;n:numbe
   <a className="viGo" href={link}>{['View maintenance',summary?'Fleet overview':'Crew roster','Food inventory','Medical inventory',summary?'Fleet overview':'Voyage log','Maintenance board'][n]}<ArrowUpRight/></a>
  </aside>
 }
-export default function VesselCenter({session,vessels,ready,error,initial}:{initial?:string;session:Session;vessels:Vessel[];ready:boolean;error:string}){
- const [id,choose]=useState(initial??''),[n,pick]=useState(4),[tick,reload]=useState(0);
+export default function VesselCenter({session,vessels,ready,error,initial,section}:{section?:string;initial?:string;session:Session;vessels:Vessel[];ready:boolean;error:string}){
+ const [id,choose]=useState(initial??''),[n,pick]=useState(section==="food"?2:section==="medical"?3:section==="maintenance"?5:4),[tick,reload]=useState(0);
  const refresh=()=>reload(t=>t+1);
  function inspect(i:number){pick(i);reveal(".viInspect")}
  const manager=useData<{vessels:Summary[]}>(session.fleetManager?'/manager/overview':'',tick);
  const rows=session.fleetManager?manager.data?.vessels:vessels;
  const fleet:Vessel[]=session.fleetManager?(manager.data?.vessels||[]).filter(r=>r.vessel_id).map(r=>({id:r.vessel_id,vesselName:r.vessel_name,registrationNumber:r.registration_number,homeHarbor:r.harbor,status:r.status,vesselType:r.vessel_type})):vessels;
- const v=fleet.find(row=>row.id===id)??fleet[0];
+ const v=id?fleet.find(row=>row.id===id):fleet[0];
+ if(id&&rows&&!v&&(ready||manager.data))return <p role="alert">Vessel unavailable. <a href="#vessel-3d">View available vessels</a></p>;
  if(manager.error||(!session.fleetManager&&error&&!ready))return <section className="panel">Fleet unavailable. <button onClick={()=>session.fleetManager?refresh():location.reload()}>Retry</button></section>;
  if(!v)return <section className="panel">{session.fleetManager?!rows?'Loading fleet…':rows.length?'Rebuild the OceanSafe API to load vessel IDs.':'No registered vessels.':ready?'No assigned vessel.':'Loading vessels…'}</section>;
  return <div className="vi">

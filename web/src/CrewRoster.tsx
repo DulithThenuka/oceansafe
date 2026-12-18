@@ -1,3 +1,4 @@
+import {Skeleton,saved} from './HorizonUI';
 import {sessionPost} from './sessionPost';
 import {useEffect, useRef, useState} from 'react';
 import {request, type Vessel} from './api';
@@ -7,7 +8,7 @@ const departments = ['Command','Deck','Engineering','Medical','Catering','Other'
 type Member = {id:string; full_name:string; department:string; duty:string;
   signed_on_at:string; signed_off_at:string|null};
 
-function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
+function Assignments({vessel,session,member}:{member?:string;vessel:Vessel;session:Session}) {
   const path = 'vessels/'+vessel.id+'/crew';
   const [members,setMembers] = useState<Member[]|null>(null);
   const [snapshot,setSnapshot] = useState<number|null>(null);
@@ -25,6 +26,12 @@ function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
     return ()=>{active=false;};
   },[path,version]);
 
+  useEffect(()=>{
+    if(member&&members){
+      const node=document.querySelector<HTMLElement>('.cpTarget');
+      node?.focus({preventScroll:true});node?.scrollIntoView({block:'center'});
+    }
+  },[member,members]);
   async function save(suffix:string,body?:unknown) {
     setBusy(true);setError('');setNotice('');
     try {
@@ -57,28 +64,28 @@ function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
     </form>}
     {timeError && <p role="alert">{timeError}</p>}
     {snapshot!==null && <h3>Roster at {new Date(snapshot).toLocaleString()}</h3>}
-    <p>{vessel.registrationNumber} · {members ? aboard.length+' signed aboard' : 'Loading roster…'}</p>
+    {members?<p>{vessel.registrationNumber} · {aboard.length} signed aboard</p>:!error&&<Skeleton label="Loading roster…"/>}
     {error && <p role="alert">{error}</p>}<p role="status">{notice}</p>
     {members && !aboard.length && <p>{historical?'No crew were signed aboard at this time.':'No crew currently signed aboard.'}</p>}
     {departments.map(department=>{
       const group=aboard.filter(m=>m.department===department);
       if(!group.length)return null;
       return <section key={department}><h3>{department} ({group.length})</h3>
-        <ul>{group.map(m=><li key={m.id}><strong>{m.full_name}</strong> · {m.duty} · Joined {new Date(m.signed_on_at).toLocaleString()}{' '}
+        <ul>{group.map(m=><li key={m.id} className={member===m.id?"cpTarget":undefined} tabIndex={member===m.id?-1:undefined}><strong>{m.full_name}</strong> · {m.duty} · Joined {new Date(m.signed_on_at).toLocaleString()}{' '}
           {canEdit && <button className="secondary" disabled={busy} onClick={async()=>{
             if(window.confirm('Sign '+m.full_name+' off '+vessel.vesselName+'?') && await save('/'+m.id+'/sign-off'))
-              setNotice(m.full_name+' signed off.');
+              saved('Crew member signed off.');setNotice(m.full_name+' signed off.');
           }}>Sign off</button>}</li>)}</ul></section>;
     })}
-    {!historical && departed.length>0 && <details><summary>Signed-off crew ({departed.length})</summary><ul>
-      {departed.map(m=><li key={m.id}>{m.full_name} · {m.department} · {m.duty} · Signed off {new Date(m.signed_off_at!).toLocaleString()}</li>)}
+    {!historical && departed.length>0 && <details open={departed.some(m=>m.id===member)||undefined}><summary>Signed-off crew ({departed.length})</summary><ul>
+      {departed.map(m=><li key={m.id} className={member===m.id?"cpTarget":undefined} tabIndex={member===m.id?-1:undefined}>{m.full_name} · {m.department} · {m.duty} · Signed off {new Date(m.signed_off_at!).toLocaleString()}</li>)}
     </ul></details>}</section>
     {canEdit && <section className="panel"><h2>Sign a crew member aboard</h2>
       <form className="checkin" onSubmit={async e=>{
         e.preventDefault();const form=e.currentTarget;
         const record=Object.fromEntries(new FormData(form));
         if(await save('',{...record,id:submission.current})){
-          submission.current=crypto.randomUUID();form.reset();setNotice(record.fullName+' signed aboard.');
+          submission.current=crypto.randomUUID();form.reset();saved('Crew member signed aboard.');setNotice(record.fullName+' signed aboard.');
         }
       }}><fieldset disabled={busy}><div className="filters">
         <label>Full name<input required name="fullName" maxLength={120}/></label>
@@ -87,11 +94,11 @@ function Assignments({vessel,session}:{vessel:Vessel;session:Session}) {
       </div><button>Sign aboard</button></fieldset></form></section>}</>;
 }
 
-export function CrewRoster({vessels,session}:{vessels:Vessel[];session:Session}) {
-  const [id,select]=useState(vessels[0]?.id);
+export function CrewRoster({vessels,session,initial,member}:{initial?:string;member?:string;vessels:Vessel[];session:Session}) {
+  const [id,select]=useState(initial||vessels[0]?.id);
   const vessel=vessels.find(v=>v.id===id);
   return <><section className="hero"><h1>Crew roster</h1><p>Review crew aboard each vessel by department and duty.</p></section>
     <label className="vesselPicker">Vessel<select value={id || ''} onChange={e=>select(e.target.value)}>
       {vessels.map(v=><option key={v.id} value={v.id}>{v.vesselName} · {v.registrationNumber}</option>)}</select></label>
-    {vessel ? <Assignments key={vessel.id} vessel={vessel} session={session}/> : <p>Register a vessel to start its roster.</p>}</>;
+    {vessel ? <Assignments member={initial===id?member:undefined} key={vessel.id} vessel={vessel} session={session}/> : <p>Register a vessel to start its roster.</p>}</>;
 }
