@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071911">
+<title>Sign in · OceanSafe</title>
+<link rel="stylesheet" href="/assets/signin.css">
+<script defer src="/assets/signin.js"></script>
+</head>
+<body>
+<div class="sea" aria-hidden="true"><div class="glint"></div><div class="bearing"></div></div>
+<header>
+ <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 9q3-4 7-1t7 0 6 0M4 15q3-4 7-1t7 0 6 0M4 21q3-4 7-1t7 0 6 0"/></svg>OceanSafe</div>
+ <div class="tools" hidden>
+  <button type="button" id="motion" aria-label="Pause animation" title="Pause animation">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M7 4l12 8-12 8z"/></svg>
+  </button>
+  <button type="button" id="mode" aria-label="Switch to day mode" title="Switch to day mode">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg>
+  </button>
+ </div>
+</header>
+<main>
+ <form action="/login" method="post">
+  <div class="eyebrow"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12V6h14v6M10 6V3h4v3M5 18l-2-5 9-4 9 4-2 5M12 9v8M2 20q2 2 5 0t5 0 5 0 5 0"/></svg>Ship &amp; shore</div>
+  <h1>Sign in</h1>
+  <p class="intro">Open your OceanSafe workspace.</p>
+  {{message}}
+  <input type="hidden" name="{{csrfName}}" value="{{csrfToken}}">
+  <label for="user">Username</label>
+  <div class="field">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2"/></svg>
+   <input id="user" name="username" placeholder="Enter username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="userError" required>
+  </div>
+  <p id="userError" class="error" hidden>Enter your username.</p>
+  <label for="pass">Password</label>
+  <div class="field">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+   <input id="pass" name="password" type="password" placeholder="Enter password" autocomplete="current-password" aria-describedby="passError caps" autocapitalize="none" spellcheck="false" required>
+   <button type="button" id="reveal" aria-label="Show password" title="Show password" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+   </button>
+  </div>
+  <p id="passError" class="error" hidden>Enter your password.</p>
+  <p id="caps" role="status"></p>
+  <button class="submit" type="submit"><span>Sign in</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  <span id="progress" role="status"></span>
+  <details><summary>Need help signing in?</summary>
+   <p>Check your username and Caps Lock. If you need a password reset or an account, contact your fleet administrator.</p>
+  </details>
+ </form>
+</main>
+<footer>
+ <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 7l-2 7-7 3 3-7z"/></svg>
+ Sri Lanka <span>Fleet operations</span><time hidden></time>
+</footer>
+</body>
+</html>
