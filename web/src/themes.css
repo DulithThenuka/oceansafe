@@ -1,0 +1,165 @@
+/* Shared surfaces. Media overlays retain a dark palette for legibility over imagery. */
+html[data-theme]{
+ --ts-bg:#06120f;--ts-card:#10231d;--ts-raised:#1b342a;--ts-field:#081813;--ts-line:#395249;
+ --ts-fg:#f4fcf7;--ts-sub:#bdd1c7;--ts-on:#101b12;--ts-warning:#ffcb83;--ts-danger:#ffaf9e;--ts-info:#a4dcff;
+ --ts-type:'DM Sans Variable',system-ui,sans-serif;
+ --ds-lime:var(--ts-bright);--lime:var(--ts-bright);--highlight:var(--ts-bright);--hc-accent:var(--ts-accent);
+ --deep:var(--ts-bg);--hc-ink:var(--ts-fg);--hc-muted:var(--ts-sub);--hc-edge:var(--ts-line);
+ color-scheme:dark;background-color:var(--ts-bg)
+}
+html[data-theme=navy]{--ts-bg:#040e1e;--ts-card:#0e2038;--ts-raised:#1b3552;--ts-field:#08172a;--ts-line:#344f70;--ts-fg:#f2f8ff;--ts-sub:#bdd0e5}
+html[data-theme=black]{--ts-bg:#000;--ts-card:#000;--ts-raised:#181818;--ts-field:#0b0b0b;--ts-line:#383838;--ts-sub:#cecece;--ts-fg:#fff}
+html[data-theme=arctic]{color-scheme:light;--ts-bg:#e9f0f3;--ts-card:#fff;--ts-raised:#e7eff3;--ts-field:#f5f9fb;--ts-line:#b8cbd2;--ts-fg:#10242d;--ts-sub:#405965;--ts-on:#fff;--ts-warning:#834505;--ts-danger:#a62b21;--ts-info:#125a93}
+html[data-contrast=true]{--ts-line:#aabec7;--ts-sub:white;--ts-fg:white;--ts-card:#020709;--ts-field:#000;--ts-raised:#15222b}
+html[data-theme=arctic][data-contrast=true]{--ts-line:#303c40;--ts-sub:#101917;--ts-fg:#000;--ts-card:white;--ts-field:white;--ts-raised:#e5edef}
+html[data-font=system]{--ts-type:system-ui,sans-serif}
+html[data-font=humanist]{--ts-type:"Trebuchet MS","Gill Sans",sans-serif}
+html[data-theme],html[data-theme] body,html[data-theme] body :is(button,input,textarea,select){font-family:var(--ts-type)!important}
+html[data-size=compact][data-theme]{font-size:clamp(14px,.86vw,29px)!important}
+html[data-size=large][data-theme]{font-size:clamp(17px,1.12vw,38px)!important}
+html[data-theme]:not([data-theme=ocean]) body,html[data-contrast=true] body{background:var(--ts-bg)!important;color:var(--ts-fg)}
+html[data-theme] body :is(.pw,.nc,.osStudio){--acid:var(--ts-accent);--nc-acid:var(--ts-accent);--lime:var(--ts-bright);--nc-fg:var(--ts-fg);--nc-sub:var(--ts-sub);--dim:var(--ts-sub)}
+html[data-theme] body :is(.pw,.nc){color:var(--ts-fg);--nc-panel:var(--ts-field);--nc-edge:1px solid var(--ts-line);--edge:1px solid var(--ts-line)}
+html[data-theme] body :is(.pwHero,.osStage,.dbTitle,.mcView,.hero,.seascape,.msSea,.leaflet-container){color:#f6fffa;--acid:var(--ts-bright);--dim:#c6d9cf;--muted:#c5dace;--ice:#c5dace}
+html[data-theme] body :is(.pwHero,.osStage,.hero,.dbTitle) h1{color:#fff}
+html[data-theme] body :is(.pwHero) small{color:var(--ts-bright)}
+html[data-theme=black] body .pwHero,html[data-contrast=true] body .pwHero{background:#000!important}
+html[data-theme] body :is(.helm.hzBar,.hzRail,.hzJump.jump,.panel,.hcDialog,.pwTile,.pwEdit,.pwDialog,.ncPage,.ncDrawer,.ncPrefs,.osGlass,.dbCard,.fcDrawer,.msGrid>section:not(.msSea),.fcGrid>section,.fcLower>section,.mcPanel){
+ background:var(--ts-card)!important;border-color:var(--ts-line)!important;color:var(--ts-fg)!important;
+ --ice:var(--ts-sub);--muted:var(--ts-sub);--soft:var(--ts-sub);--ds-ice:var(--ts-sub);--ds-line:var(--ts-line);--lime:var(--ts-accent);--highlight:var(--ts-accent)
+}
+html[data-theme] body :is(.hzRail,.hzBar,.hzJump) :is(.hzPath,.dsGroup,.identity small,kbd,.hzStar){color:var(--ts-sub)!important}
+html[data-theme] body :is(.hzBar,.hzRail,.hzJump) :is(a,button,.hzPath strong,.identity span){color:var(--ts-fg)!important}
+html[data-theme] body :is(.hzBar,.hzRail,.hzJump) :is(button,.hzBrowse,.hzInput,kbd,.hzTabs){border-color:var(--ts-line)!important}
+html[data-theme] body :is(.hzTabs,.hzBar .finder,.hzBar .displayToggle,.hzBar .dsBell,.hzBar .aiLaunch,.hzBar kbd,.hzRail .hzRow:hover,.hzJump .hzFocus,.pwEdit button,.pwDialog input,.pwBar select,.pwTitle button,.ncSummary,.ncNav label,.ncFilters button,.ncTools button,.osStats>div,.dbMetrics>div,.panel thead,.panel button.secondary){
+ background:var(--ts-raised)!important;color:var(--ts-fg)!important;border-color:var(--ts-line)!important
+}
+html[data-theme] body :is(.hzRail,.hzJump) .hzRow:has([aria-current=page]),
+html[data-theme] body :is(.hzRail,.hzJump) .hzRow:has([aria-current=page]) :is(button,a,svg),
+html[data-theme] body :is(.hzBar .wordmark>svg,.hzBar .identity b,.pw .pwLime,.pwEdit button[aria-pressed=true],.ncFilters button[aria-pressed=true],.nc .ncLink,.osPrimary,.dbMain,.hcAdd,.hzTabs button[aria-pressed=true]){
+ background:var(--ts-accent)!important;color:var(--ts-on)!important;border-color:transparent!important
+}
+html[data-theme] body :is(.pw .pwLine,.pw .pwLinks a,.pwPorts div,.ncSummary div,.ncGroup .ncCard,.panel th,.panel td){border-color:var(--ts-line)!important}
+html[data-theme] body :is(.pwPorts strong,.pwLine strong,.pwTile h2,.nc h1,.nc h2,.ncCard h3,.ncSummary b){color:var(--ts-fg)!important}
+html[data-theme] body :is(.pw .pwMore,.pw .pwTitle>svg,.ncSummary strong,.nc .ncRow a,.ncGroup h2 svg,.hzStar[aria-pressed=true]){color:var(--ts-accent)!important}
+html[data-theme] body :is(.pw .tone0 small,.nc .ncL0 .ncMeta){color:var(--ts-danger)}
+html[data-theme] body :is(.pw .tone1 small,.nc .ncL1 .ncMeta){color:var(--ts-warning)}
+html[data-theme] body :is(.pw .tone2 small,.nc .ncL2 .ncMeta){color:var(--ts-info)}
+html[data-theme] body .ncGroup .ncCard{background:var(--ts-field);--tone:var(--ts-info)}
+html[data-theme] body .ncGroup .ncL1{--tone:var(--ts-warning)}
+html[data-theme] body .ncGroup .ncL0{--tone:var(--ts-danger);background:color-mix(in srgb,var(--ts-card),var(--ts-danger) 10%)}
+html[data-theme] body .ncGroup .ncSeen{background:var(--ts-card)}
+html[data-theme] body .nc :is(.ncRow button,.ncGroup h2 small,.ncCard time,.ncPrefs label){color:var(--ts-sub)}
+html[data-theme] body :is(.pwTile,.pwDialog,.nc,.hzRail) :is(a,button):hover:not(.pwLime,.ncLink,[aria-pressed=true],[aria-current=page]){background-color:var(--ts-raised);color:var(--ts-fg)}
+html[data-theme] body :is(.nc,.panel,.hzJump,.osGlass,.hcDialog) :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){
+ color:var(--ts-fg)!important;background:var(--ts-field)!important;border-color:var(--ts-line)!important
+}
+html[data-theme] body :is(.nc,.panel,.hzJump,.osGlass,.pw,.hcDialog) input::placeholder{color:var(--ts-sub);opacity:1}
+html[data-theme] body :is(.panel,.hcDialog,.osGlass,.dbCard) :is(label,legend,th,td,h2,h3,h4,p,summary):not(.leaflet-container *){color:var(--ts-fg)}
+html[data-theme] body :is(.panel,.hcDialog,.osGlass,.dbCard) :is(small,.muted,.hint){color:var(--ts-sub)}
+html[data-theme] body :is(.panel,.hcDialog,.osGlass,.dbCard) a:not(.leaflet-container *,.osPrimary,.dbMain){color:var(--ts-accent)}
+html[data-theme=arctic] body :is(.panel,.osGlass,.dbCard,.nc,.hcDialog,.msGrid>section:not(.msSea),.fcGrid>section,.fcLower>section,.mcPanel) :is(button.secondary,.osList button,.osList span,.osLine span,.osStats strong,.dbPorts strong,.dbPorts span,.dbMetrics strong,.ncTools button,.ncPrefs button,td,th,.ncRow button){color:var(--ts-fg)!important}
+html[data-theme=arctic] body :is(.osGlass,.dbCard,.panel,.nc,.mcPanel) button:not(.leaflet-container *,[aria-pressed=true],.osPrimary,.hcAdd,.dbMain,.ncLink,.ncFilters button,.secondary,.pwLime):not(:disabled){color:#173343;background-color:#e4eff1}
+html[data-theme=arctic] body :is(.osGlass,.panel,.dbCard,.nc,.pw) :is(tr:hover,.pwDialog button.pwLine[aria-pressed=true],.osList button[aria-pressed=true]){background:#d8e8ec!important}
+html[data-theme=arctic] body .pwDialog .pwLine[aria-pressed=true] svg{color:var(--ts-accent)}
+html[data-theme=arctic] body :is(.osStage,.dbTitle,.hero,.msSea,.leaflet-container,.pwHero,.mcView,.ms header,.fc header,.dbMap,.osPhoto){color-scheme:dark}
+html[data-theme] body :is(.panel,.nc,.pw,.hzRail,.hzBar,.ts,.osGlass,.hcDialog){accent-color:var(--ts-accent)}
+html[data-theme] body :focus-visible{outline:3px solid var(--ts-accent)!important;outline-offset:3px}
+html[data-contrast=true] body :is(.panel,.nc,.pwTile,.hzRail,.ts,.osGlass,.dbCard,.hcDialog) :is(input,select,textarea,button,a){outline:1px solid currentColor;outline-offset:1px}
+html[data-contrast=true] body :is(.panel,.nc,.pwTile,.hzRail,.ts,.osGlass,.dbCard,.hcDialog) :disabled{opacity:.8;text-decoration:line-through}
+html[data-dense=true] body :is(.panel,.pwTile,.ncGroup .ncCard,.osGlass,.dbCard){padding:.82rem!important}
+html[data-dense=true] body :is(.panel td,.panel th,.pw .pwLine,.pw .pwLinks a,.nc .ncCard .ncRow){padding-block:.4rem!important}
+html[data-dense=true] body :is(.pwGrid,.ncGrid,.osSide,.dbGrid){gap:.65rem}
+html[data-dense=true] body .hzRail .hzRow a{padding-block:.38rem;min-height:36px}
+
+/* The editor uses native dialog focus trapping and stays usable at large text sizes. */
+body dialog.ts{position:fixed;inset:0 0 0 auto;margin:0;width:min(100%,30rem);height:100dvh;max-height:none;max-width:none;overflow:auto;padding:0;border:0;border-left:1px solid var(--ts-line);border-radius:0;background:var(--ts-card);color:var(--ts-fg);font:1rem/1.4 var(--ts-type);text-align:left;box-shadow:-12px 0 45px #0002;overscroll-behavior:contain}
+body dialog.ts[open]{display:flex;flex-direction:column}
+.ts::backdrop{background:#030b1226;backdrop-filter:none}
+.ts *{box-sizing:border-box}
+body .ts :is(button,select,input){font:inherit;font-size:.89rem;color:var(--ts-fg);background:var(--ts-field);border:1px solid var(--ts-line);border-radius:.75rem;padding:.65rem .8rem;min-height:42px;min-width:0;width:auto;margin:0;cursor:pointer;box-shadow:none}
+body .ts button{display:flex;align-items:center;justify-content:center;gap:.44rem;font-weight:550;line-height:1.25}
+body .ts button:hover{border-color:var(--ts-accent);transform:none}
+.ts :is(h2,h3,p,label,small){margin:0;color:inherit;line-height:1.35}
+.ts svg{width:1.1rem;height:1.1rem;flex:none}
+.ts .tsTop,.ts .tsFoot{position:sticky;z-index:2;display:flex;gap:.6rem;align-items:center;background:var(--ts-card);padding:1.1rem 1.4rem;flex-wrap:wrap}
+.ts .tsTop{top:0;justify-content:space-between;border-bottom:1px solid var(--ts-line)}
+.ts .tsTop small{display:flex;align-items:center;gap:.44rem;color:var(--ts-accent);font-size:.78rem;font-weight:570}
+.ts .tsTop h2{font-size:1.9rem;letter-spacing:-.05em;font-weight:580;margin-top:.18rem}
+.ts .tsBody{padding:1.1rem 1.4rem;flex:1}
+.ts .tsModes{display:grid;grid-template-columns:repeat(3,1fr);gap:.22rem;background:var(--ts-field);padding:.24rem;border-radius:1rem;border:1px solid var(--ts-line);margin-bottom:1.15rem}
+body .ts .tsModes button{border:none;padding:.4rem .12rem;font-size:.85rem}
+body .ts .tsModes [aria-pressed=true],body .ts .tsSave{background:var(--ts-accent);color:var(--ts-on);border-color:transparent}
+.ts .tsTiles,.ts .tsPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:1rem 0}
+body .ts .tsTiles button{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:.87rem;padding:.55rem .55rem .7rem;gap:.55rem .15rem}
+.ts .tsTiles span{width:100%;border-radius:.4rem;background:var(--sample);border:1px solid #879caa44}
+.ts .tsTiles span svg{display:block;width:100%;height:3.7rem}
+body .ts .tsTiles [aria-pressed=true]{border-color:var(--ts-accent);box-shadow:inset 0 0 0 1px var(--ts-accent);color:var(--ts-accent)}
+.ts h3,.ts label{font-size:.92rem;font-weight:600}
+.ts .tsColors{display:flex;align-items:center;gap:.56rem;flex-wrap:wrap;margin:.62rem 0}
+body .ts .tsColors :is(button[aria-label],input){border-radius:100%;width:2rem;min-height:2rem;height:2rem;padding:0;color:#0d1810;overflow:hidden}
+body .ts .tsColors input{border-radius:.5rem;padding:.12rem}
+body .ts .tsColors button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ts-card),0 0 0 4px var(--ts-fg)}
+.ts .tsPair label{display:block;min-width:0}
+body .ts .tsPair :is(input,select){display:block;width:100%;margin-top:.4rem;padding:.62rem .45rem}
+.ts .tsPair svg{vertical-align:middle;margin-right:.45rem}
+body .ts .tsToggle{width:100%;border:0;border-top:1px solid var(--ts-line);border-radius:0;background:none;justify-content:space-between;padding:.7rem 0}
+.ts .tsToggle i{display:flex;align-items:center;padding:3px;width:2.55rem;height:1.47rem;border-radius:2rem;background:var(--ts-line)}
+.ts .tsToggle i:before{content:"";width:1.04rem;height:1.04rem;border-radius:50%;background:var(--ts-fg)}
+.ts .tsToggle[aria-checked=true] i{background:var(--ts-accent);justify-content:flex-end}
+.ts .tsToggle[aria-checked=true] i:before{background:var(--ts-on)}
+.ts .tsFoot{bottom:0;border-top:1px solid var(--ts-line);padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+.ts .tsFoot [title]{margin-right:auto}
+.ts .tsFoot [disabled]{opacity:.6;cursor:not-allowed}
+.ts .tsBody p,.ts .tsFoot p{font-size:.82rem;color:var(--ts-sub);line-height:1.45;margin:.7rem 0}
+.ts p[role=alert]{color:var(--ts-danger)}
+@media(max-width:460px){
+ .ts .tsBody,.ts .tsFoot,.ts .tsTop{padding-inline:.86rem}
+ .ts .tsTiles,.ts .tsPair{gap:.5rem}
+ body .ts .tsTiles button{font-size:.79rem}
+ body .ts .tsFoot button{padding:.55rem;font-size:.8rem}
+ .ts .tsTop h2{font-size:1.55rem}
+}
+@media(max-height:530px){.ts .tsTop,.ts .tsFoot{position:static}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.osLite):not(.hzReduced) .ts[open]{animation:tsIn .2s ease-out}
+ @keyframes tsIn{from{transform:translateX(12px);opacity:.8}}
+}
+
+/* Instrument and chart treatments */
+html[data-theme] body .fc{--glass:var(--ts-card);--edge:1px solid var(--ts-line);--light:var(--ts-sub);color:var(--ts-fg)}
+html[data-theme] body .fc header>div:first-child small{color:var(--ts-accent)}
+html[data-theme] body :is(.fcStats button,.fcRow,.fcDrawer,.fcChart,.dbCard,.msGrid section:not(.msSea),.mcPanel){--light:var(--ts-sub);--fog:var(--ts-sub);--muted:var(--ts-sub)}
+html[data-theme] body :is(.fcStats button,.fcRow,.fcDrawer,.fcChart) :is(strong,b,span){color:var(--ts-fg)}
+html[data-theme] body :is(.fc .fcRow,.fc .fcRow:hover,.fc .fcDrawer li,.msList button:not([aria-pressed=true])){color:var(--ts-fg);background:var(--ts-raised)}
+html[data-theme] body :is(.osGauge b,.osMixContent b,.osStats>div>svg,.osReading strong,.osChart strong){color:var(--ts-fg)!important}
+html[data-theme] body .osList [aria-pressed=true] b{color:var(--ts-on)}
+html[data-theme] body .osList .osGreen{background:var(--ts-accent)}
+html[data-theme] body .osMixContent g:nth-child(1) circle+circle{stroke:var(--ts-accent)}
+html[data-theme] body .osMixContent button:first-child i{background:var(--ts-accent)!important}
+html[data-theme=arctic] body .osMixContent g:nth-child(2) circle+circle{stroke:#265790}
+html[data-theme=arctic] body .osMixContent button:nth-child(2) i{background:#265790!important}
+html[data-theme=arctic] body .osMixContent g:nth-child(3) circle+circle{stroke:#81528c}
+html[data-theme=arctic] body .osMixContent button:nth-child(3) i{background:#81528c!important}
+html[data-theme=arctic] body .osMixContent g:nth-child(4) circle+circle{stroke:#915a10}
+html[data-theme=arctic] body .osMixContent button:nth-child(4) i{background:#915a10!important}
+html[data-theme=arctic] body :is(.osMixContent circle:first-child,.osGauge path:first-child){stroke:#c1d3da}
+html[data-theme=arctic] body :is(.osDots i:not(.on),.osMeter i:not(.on),.osStems i){background:#bed2d8}
+html[data-theme=arctic] body .osMeter i.on{background:var(--ts-warning)}
+html[data-theme=arctic] body .osStems i:before{background:var(--ts-accent)}
+html[data-theme=arctic] body :is(.dbTitle,.dbTitle h1,.dbTitle span){color:var(--ts-fg);text-shadow:none}
+html[data-theme=arctic] body :is(.fc .fcStats button strong,.fc article h2,.fc article h3,.dbCard .dbDue,.dbCard .dbSync,.dbCard time){color:var(--ts-fg)}
+html[data-theme] body :is(main>.vesselPicker,main>.metrics>div,main>section:not(.hero,.scene,.metrics,.vi,.ms,.gc,.mc,.dbExpanded,.digitalBridge,.fc)){background-color:var(--ts-card);color:var(--ts-fg);border-color:var(--ts-line)}
+html[data-theme=arctic] body :is(.vi,.ms,.gc,.mcView,.fcMap,.dbMap,.aiShell,.br,.hero,.leaflet-container,dialog:not(.ts,.pwDialog,.ncDrawer,.hzJump,.hcDialog,.fcDrawer)){
+ --lime:var(--ts-bright);--acid:var(--ts-bright);--muted:#c4d5cd;--dim:#c4d5cd;--light:#c4d5cd;color:#f4fffa;color-scheme:dark
+}
+html[data-theme=arctic] body :is(.vi,.ms,.gc,.mcView,.dbMap,.fcMap,.aiShell,.br,.hero){background-color:#0b1c2c}
+html[data-theme=arctic] body :is(.vi,.ms){border-radius:1rem;padding:1rem}
+html[data-theme] body .nc .ncFilters button[aria-pressed=true]{background:var(--ts-accent)!important;color:var(--ts-on)!important}
+html[data-theme] body .nc .ncFilters button[aria-pressed=false]{background:var(--ts-field)!important}
+html[data-theme] body .nc .ncRow i{background:var(--ts-accent)}
+html[data-theme] body .hzBar .dsBell b{background:var(--ts-warning);color:var(--ts-on)}
+html[data-theme=arctic] body .pw .pwLine[aria-pressed=true]{color:var(--ts-fg)}
+html[data-theme] body .pw .pwMeter{background:var(--ts-warning)}
+html[data-theme] body .pw .pwMeter div{background:var(--ts-accent)}
+html[data-theme] body .ts .tsTiles button[aria-pressed=true]{outline-offset:3px}

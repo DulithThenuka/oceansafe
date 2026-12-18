@@ -130,7 +130,7 @@ export function Helm({session,children}:{session:Session;children:ReactNode}){
       <button className="finder" onClick={open} aria-label="Search workspace"><Search size={17}/><span>Search workspace</span><kbd>Ctrl K</kbd></button>
       {(session.canRegister||session.fleetManager||session.canManageVoyage)&&<Copilot key={session.username} session={session}/>}
       <WatchAlerts/>
-      <Appearance/>
+      <Appearance key={session.username} account={session.username}/>
       <form className="identity" onSubmit={()=>forget()} action="/logout" method="post">
         <b>{session.username.slice(0,2).toUpperCase()}</b><div>{session.username}<small>{role}</small></div>
         <input type="hidden" name="_csrf" value={session.csrfToken}/>
