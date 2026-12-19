@@ -46,6 +46,7 @@ export async function buildIndex(s:Session,signal:AbortSignal){
    for(const [title,suffix] of [['Digital twin',''],['Maintenance','/maintenance'],['Food supplies','/food'],['Medical supplies','/medical']])
     record.actions.push({title,href:twin+suffix});
   }
+  record.actions.push({title:'Activity timeline',href:'#activity/'+v.id});
   if(!s.fleetManager)record.actions.push({title:'Crew roster',href:'#crew/'+v.id});
   return record;
  }
