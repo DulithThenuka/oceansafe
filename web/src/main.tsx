@@ -1,3 +1,4 @@
+import AnalyticsStudio from './AnalyticsStudio';
 import ActivityCenter from './ActivityCenter';
 import Workspace from './Workspace';
 import {Notifications,NotificationHistory} from './WatchAlerts';
@@ -181,6 +182,9 @@ function Fleet() {
   const incidentBoard=session && <FleetIncidentBoard session={session} reportId={page.split('/')[1]}/>;
   const ship = session?.shipboard;
   const alerts=!!(session?.canRegister||session?.fleetManager||session?.shipboard);
+  const analyticsAccess=session&&(session.canRegister||session.fleetManager);
+  const analyticsPage=analyticsAccess&&page==='#analytics';
+  const analyticsLink=analyticsAccess&&<a href="#analytics" aria-current={analyticsPage?'page':undefined}>Analytics studio</a>;
   const activityPage=page.split('/')[0]==='#activity';
   const activityLink=<a href="#activity" aria-current={activityPage?'page':undefined}>Activity center</a>;
   const activity=session&&<ActivityCenter key={page} session={session} initial={page.split('/')[1]}/>;
@@ -191,20 +195,20 @@ function Fleet() {
   const alertsLink=alerts&&<a href="#notifications" aria-current={historyPage?'page':undefined}>Notification history</a>;
   const homePage = ship && ['', '#', '#ship'].includes(page);
   const inboxPage = session?.canManageVoyage && page==='#tasks';
-  const voyagePage = page.startsWith('#voyage') || (ship && !activityPage && !personal && !historyPage && !replayPage && !centerPage && !homePage && !repairsPage && !readinessPage && !searchPage && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page.split('/')[0] !== '#crew');
+  const voyagePage = page.startsWith('#voyage') || (ship && !analyticsPage && !activityPage && !personal && !historyPage && !replayPage && !centerPage && !homePage && !repairsPage && !readinessPage && !searchPage && !outboxPage && !stockPage && !dispatchPage && !incidentPage && !inboxPage && !hazardPage && page.split('/')[0] !== '#crew');
   function openRegistration(){setFormError('');dialog.current?.showModal()}
   return <>
     <Notifications session={session} key={session?.username}><main>{session?.fleetManager ? <><Helm session={session}>
-      {workspaceLink}{activityLink}{alertsLink}{globeLink}{replayLink}{missionLink}{centerLink}
+      {workspaceLink}{activityLink}{analyticsLink}{alertsLink}{globeLink}{replayLink}{missionLink}{centerLink}
       <a href="#dashboard" aria-current={page==='#dashboard'?'page':undefined}>Fleet dashboard</a>
-      <a href="#fleet" aria-current={!activityPage && !personal && !historyPage && !globePage && !replayPage && !missionPage && !centerPage && page!=='#dashboard' && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
+      <a href="#fleet" aria-current={!analyticsPage && !activityPage && !personal && !historyPage && !globePage && !replayPage && !missionPage && !centerPage && page!=='#dashboard' && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage?'page':undefined}>Fleet overview</a>
       <a href="#incidents" aria-current={incidentPage?'page':undefined}>Fleet incidents</a>{dispatchLink}{stockLink}{watchLink}{searchLink}{readinessLink}{repairsLink}</Helm>
-      {activityPage?activity:personal?workspace:historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:repairsPage?repairsBoard:readinessPage?readinessBoard:searchPage?searchBoard:watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:page==='#dashboard'?<ManagerDashboard/>:<ManagerOverview key={page} initial={page}/>}</> : <>
+      {analyticsPage&&session?<AnalyticsStudio key={session.username} session={session}/>:activityPage?activity:personal?workspace:historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:repairsPage?repairsBoard:readinessPage?readinessBoard:searchPage?searchBoard:watchPage?watchBoard:stockPage?stockBoard:dispatchPage?dispatchBoard:incidentPage?incidentBoard:page==='#dashboard'?<ManagerDashboard/>:<ManagerOverview key={page} initial={page}/>}</> : <>
       {session && <Helm session={session}>
-        {!ship && <><a href="#fleet" aria-current={!activityPage && !personal && !historyPage && !globePage && !replayPage && !missionPage && !centerPage && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page.split('/')[0] !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
+        {!ship && <><a href="#fleet" aria-current={!analyticsPage && !activityPage && !personal && !historyPage && !globePage && !replayPage && !missionPage && !centerPage && !repairsPage && !readinessPage && !searchPage && !watchPage && !stockPage && !dispatchPage && !incidentPage && page !== '#follow-up' && page !== '#overdue' && page !== '#supplies' && page !== '#assistance' && page.split('/')[0] !== '#crew' && page !== '#map' && !hazardPage && !page.startsWith('#voyage') ? 'page' : undefined}>Fleet registry</a>
         <a href="#map" aria-current={page === '#map' ? 'page' : undefined}>Marine map</a></>}
         {ship && <a href="#ship" aria-current={homePage?'page':undefined}>{session.canManageVoyage?'Digital bridge':'Vessel home'}</a>}
-        {workspaceLink}{activityLink}{alertsLink}{globeLink}{replayLink}{missionLink}{(session.canManageVoyage||session.canRegister)&&centerLink}
+        {workspaceLink}{activityLink}{analyticsLink}{alertsLink}{globeLink}{replayLink}{missionLink}{(session.canManageVoyage||session.canRegister)&&centerLink}
         {session.canManageVoyage && <a href="#tasks" aria-current={inboxPage ? 'page' : undefined}>Action inbox</a>}
         {session.shipboard && <a href="#outbox" aria-current={outboxPage?'page':undefined}>Report outbox</a>}
         <a href="#voyage" aria-current={voyagePage ? 'page' : undefined}>Voyage log</a>
@@ -221,7 +225,7 @@ function Fleet() {
         {(session.canManageVoyage || session.canRegister) && <>{dispatchLink}{stockLink}</>}
         <a href="#hazards" aria-current={hazardPage ? 'page' : undefined}>Hazard reports</a>
       </Helm>}
-      {activityPage?activity:personal?workspace:historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:homePage && session ? (ready&&vessels[0]?<ShipHome key={session.username+vessels[0].id} session={session} vessel={vessels[0]}/>:
+      {analyticsPage&&session?<AnalyticsStudio key={session.username} session={session}/>:activityPage?activity:personal?workspace:historyPage?<NotificationHistory/>:globePage?globe:replayPage?replay:missionPage?mission:centerPage?center:homePage && session ? (ready&&vessels[0]?<ShipHome key={session.username+vessels[0].id} session={session} vessel={vessels[0]}/>:
         <section className="panel">{loadError|| (ready?'No vessel assigned.':'Loading vessel…')}
           {(ready||loadError)&&<button onClick={load}>Retry</button>}</section>) :
       repairsPage && (session?.canRegister || session?.canManageVoyage) ? repairsBoard : readinessPage && (session?.canRegister || session?.canManageVoyage) ? readinessBoard : searchPage && (session?.canRegister || session?.canManageVoyage) ? searchBoard : watchPage && session?.canRegister ? watchBoard : outboxPage ? <>{outboxError && <p role="alert">{outboxError}</p>}{profile && profile.username===session?.username?

@@ -67,6 +67,8 @@ class FleetSecurity {
             .requestMatchers(HttpMethod.GET, "/api/v1/outbox/profile").hasAnyRole("SHIP_CAPTAIN","SHIP_CREW")
             .requestMatchers(HttpMethod.GET, "/api/v1/session").authenticated()
             .requestMatchers(HttpMethod.GET, "/api/v1/notifications/stream").hasAnyRole("MARITIME_AUTHORITY","FLEET_MANAGER","SHIP_CAPTAIN","SHIP_CREW")
+            .requestMatchers(HttpMethod.GET,"/api/v1/analytics").hasAnyRole("MARITIME_AUTHORITY","FLEET_MANAGER")
+            .requestMatchers(HttpMethod.POST,"/api/v1/analytics/cost").hasRole("MARITIME_AUTHORITY")
             .requestMatchers(HttpMethod.GET, "/api/v1/activity").hasAnyRole("MARITIME_AUTHORITY","FLEET_MANAGER","SHIP_CAPTAIN","SHIP_CREW")
             .requestMatchers(HttpMethod.GET,"/api/v1/replays","/api/v1/replays/*").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")
             .requestMatchers(HttpMethod.GET,"/api/v1/copilot").hasAnyRole("SHIP_CAPTAIN","MARITIME_AUTHORITY","FLEET_MANAGER")

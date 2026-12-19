@@ -1,0 +1,49 @@
+.an10{max-width:1440px;margin:auto;color:var(--ts-fg);line-height:1.5;--line:1px solid var(--ts-line);--a:var(--ts-accent)}
+.an10 *{box-sizing:border-box;min-width:0}
+.an10 :is(h1,h2,p){margin:0;color:inherit}
+.an10 svg{height:18px;width:18px;flex:none}
+.an10 :is(.anHero,.anTools,.anTools label,.anHero small,.anCards span,h2,.anAxis,.anRow,form,a){display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+body .an10 :is(button,select,input){display:inline-flex;align-items:center;justify-content:center;gap:.6rem;padding:.7rem 1rem;min-height:44px;font:inherit;font-size:.9rem;border:var(--line);color:var(--ts-fg);background:var(--ts-field);border-radius:14px;cursor:pointer;box-shadow:none;max-width:100%}
+body .an10 button:hover,body .an10 button[aria-pressed=true]{border-color:var(--a);color:var(--a)}
+body .an10 button:disabled{opacity:.52;cursor:default}
+.an10 .anHero{background:linear-gradient(105deg,#021811fa,#00140a57),url('./coast.webp') center 47%/cover;color:white;padding:clamp(18px,3vw,44px);border-radius:24px;border:var(--line)}
+.an10 .anHero div{margin-right:auto}
+.an10 .anHero small{text-transform:uppercase;letter-spacing:.13em;font-weight:600;font-size:.76rem;color:#d9ffa4}
+.an10 .anHero h1{font-size:clamp(2rem,3.3vw,3.6rem);line-height:1.15;letter-spacing:-.055em;margin-top:.65rem}
+body .an10 .anLime,body .an10 .anTools button[aria-pressed=true]{border-color:transparent;background:var(--ts-bright);color:#08190b;border-radius:32px;font-weight:650}
+.an10 .anTools{margin:1.15rem 0;font-size:.93rem}
+body .an10 select{margin-right:auto;max-width:min(340px,100%)}
+.an10 .anTools label{color:var(--ts-sub)}
+.an10 :is(.anCards,.anGrid){display:grid;gap:1rem;grid-template-columns:repeat(4,1fr)}
+.an10 .anGrid{grid-template-columns:2fr 1fr}
+body .an10 .anCards button,.an10 .anPanel{border-radius:21px;background:var(--ts-card);border:var(--line);padding:clamp(16px,1.6vw,26px);text-align:left;display:block;white-space:normal;overflow-wrap:anywhere}
+body .an10 .anCards button:is(:hover,[aria-pressed=true]){border-color:var(--a);background:linear-gradient(125deg,color-mix(in srgb,var(--a) 10%,transparent),transparent),var(--ts-card)}
+.an10 .anCards span:first-child{font-weight:550;color:var(--ts-fg)}
+.an10 .anCards strong{display:block;font-size:clamp(1.7rem,2.5vw,2.85rem);letter-spacing:-.05em;font-weight:550;margin:.4rem 0}
+.an10 .anCards svg,.an10 a,.an10 p b{color:var(--a)}
+.an10 .anCards span:last-child,.an10 p,.an10 h2 span,.an10 .anAxis{color:var(--ts-sub);font-size:.86rem;font-weight:400;letter-spacing:normal}
+.an10 .anPanel{margin-top:1rem}
+.an10 h2,.an10 .anAxis,.an10 .anRow{justify-content:space-between}
+.an10 h2{font-size:1.28rem;letter-spacing:-.035em;margin-bottom:.5rem}
+.an10 .anAxis{margin:.4rem 0 1rem}
+.an10 .anPlot{display:flex;gap:2%;height:165px;margin-top:1.4rem;background:repeating-linear-gradient(to top,var(--ts-line) 0 1px,transparent 1px 25%)}
+html body .an10 .anPlot button{display:flex;align-items:end;padding:0;flex:1;height:100%;border:0;background:transparent;border-radius:6px}
+.an10 .anPlot i,.an10 .anGauge i{display:block;width:100%;border-radius:7px 7px 0 0;background:linear-gradient(var(--a),color-mix(in srgb,var(--a) 32%,transparent));min-height:2px;text-align:center;transition:height .25s ease}
+.an10 .anPlot i:not(:empty){height:auto!important;background:none;font-style:normal}
+.an10 .anPlot button[aria-pressed=true] i:empty{background:var(--a)}
+.an10 .anGauge{margin:2.1rem 0;font-size:.98rem}
+.an10 .anGauge b{float:right}
+.an10 .anGauge div{margin-top:.65rem;background:var(--ts-line);border-radius:10px;height:10px}
+.an10 .anGauge i{height:100%;background:var(--a);border-radius:inherit}
+.an10 .anGauge:first-of-type i{opacity:.55}
+.an10 a{font-size:.95rem;text-decoration:none}
+.an10 .anScroll{overflow:auto}
+.an10 table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+.an10 td,.an10 th,.an10 .anRow{padding:.85rem .6rem;border-bottom:var(--line);font-size:.91rem}
+.an10 th{color:var(--ts-sub)}
+body .an10 td button{padding:0;border:0;color:var(--a);background:none}
+.an10 .anRow span{flex:1 1 280px}
+.an10 form input{width:150px}
+@media(max-width:1000px){.an10 .anCards{grid-template-columns:repeat(2,1fr)}.an10 .anGrid{grid-template-columns:1fr;gap:0}}
+@media(max-width:600px){.an10 .anTools label{flex:auto;display:grid;gap:.3rem}.an10 .anCards{gap:.5rem}body .an10 .anCards button{padding:.7rem;font-size:.83rem}.an10 .anCards span:last-child{font-size:.77rem}.an10 .anHero div,body .an10 select{width:100%}body .an10 input{padding:.5rem}.an10 .anRow{padding:.8rem 0}}
+@media(prefers-reduced-motion:reduce){.an10 .anPlot i{transition:none}}
